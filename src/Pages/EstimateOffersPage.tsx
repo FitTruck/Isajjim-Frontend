@@ -15,7 +15,6 @@ interface Company {
   tags: string[];
   previewMessage: string;
   logoUri: any;
-  targetId: number;
 }
 
 const MOCK_COMPANIES: Company[] = [
@@ -26,7 +25,6 @@ const MOCK_COMPANIES: Company[] = [
     tags: ['#친절', '#소형이사 전문', '#당일 가능'],
     previewMessage: '안녕하세요! 이삿짐 견적 확인했습니다. 820,000원에 도와드릴게요. 궁금한 점 있으시면 편하게 문의주세요!',
     logoUri: require('../../assets/smallisa.png'),
-    targetId: 3,
   },
   {
     name: '백마익스프레스',
@@ -35,7 +33,6 @@ const MOCK_COMPANIES: Company[] = [
     tags: ['#경력 10년', '#보험 완비', '#정시 보장'],
     previewMessage: '견적 검토했습니다. 저희 860,000원으로 빠르고 안전하게 이사 도와드리겠습니다. 날짜 조율 가능하세요?',
     logoUri: require('../../assets/back.png'),
-    targetId: 3,
   },
 ];
 
@@ -72,7 +69,7 @@ function CompanyCard({ company, onPress }: { company: Company; onPress: () => vo
       </View>
 
       <View style={styles.chatBtn}>
-        <Text style={styles.chatBtnText}>채팅 시작하기</Text>
+        <Text style={styles.chatBtnText}>상담 예시 보기</Text>
       </View>
     </TouchableOpacity>
   );
@@ -83,9 +80,9 @@ export default function EstimateOffersPage({ navigation }: Props) {
 
   const goToRoom = (company: Company) => {
     navigation.navigate('ChatRoom', {
-      targetId: company.targetId,
       targetName: company.name,
       mockInitialMessage: company.previewMessage,
+      mockPrice: company.price,
     });
   };
 
@@ -94,8 +91,11 @@ export default function EstimateOffersPage({ navigation }: Props) {
       <SafeAreaView edges={['top']} />
 
       <View style={styles.header}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.popTo('Main')}>
+          <Text style={{fontFamily: 'Pretendard-SemiBold', color: '#ff480e', paddingVertical: 8}}>홈으로</Text>
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>견적 받는 중</Text>
-        <Text style={styles.headerSubtitle}>{MOCK_COMPANIES.length}개 업체에서 견적이 도착했어요.</Text>
+        <Text style={styles.headerSubtitle}>아래 업체와 견적 금액은 예시로 표시돼요.</Text>
       </View>
 
       <ScrollView

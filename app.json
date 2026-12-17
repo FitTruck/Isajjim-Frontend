@@ -19,6 +19,19 @@
       "expo-asset",
       "expo-web-browser",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "이삿짐 사진을 촬영하려면 카메라 접근을 허용해 주세요.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "현재 위치에서 이사 주소를 찾기 위해 위치 정보가 필요합니다."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/logo.png",

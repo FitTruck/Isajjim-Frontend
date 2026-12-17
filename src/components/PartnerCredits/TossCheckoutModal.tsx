@@ -5,10 +5,8 @@ import { X } from 'lucide-react-native';
 import { ChargeReadyResponse } from '../../types/partnerCredit';
 import { parseQueryString } from '../../utils/queryString';
 
-let WebView: any;
-if (Platform.OS !== 'web') {
-  WebView = require('react-native-webview').WebView;
-}
+const WebView: typeof import('react-native-webview').WebView | null =
+  Platform.OS === 'web' ? null : require('react-native-webview').WebView;
 
 interface TossCheckoutModalProps {
   visible: boolean;
@@ -81,7 +79,7 @@ export default function TossCheckoutModal({
             <X size={22} color="#423E3E" />
           </TouchableOpacity>
         </View>
-        {chargeData && (
+        {chargeData && WebView && (
           <WebView
             originWhitelist={['*']}
             source={{ html, baseUrl: 'https://isajjim.kro.kr' }}

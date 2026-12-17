@@ -40,3 +40,17 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# Mobile signing and store credentials
+*.keystore
+!android/app/debug.keystore
+*.aab
+*.apk
+*.ipa
+*.xcarchive/
+credentials.json
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.pfx
+key.properties

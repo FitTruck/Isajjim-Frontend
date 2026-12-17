@@ -1,133 +1,195 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
-import { UploadedImage } from '../types/common';
-
-import UploadBox from '../components/MainPage/UploadBox';
-import NextBtn1 from '../components/MainPage/NextBtn1';
-import AlertBox from '../components/common/AlertBox';
-
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '../types/navigation';
+import { UploadedImage } from '../types/common';
+import { RequestData, useEstimate } from '../context/EstimateContext';
+import CameraCapture from '../components/MainPage/CameraCapture';
+import PhotoSelector, { PhotoHeader } from '../components/MainPage/PhotoSelector';
+import AnalysisProgress, { UploadProgress } from '../components/MainPage/AnalysisProgress';
+import { submitPhotos } from '../components/MainPage/estimatePhotos';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
+type Stage = 'camera' | 'gallery' | 'review' | 'analysis';
 
-export default function Main() {
-  const [imageList, setImageList] = useState<UploadedImage[]>([]);
-  const [isAlertVisible, setIsAlertVisible] = useState(false);
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const insets = useSafeAreaInsets();
+export default function MainScreen({ navigation }: Props) {
+  const { top, bottom } = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const { requestData, setRequestData } = useEstimate();
+  const [stage, setStage] = useState<Stage>('camera');
+  const [photos, setPhotos] = useState<UploadedImage[]>([]);
+  const [selected, setSelected] = useState<UploadedImage[]>([]);
+  const [completed, setCompleted] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const upload = useRef<AbortController | null>(null);
+  const container = useRef<View>(null);
+  const camera = stage === 'camera';
+  const review = stage === 'review';
 
-  const onFilesSelected = (newImages: UploadedImage[]) => {
-    setImageList((prev) => [...prev, ...newImages]);
-  };
+  const addPhotos = useCallback((images: UploadedImage[]) => {
+    setError('');
+    setPhotos(prev => [...prev, ...images]);
+    setSelected(prev => [...prev, ...images]);
+  }, []);
+
+  async function pick() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images', allowsMultipleSelection: true, quality: 1,
+      });
+      if (result.canceled || !result.assets.length) return;
+      addPhotos(result.assets.map(asset => ({
+        fileName: asset.fileName ?? 'photo.jpg', mimeType: asset.mimeType ?? 'image/jpeg',
+        localUri: asset.uri, width: asset.width, height: asset.height,
+      })));
+      setStage('gallery');
+    } catch {
+      setError('사진을 불러오지 못했어요. 앨범 권한을 확인해 주세요.');
+    }
+  }
+
+  // Keep drag and drop available to web users as well as the system picker.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !focused || stage === 'analysis') return;
+    const element = container.current as unknown as HTMLElement;
+    const prevent = (event: DragEvent) => event.preventDefault();
+    const drop = async (event: DragEvent) => {
+      event.preventDefault();
+      const files = Array.from(event.dataTransfer?.files ?? []).filter(f => f.type.startsWith('image/'));
+      if (!files.length || upload.current) return;
+      try {
+        const images = await Promise.all(files.map(file => new Promise<UploadedImage>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const image = new window.Image();
+            image.onerror = reject;
+            image.onload = () => resolve({
+              fileName: file.name, mimeType: file.type, localUri: image.src,
+              width: image.width, height: image.height,
+            });
+            image.src = String(reader.result);
+          };
+          reader.readAsDataURL(file);
+        })));
+        addPhotos(images);
+        setStage('gallery');
+      } catch {
+        setError('사진을 불러오지 못했어요. 파일을 확인해 주세요.');
+      }
+    };
+    element.addEventListener('dragover', prevent);
+    element.addEventListener('drop', drop);
+    return () => {
+      element.removeEventListener('dragover', prevent);
+      element.removeEventListener('drop', drop);
+    };
+  }, [focused, stage, addPhotos]);
+
+  useEffect(() => () => upload.current?.abort(), []);
+
+  async function submit() {
+    if (!selected.length || upload.current) return;
+    const controller = new AbortController();
+    upload.current = controller;
+    setError('');
+    setCompleted(0);
+    try {
+      const created = await submitPhotos(selected, controller.signal, setCompleted);
+      if (controller.signal.aborted) return;
+      setRequestData(created);
+      setStage('analysis');
+    } catch {
+      if (!controller.signal.aborted) setError('사진을 업로드하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+      controller.abort();
+    } finally {
+      upload.current = null;
+      setCompleted(null);
+    }
+  }
+
+  const handleAnalysis = useCallback((patch: RequestData) => {
+    setRequestData(prev => prev ? { ...prev, ...patch } : prev);
+  }, [setRequestData]);
+
+  // A customer may be entering their addresses when the analysis completes.
+  useEffect(() => {
+    if (focused && stage === 'analysis' && requestData?.analysisResult) {
+      setStage('gallery');
+      navigation.navigate('Result');
+    }
+  }, [focused, stage, requestData?.analysisResult, navigation]);
+
+  const goBack = useCallback(() => {
+    setError('');
+    if (stage === 'analysis') setStage('gallery');
+    else if (stage !== 'camera') setStage('camera');
+    else if (navigation.canGoBack()) navigation.goBack();
+    else navigation.replace('Main');
+  }, [stage, navigation]);
+
+  useEffect(() => {
+    if (!focused || camera) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      goBack();
+      return true;
+    });
+    return () => listener.remove();
+  }, [focused, camera, goBack]);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* 헤더: 뒤로가기 + 진행 바 */}
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main' as any)}
-          style={styles.backButton}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <ChevronLeft size={20} color="#423E3E" />
-        </Pressable>
-        <View style={styles.progressTrack}>
-          <View style={styles.progressFill} />
-        </View>
+    <View ref={container} style={[styles.page, (camera || review) && styles.black, { paddingTop: top }]}>
+      {focused && <StatusBar style={camera || review ? 'light' : 'dark'} />}
+      <View style={[styles.content, camera && styles.black, review && styles.sheet, { paddingBottom: Math.max(8, bottom) }]}>
+        {camera ? (
+          <>
+            <PhotoHeader dark enabled={!!selected.length} onBack={goBack} onNext={() => setStage('review')} />
+            <CameraCapture
+              photos={photos} onCapture={photo => addPhotos([photo])}
+              onReview={() => setStage('review')} onPick={pick} onError={setError}
+            />
+          </>
+        ) : stage === 'analysis' && requestData?.estimateId ? (
+          <AnalysisProgress
+            estimateId={requestData.estimateId}
+            onBack={goBack}
+            onClose={() => navigation.popTo('Main')}
+            onComplete={handleAnalysis}
+            onEnterDetails={() => navigation.navigate('UserSelect', {
+              estimateId: requestData.estimateId!,
+            })}
+          />
+        ) : (
+          <PhotoSelector
+            review={review}
+            photos={photos}
+            selected={selected}
+            onToggle={photo => setSelected(prev => prev.includes(photo) ? prev.filter(item => item !== photo) : [...prev, photo])}
+            onBack={goBack}
+            onNext={submit}
+            onPick={pick}
+          />
+        )}
+        {!!error && (
+          <Pressable style={styles.error} onPress={() => setError('')} accessibilityRole="alert">
+            <Text style={styles.message}>{error}</Text>
+          </Pressable>
+        )}
       </View>
-
-      {/* 제목 */}
-      <View style={styles.titleSection}>
-        <Text style={styles.pageTitle}>집 사진을 촬영 또는 업로드</Text>
-        <Text style={styles.pageSubtitle}>
-          각 방마다 가구와 짐들이 잘 보이도록 촬영해주세요.{'\n'}
-          서랍 속 잔짐이 보이도록 찍어주면 더 좋아요.
-        </Text>
-      </View>
-
-      {/* 업로드 영역 */}
-      <View style={styles.uploadSection}>
-        <UploadBox onFilesSelected={onFilesSelected} selectedImages={imageList} />
-      </View>
-
-      {/* 하단 버튼 */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 24) }]}>
-        <NextBtn1 imageList={imageList} onShowAlert={() => setIsAlertVisible(true)} />
-      </View>
-
-      {isAlertVisible && (
-        <AlertBox
-          value="이미지를 최소 1장 이상 업로드해주세요."
-          onClose={() => setIsAlertVisible(false)}
-        />
-      )}
+      {completed !== null && <UploadProgress completed={completed} total={selected.length} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    gap: 10,
-  },
-  backButton: {
-    width: 20,
-    height: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  progressTrack: {
-    flex: 1,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#E8E8E8',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    width: '25%',
-    height: '100%',
-    backgroundColor: '#F36845',
-    borderRadius: 8,
-  },
-  titleSection: {
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 24,
-    gap: 10,
-  },
-  pageTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#423E3E',
-    letterSpacing: 0.2,
-  },
-  pageSubtitle: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#949494',
-    lineHeight: 16,
-    letterSpacing: 0.1,
-  },
-  uploadSection: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
-  bottomBar: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    backgroundColor: '#fff',
-  },
+  page: { flex: 1, alignItems: 'center', backgroundColor: '#fff' },
+  content: { flex: 1, width: '100%', maxWidth: 560, backgroundColor: '#fff' },
+  black: { backgroundColor: '#000' },
+  sheet: { borderTopLeftRadius: 40, borderTopRightRadius: 40 },
+  error: { position: 'absolute', bottom: 120, left: 16, right: 16, borderRadius: 16, backgroundColor: '#222E', padding: 16 },
+  message: { fontFamily: 'Pretendard-Medium', color: '#fff', textAlign: 'center', fontSize: 15 },
 });

@@ -6,7 +6,7 @@
  *
  * @example
  * ```typescript
- * import { optimizeOBB, optimizeOBBMulti, TRUCK_PRESETS } from './binPacking';
+ * import { optimizeOBB, packMultiTruck, TRUCK_PRESETS } from './binPacking';
  *
  * // 단일 트럭 자동 선택
  * const items = [
@@ -19,12 +19,12 @@
  * const result2 = optimizeOBB(items, '2.5ton');
  *
  * // 멀티 트럭 (모든 아이템 배치)
- * const multiResult = optimizeOBBMulti(items);
+ * const multiResult = packMultiTruck(items);
  * ```
  */
 
 // Types
-export {
+export type {
   TruckPreset,
   OBBItem,
   PlacedBox,
@@ -33,8 +33,8 @@ export {
   TruckPlacement,
   MultiTruckResult,
   PackingOptions,
-  Orientation,
 } from './types';
+export { Orientation } from './types';
 
 // Constants
 export { TRUCK_PRESETS, TRUCK_ORDER, DEFAULT_SUPPORT_RATIO, TOLERANCE } from './constants';
@@ -43,7 +43,4 @@ export { TRUCK_PRESETS, TRUCK_ORDER, DEFAULT_SUPPORT_RATIO, TOLERANCE } from './
 export { checkSupport, checkOverlap, checkBoundary, calculate2DOverlap } from './support';
 
 // Packer functions
-export { extremePointsPack, selectSmallestFittingTruck, optimizeOBB } from './packer';
-
-// Multi-truck functions
-export { selectTrucksForAllItems, optimizeOBBMulti } from './multiTruck';
+export { extremePointsPack, selectSmallestFittingTruck, optimizeOBB, packMultiTruck } from './packer';

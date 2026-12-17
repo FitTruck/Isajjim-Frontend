@@ -1,84 +1,33 @@
-import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  Modal, Platform, BackHandler,
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRight, User } from 'lucide-react-native';
-import * as WebBrowser from 'expo-web-browser';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useCallback, useState } from 'react';
+import { Linking, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
 import { useAuth } from '../context/AuthContext';
-import BottomTabBar, { TabKey } from '../components/common/BottomTabBar';
-import api from '../api/axiosInstance';
 import { unregisterFCMToken } from '../utils/fcm';
 import { getMyRole } from '../api/userApi';
+import { ActionSheet, Avatar } from '../components/common/AccountUI';
+import { Row, Section, SettingsScreen } from '../components/SettingsPage/SettingsUI';
+import { useProfile } from '../components/SettingsPage/profile';
+import app from '../../app.json';
 
-const TERMS_URL = 'https://isajjim.kro.kr/terms';
-const PRIVACY_URL = 'https://isajjim.kro.kr/privacy-policy';
+type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+type Notice = { title: string; description: string; confirm?: string; onPress?: () => void };
 
-export default function SettingsPage() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { logout } = useAuth();
-  const insets = useSafeAreaInsets();
-
-  const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
-  const [showWithdrawDone, setShowWithdrawDone] = useState(false);
-  const [isWithdrawing, setIsWithdrawing] = useState(false);
-  const [partnerMenuLabel, setPartnerMenuLabel] = useState('파트너 신청');
+export default function SettingsPage({ navigation }: Props) {
+  const { logout, isAuthenticated } = useAuth();
+  const { profile, account, error } = useProfile();
+  const [notice, setNotice] = useState<Notice>();
   const [isPartner, setIsPartner] = useState(false);
 
-  useFocusEffect(
-    React.useCallback(() => {
-      let isActive = true;
-      getMyRole()
-        .then((role) => {
-          if (!isActive) return;
-          setPartnerMenuLabel(role === 'PARTNER' ? '파트너 관리' : '파트너 신청');
-          setIsPartner(role === 'PARTNER');
-        })
-        .catch(() => {});
-      return () => { isActive = false; };
-    }, []),
-  );
-
-  const openUrl = (url: string) => {
-    if (Platform.OS === 'web') window.open(url, '_blank');
-    else WebBrowser.openBrowserAsync(url);
-  };
-
-  const handleWithdraw = async () => {
-    if (isWithdrawing) return;
-    setIsWithdrawing(true);
-    try {
-      await api.delete('/api/v1/users/withdrawal');
-      setShowWithdrawConfirm(false);
-      setShowWithdrawDone(true);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsWithdrawing(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    if (isAuthenticated) {
+      getMyRole().then(role => { if (active) setIsPartner(role === 'PARTNER'); }).catch(() => {});
     }
-  };
-
-  const handleWithdrawDone = () => {
-    logout();
-    setShowWithdrawDone(false);
-    navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
-  };
-
-  const handleExitApp = () => {
-    if (Platform.OS === 'android') BackHandler.exitApp();
-    else handleWithdrawDone();
-  };
-
-  const handleTabPress = (tab: TabKey) => {
-    if (tab === 'home') navigation.navigate('Main');
-    else if (tab === 'partner') navigation.navigate('PartnerSearch');
-    else if (tab === 'estimate') navigation.navigate('MyEstimate');
-    else if (tab === 'chat') navigation.navigate('MyChat');
-  };
+    return () => { active = false; };
+  }, [isAuthenticated]));
 
   const handleLogout = async () => {
     await unregisterFCMToken();
@@ -86,201 +35,115 @@ export default function SettingsPage() {
     navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
   };
 
-  const ITEMS = [
-    { label: '개인정보 수정', onPress: () => navigation.navigate('PersonalInfo') },
-    { label: '알림 설정', onPress: () => navigation.navigate('NotificationSettings') },
-    { label: partnerMenuLabel, onPress: () => navigation.navigate('PartnerApplication') },
-    ...(isPartner ? [{ label: '크레딧 관리', onPress: () => navigation.navigate('PartnerCredits') }] : []),
-    { label: '이용약관', onPress: () => openUrl(TERMS_URL) },
-    { label: '개인정보 처리방침', onPress: () => openUrl(PRIVACY_URL) },
-    { label: '로그아웃', onPress: handleLogout },
-    { label: '회원탈퇴', onPress: () => setShowWithdrawConfirm(true) },
-  ];
+  const permissions = () => {
+    const help = () => setNotice({
+      title: '앱 권한 관리',
+      description: Platform.OS === 'web'
+        ? '브라우저 주소 표시줄의 사이트 설정에서 카메라와 알림 권한을 변경할 수 있어요.'
+        : '기기의 설정에서 이삿찜 앱을 선택하면 카메라, 사진 접근 권한을 확인할 수 있어요.',
+    });
+    if (Platform.OS === 'web') help();
+    else Linking.openSettings().catch(help);
+  };
+
+  const username = isAuthenticated ? profile?.name || '이삿찜 회원' : '로그인';
+  const openProfile = () => {
+    if (!isAuthenticated) navigation.navigate('Login');
+    else navigation.navigate('PersonalInfo');
+  };
 
   return (
-    <View style={styles.container}>
-      <SafeAreaView edges={['top']} />
-
-      {/* 네비게이션 바 */}
-      <View style={styles.navBar}>
-        <Text style={styles.navTitle}>설정</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* 프로필 */}
-        <View style={styles.profileSection}>
-          <View style={styles.avatar}>
-            <View style={styles.avatarHead} />
-            <View style={styles.avatarBody} />
+    <SettingsScreen>
+      <Section>
+        <TouchableOpacity accessibilityRole="button" style={styles.profile} onPress={openProfile}>
+          <Avatar size={56} name={username} uri={profile?.profileImageUrl} />
+          <View style={styles.user}>
+            <Text style={styles.name} numberOfLines={1}>{username}</Text>
+            <Text style={styles.detail}>{error ? '프로필 및 계정 관리 · 정보 확인 필요' : '프로필 및 계정 관리'}</Text>
           </View>
-        </View>
-
-        {/* 설정 목록 */}
-        <View style={styles.settingsList}>
-          {ITEMS.map((item, index) => (
-            <React.Fragment key={item.label}>
-              <TouchableOpacity style={styles.listItem} onPress={item.onPress} activeOpacity={0.7}>
-                <Text style={[styles.listLabel, item.label === '로그아웃' && styles.logoutLabel, item.label === '회원탈퇴' && styles.withdrawLabel]}>
-                  {item.label}
-                </Text>
-                <ChevronRight size={12} color="#949494" />
-              </TouchableOpacity>
-              {index < ITEMS.length - 1 && <View style={styles.divider} />}
-            </React.Fragment>
-          ))}
-        </View>
-      </ScrollView>
-
-      <BottomTabBar activeTab="settings" onTabPress={handleTabPress} />
-
-      {/* 회원탈퇴 확인 모달 */}
-      <Modal visible={showWithdrawConfirm} transparent animationType="fade">
-        <View style={styles.overlay}>
-          <View style={styles.dialog}>
-            <View style={styles.dialogContent}>
-              <Text style={styles.dialogTitle}>회원탈퇴 확인</Text>
-              <Text style={styles.dialogDesc}>
-                {'회원탈퇴 시 모든 정보가 삭제됩니다.\n탈퇴하시겠습니까?'}
-              </Text>
+          <Image source={require('../../assets/figma/9399fd0eca84a93a.svg')} style={{ width: 24, height: 24 }} />
+        </TouchableOpacity>
+        {account && isAuthenticated && (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.profile}>
+              <View style={[styles.provider, { backgroundColor: account.color }]}>
+                <Image source={account.source} style={{ width: account.width, height: account.height }} />
+              </View>
+              <Text style={styles.account}>{account.name} 계정</Text>
+              <Text style={styles.status}>연결됨</Text>
             </View>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, styles.dialogBtnOutline]}
-                onPress={() => setShowWithdrawConfirm(false)}
-              >
-                <Text style={styles.dialogBtnOutlineText}>아니오</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, styles.dialogBtnFill]}
-                onPress={handleWithdraw}
-                disabled={isWithdrawing}
-              >
-                <Text style={styles.dialogBtnFillText}>{isWithdrawing ? '처리 중...' : '예'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+          </>
+        )}
+      </Section>
 
-      {/* 회원탈퇴 완료 모달 */}
-      <Modal visible={showWithdrawDone} transparent animationType="fade">
-        <View style={styles.overlay}>
-          <View style={styles.dialog}>
-            <View style={styles.dialogContent}>
-              <Text style={styles.dialogTitle}>회원탈퇴 완료</Text>
-              <Text style={styles.dialogDesc}>이용해주셔서 감사합니다.</Text>
-            </View>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, styles.dialogBtnOutline]}
-                onPress={handleExitApp}
-              >
-                <Text style={styles.dialogBtnOutlineText}>앱 종료</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, styles.dialogBtnFill]}
-                onPress={handleWithdrawDone}
-              >
-                <Text style={styles.dialogBtnFillText}>홈으로</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </View>
+      <Section title="서비스 설정">
+        <Row title="알림 설정" description="견적 도착, 채팅 및 혜택 알림을 관리해요"
+          icon={require('../../assets/figma/a4e78197afee74de.svg')} onPress={() => navigation.navigate('NotificationSettings')} />
+        <Row title="앱 권한 관리" description="카메라, 사진 등 앱 접근 권한을 확인해요"
+          icon={require('../../assets/figma/75d1585155f51ff0.svg')} onPress={permissions} last />
+      </Section>
+
+      <Section title="고객 지원">
+        <Row title="공지사항" description="서비스 업데이트와 주요 소식을 확인해요"
+          icon={require('../../assets/figma/dc0df66ef717d169.svg')}
+          onPress={() => setNotice({ title: '공지사항', description: '현재 등록된 공지사항이 없어요.' })} />
+        <Row title="자주 묻는 질문" description="견적 요청과 이사 이용 방법을 알아보세요"
+          icon={require('../../assets/figma/2d08861431352fcb.svg')}
+          onPress={() => setNotice({
+            title: '자주 묻는 질문',
+            description: '견적은 어떻게 요청하나요?\n홈에서 견적 알아보기를 눌러 사진을 올린 뒤 짐과 이사 정보를 확인해 주세요.\n\n견적 내역은 어디에서 보나요?\n하단 내역 탭에서 확인할 수 있어요.',
+          })} />
+        <Row title="문의하기" description="서비스 이용 중 궁금한 점을 문의해 주세요"
+          icon={require('../../assets/figma/3b3229c06f73a5d3.svg')}
+          onPress={() => setNotice({
+            title: '문의하기', description: '이사 일정과 견적에 대한 문의는 해당 이사업체와의 채팅에서 할 수 있어요.',
+            confirm: '채팅 열기', onPress: () => navigation.navigate('MyChat'),
+          })} last />
+      </Section>
+
+      <Section>
+        <Row title="이용약관" onPress={() => navigation.navigate('Terms')} />
+        <Row title="개인정보처리방침" onPress={() => navigation.navigate('PrivacyPolicy')} />
+        <Row title="오픈소스 라이선스" onPress={() => setNotice({
+          title: '오픈소스 라이선스',
+          description: 'React, React Native, Expo, React Navigation, Three.js, Axios · MIT\n\nFirebase · Apache 2.0\n\nPretendard · SIL Open Font License 1.1',
+        })} />
+        <Row title="버전 정보" right={<Text style={styles.version}>{app.expo.version}</Text>} last />
+      </Section>
+
+      <Section>
+        <Row title={isPartner ? '파트너 관리' : '파트너 신청'} last={!isPartner}
+          onPress={() => navigation.navigate(isPartner ? 'PartnerApplication' : 'PartnerSelect')} />
+        {isPartner && <Row title="크레딧 관리" onPress={() => navigation.navigate('PartnerCredits')} last />}
+      </Section>
+
+      {isAuthenticated && (
+        <TouchableOpacity style={styles.logout} onPress={handleLogout} accessibilityRole="button">
+          <Text style={styles.logoutText}>로그아웃</Text>
+        </TouchableOpacity>
+      )}
+      {notice && (
+        <ActionSheet title={notice.title} description={notice.description} confirm={notice.confirm}
+          onClose={() => setNotice(undefined)} onConfirm={notice.onPress && (() => {
+            setNotice(undefined);
+            notice.onPress?.();
+          })} />
+      )}
+    </SettingsScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  navBar: {
-    height: 56,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E5E5',
-  },
-  navTitle: { fontSize: 14, fontWeight: '700', color: '#423E3E' },
-  scrollContent: { paddingBottom: 24 },
-  profileSection: {
-    alignItems: 'center',
-    paddingVertical: 32,
-  },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: '#FFDEBB',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  avatarHead: {
-    position: 'absolute',
-    top: 16,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#F36845',
-    opacity: 0.7,
-  },
-  avatarBody: {
-    width: 56,
-    height: 40,
-    borderRadius: 28,
-    backgroundColor: '#F36845',
-    opacity: 0.7,
-    marginBottom: -10,
-  },
-  settingsList: {
-    marginHorizontal: 16,
-    borderRadius: 12,
-    backgroundColor: '#FAF5F0',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  listItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 16,
-    paddingHorizontal: 0,
-  },
-  listLabel: { fontSize: 14, fontWeight: '500', color: '#423E3E' },
-  logoutLabel: { color: '#949494' },
-  withdrawLabel: { color: '#FF4444' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: '#E5E5EA' },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(31,32,36,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dialog: {
-    width: 300,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 16,
-    gap: 20,
-    alignItems: 'center',
-  },
-  dialogContent: { padding: 8, gap: 8, alignSelf: 'stretch', alignItems: 'center' },
-  dialogTitle: {
-    fontSize: 16, fontWeight: '800', color: '#423E3E',
-    textAlign: 'center', letterSpacing: 0.1, alignSelf: 'stretch',
-  },
-  dialogDesc: {
-    fontSize: 12, fontWeight: '500', color: '#949494',
-    textAlign: 'center', lineHeight: 16, letterSpacing: 0.1, alignSelf: 'stretch',
-  },
-  dialogActions: { flexDirection: 'row', gap: 8, alignSelf: 'stretch' },
-  dialogBtn: {
-    flex: 1, height: 40, borderRadius: 12,
-    justifyContent: 'center', alignItems: 'center',
-  },
-  dialogBtnOutline: { borderWidth: 2, borderColor: '#F36845' },
-  dialogBtnOutlineText: { fontSize: 12, fontWeight: '600', color: '#F36845' },
-  dialogBtnFill: { backgroundColor: '#F36845' },
-  dialogBtnFillText: { fontSize: 12, fontWeight: '600', color: '#fff' },
+  profile: { padding: 12, gap: 8, flexDirection: 'row', alignItems: 'center' },
+  user: { flex: 1, gap: 2 },
+  name: { fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
+  detail: { fontFamily: 'Pretendard-Regular', fontSize: 13, lineHeight: 18, letterSpacing: -0.13, color: '#666' },
+  divider: { height: 1, marginHorizontal: 12, backgroundColor: '#F2F2F2' },
+  provider: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  account: { flex: 1, fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
+  status: { fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: '#666' },
+  version: { fontFamily: 'Pretendard-Medium', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#666' },
+  logout: { minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 99, backgroundColor: '#EAEAEA' },
+  logoutText: { fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#FF383C' },
 });

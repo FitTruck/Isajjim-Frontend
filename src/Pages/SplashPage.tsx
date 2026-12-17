@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { BrandMark } from '../components/common/Brand';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationProp, useNavigation, useIsFocused } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
@@ -16,52 +16,13 @@ export default function SplashPage() {
     return () => clearTimeout(timer);
   }, [navigation, isFocused]);
 
+  return <SplashLogo />;
+}
+
+export function SplashLogo() {
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <View style={styles.logoBox}>
-          <Image source={require('../../assets/logo.png')} style={styles.logo} />
-        </View>
-        <Text style={styles.tagline}>사진 1장으로 끝내는 AI 이사 견적, 이삿찜</Text>
-      </View>
+    <SafeAreaView accessibilityLabel="이사찜" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>
+      <BrandMark />
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  content: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoBox: {
-    width: 128,
-    height: 128,
-    borderRadius: 20,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  logo: {
-    width: 83,
-    height: 69,
-    resizeMode: 'contain',
-  },
-  tagline: {
-    marginTop: 24,
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#000',
-    letterSpacing: 0.08,
-    textAlign: 'center',
-  },
-});

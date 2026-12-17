@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Entry, Row } from './inventory';
+
+interface Props {
+  rows: Row[];
+  selected: Entry['furnitureId'] | null;
+  onSelect: (row: Row) => void;
+  onRename?: (row: Row, name: string) => void;
+  onChange?: (row: Row, delta: number) => void;
+  busy?: boolean;
+  grouped?: boolean;
+  autoFocusId?: Entry['furnitureId'];
+}
+
+function QuantityButton({ disabled, label, icon, onPress }: {
+  disabled: boolean; label: string; icon: number; onPress: () => void;
+}) {
+  return (
+    <Pressable
+      disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={5}
+      onPress={onPress} style={({ pressed }) => [styles.stepper, (disabled || pressed) && styles.dim]}
+    >
+      <Image source={icon} style={styles.icon} />
+    </Pressable>
+  );
+}
+
+function EditableName({ name, autoFocus, onFocus, onRename }: {
+  name: string; autoFocus: boolean; onFocus: () => void; onRename: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <TextInput
+      style={[styles.text, styles.input]}
+      accessibilityLabel={`${name} 이름 수정`}
+      value={draft ?? name}
+      onChangeText={setDraft}
+      onFocus={onFocus}
+      autoFocus={autoFocus}
+      selectTextOnFocus={autoFocus}
+      onBlur={() => {
+        const value = draft?.trim();
+        if (value && value !== name) onRename(value);
+        setDraft(null);
+      }}
+      maxLength={32}
+      selectionColor="#ff480e"
+      returnKeyType="done"
+    />
+  );
+}
+
+export default function InventoryList({ rows, selected, onSelect, onChange, onRename, busy, grouped, autoFocusId }: Props) {
+  const decrease = grouped ? require('../../../assets/figma/6bff435758324ea4.svg') : require('../../../assets/figma/997e17af549319ce.svg');
+  const increase = grouped ? require('../../../assets/figma/a38639f8277d2418.svg') : require('../../../assets/figma/d06dfed5c40ab910.svg');
+
+  return (
+    <View style={styles.list}>
+      {!onChange && (
+        <View style={styles.heading}>
+          <Text style={styles.title}>이삿짐 목록</Text>
+          <Text style={styles.count}>{rows.length}종 · {rows.reduce((sum, row) => sum + row.quantity, 0)}개</Text>
+        </View>
+      )}
+      {!rows.length && <Text style={styles.empty}>인식된 이삿짐이 없어요</Text>}
+      {rows.map((row, i) => {
+        const id = row.entries[0].furnitureId;
+        const active = row.entries.some(entry => entry.furnitureId === selected);
+        const editable = grouped || typeof id === 'string';
+        const badge = (
+          <View style={[styles.badge, { backgroundColor: row.color + '29' }]}>
+            <Text style={[styles.number, { color: row.color }]}>{row.number}</Text>
+          </View>
+        );
+        return (
+          <React.Fragment key={id}>
+            {i !== 0 && <View style={styles.rule} />}
+            <View style={[styles.row, active && styles.highlight]}>
+              {editable && onRename ? (
+                <>
+                  {badge}
+                  <EditableName
+                    name={row.name}
+                    autoFocus={id === autoFocusId}
+                    onFocus={() => { if (!active) onSelect(row); }}
+                    onRename={value => onRename(row, value)}
+                  />
+                </>
+              ) : (
+                <Pressable
+                  accessibilityRole="button" accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${row.name} 위치 보기`} onPress={() => onSelect(row)} style={styles.name}
+                >
+                  {badge}
+                  <Text numberOfLines={1} style={[styles.text, { flex: 1 }]}>{row.name}</Text>
+                </Pressable>
+              )}
+              {onChange ? (
+                <View style={styles.controls}>
+                  <QuantityButton
+                    label={`${row.name} 수량 줄이기`} icon={decrease}
+                    disabled={!!busy || row.quantity <= 0} onPress={() => onChange(row, -1)}
+                  />
+                  <Text style={[styles.text, styles.quantity]}>{row.quantity}</Text>
+                  <QuantityButton
+                    label={`${row.name} 수량 늘리기`} icon={increase}
+                    disabled={!!busy || row.entries.every(e => e.quantity >= 100)} onPress={() => onChange(row, 1)}
+                  />
+                </View>
+              ) : <Text style={styles.text}>{row.quantity}개</Text>}
+            </View>
+          </React.Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { borderColor: '#0000000d', borderWidth: 1, borderRadius: 24, overflow: 'hidden' },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 50 },
+  title: { color: '#000', fontFamily: 'Pretendard-SemiBold', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
+  count: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 11, minHeight: 56 },
+  highlight: { backgroundColor: '#0000000d' },
+  rule: { height: 1, marginHorizontal: 11, backgroundColor: '#0000000d' },
+  badge: { minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 8, padding: 2 },
+  number: { fontSize: 14, fontFamily: 'Pretendard-SemiBold', lineHeight: 16, letterSpacing: -0.14 },
+  empty: { color: '#666', fontSize: 15, fontFamily: 'Pretendard-Regular', padding: 20, textAlign: 'center' },
+  name: { flex: 1, minHeight: 48, gap: 8, flexDirection: 'row', alignItems: 'center' },
+  text: { color: '#000', fontSize: 17, lineHeight: 24, fontFamily: 'Pretendard-Medium', letterSpacing: -0.17 },
+  input: { flex: 1, minWidth: 0, padding: 0, height: 44, outlineWidth: 0 },
+  controls: { flexDirection: 'row', alignItems: 'center' },
+  quantity: { textAlign: 'center', width: 44, color: '#444' },
+  stepper: { backgroundColor: '#0000000d', width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  dim: { opacity: 0.5 },
+  icon: { width: 24, height: 24 },
+});

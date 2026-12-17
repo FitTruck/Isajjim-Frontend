@@ -351,6 +351,7 @@ export interface Space3DHandle {
 const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   furniture,
   truckType,
+  packing,
   autoPlay = false,
   instantResult = false,
   cameraDistanceMultiplier = 1.0,
@@ -436,7 +437,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     setLoadedFurniture(loaded);
   }, [furniture]);
 
-  // 2. PLY 로드 완료 후 binPacking 실행 (quantity 반영)
+  // 2. 가구 치수로 binPacking 실행 (quantity 반영)
   useEffect(() => {
     if (loadedFurniture.size === 0 || !furniture || furniture.length === 0) {
       setTrucks([]);
@@ -482,7 +483,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
       newMessage = result.message;
     } else {
       // 트럭 타입 미지정 → 멀티트럭 자동 최적화
-      const result = packMultiTruck(items);
+      const result = packing ?? packMultiTruck(items);
       console.log(`[Packing] 멀티트럭 완료 | ${result.trucks.length}대 | ${(performance.now() - packT0).toFixed(0)}ms`);
 
       newTrucks = result.trucks;
@@ -568,7 +569,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     }
 
     prevTrucksRef.current = { types: newTruckTypes, count: newTruckCount };
-  }, [loadedFurniture, truckType, furniture, instantResult]);
+  }, [loadedFurniture, truckType, furniture, instantResult, packing]);
 
   // 트럭 결과가 변경되면 부모에게 알림
   useEffect(() => {

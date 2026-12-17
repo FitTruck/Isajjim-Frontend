@@ -1,449 +1,337 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
-  Dimensions,
+  ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform,
+  StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { BlurView } from 'expo-blur';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types/navigation';
-import { ChatMessage } from '../types/chat';
-import { createOrGetRoom, getMessages, markRead, getChatPresignedUrls } from '../api/chatApi';
-import { chatSocket } from '../api/chatSocket';
-import { getMyUserId } from '../auth/tokenStorage';
-import { ChevronLeft, Plus, Send, Download } from 'lucide-react-native';
+import { ArrowUp, Download } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
+import { RootStackParamList } from '../types/navigation';
+import { ChatMessage, ChatRoomTarget } from '../types/chat';
+import { createOrGetRoom, getMessages, markRead, getChatPresignedUrls } from '../api/chatApi';
+import { chatSocket } from '../api/chatSocket';
+import { uploadFile } from '../api/uploadFile';
+import { getMyUserId } from '../auth/tokenStorage';
 import ImageViewerModal from '../components/common/ImageViewerModal';
+import { RoundButton } from '../components/common/MobileUI';
+import { ActionSheet } from '../components/common/AccountUI';
+import { ConversationMessage, groupMessages, MessageGroup } from '../components/MyChatPage/conversation';
+import { addUnsent, getUnsent, removeUnsent, subscribeUnsent } from '../components/MyChatPage/unsentMessages';
+import ChatAvatar from '../components/MyChatPage/ChatAvatar';
+import MessageBubble from '../components/MyChatPage/MessageBubble';
+import MoveSummary from '../components/MyChatPage/MoveSummary';
+import SamplePaymentCards from '../components/MyChatPage/SamplePaymentCards';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatRoom'>;
 
-export default function ChatRoom({ route, navigation }: Props) {
-  const { roomId: initRoomId, targetId, targetName: initTargetName, mockInitialMessage } = route.params;
+export default function ChatRoom(props: Props) {
+  const { roomId, targetId, mockInitialMessage, targetName } = props.route.params;
+  const key = mockInitialMessage != null ? 'sample:' + targetName + ':' + mockInitialMessage
+    : roomId != null ? 'room:' + roomId : 'target:' + targetId;
+  return <Conversation key={key} {...props} />;
+}
+
+function Conversation({ route, navigation }: Props) {
+  const { roomId: initialId, targetId, targetName, targetProfileImageUrl, mockInitialMessage } = route.params;
+  const sample = mockInitialMessage != null;
   const insets = useSafeAreaInsets();
   const myUserId = getMyUserId();
-
-  const [roomId, setRoomId] = useState<number | null>(initRoomId ?? null);
-  const [targetName, setTargetName] = useState(initTargetName);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const isFocused = useIsFocused();
+  const [target, setTarget] = useState<ChatRoomTarget>({ name: targetName, profileImageUrl: targetProfileImageUrl });
+  const [roomId, setRoomId] = useState(initialId);
+  const [messages, setMessages] = useState<ConversationMessage[]>(() => sample ? [{
+    messageId: -1, roomId: -1, senderId: -1, content: mockInitialMessage,
+    type: 'TEXT', createdAt: new Date().toISOString(),
+  }] : []);
   const [inputText, setInputText] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSending, setIsSending] = useState(false);
-  const [previewUri, setPreviewUri] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
-  const [hasNext, setHasNext] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-
-  const flatListRef = useRef<FlatList>(null);
-
-  const appendMessages = useCallback((incoming: ChatMessage) => {
-    setMessages(prev => [...prev, incoming]);
-    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 50);
-  }, []);
-
-  const unsubRef = useRef<(() => void) | null>(null);
+  const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(sample ? 'loaded' : 'loading');
+  const [revision, setRevision] = useState(0);
+  const [isSending, setSending] = useState(false);
+  const [previewUri, setPreviewUri] = useState<string>();
+  const [nextPage, setNextPage] = useState<number>();
+  const [isLoadingMore, setLoadingMore] = useState(false);
+  const [more, setMore] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [keyboard, setKeyboard] = useState(false);
+  const list = useRef<FlatList<MessageGroup>>(null);
+  const upload = useRef<AbortController | null>(null);
+  React.useLayoutEffect(() => {
+    if (!isFocused) setSending(false);
+    return () => { upload.current?.abort(); };
+  }, [isFocused]);
+  const scrollPending = useRef(true);
+  const unsent = useSyncExternalStore(subscribeUnsent, () => getUnsent(roomId), () => getUnsent(roomId));
+  const groups = useMemo(() => groupMessages([...messages, ...unsent]), [messages, unsent]);
 
   useEffect(() => {
-    initRoom();
-    return () => { unsubRef.current?.(); };
-  }, []);
+    if (!isFocused) return;
+    const show = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboard(true);
+      list.current?.scrollToEnd({ animated: true });
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
+    return () => { show.remove(); hide.remove(); };
+  }, [isFocused]);
 
-  const initRoom = async () => {
-    try {
-      let id = initRoomId;
-      let name = initTargetName;
-
+  useEffect(() => {
+    if (!isFocused || sample) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    const init = async () => {
+      setStatus('loading');
+      let id = initialId;
       if (!id && targetId) {
         const room = await createOrGetRoom(targetId);
+        if (!active) return;
         id = room.roomId;
-        name = room.target.name;
-        setTargetName(name);
+        setTarget(room.target);
       }
-
-      if (!id) return;
-      setRoomId(id);
-
-      const pageData = await getMessages(id, 0);
-      const realMessages = [...pageData.messages].reverse();
-
-      if (realMessages.length === 0 && mockInitialMessage) {
-        const fakeMsg: ChatMessage = {
-          messageId: -1,
-          roomId: id,
-          senderId: targetId ?? 3,
-          content: mockInitialMessage,
-          type: 'TEXT',
-          createdAt: new Date().toISOString(),
-        };
-        setMessages([fakeMsg]);
-      } else {
-        setMessages(realMessages);
-      }
-
-      setHasNext(pageData.hasNext);
-      setPage(0);
-
-      await markRead(id);
-
-      unsubRef.current = chatSocket.subscribe(`/sub/chat/rooms/${id}`, (msg) => {
-        appendMessages(msg);
-        markRead(id!);
+      if (!id) throw new Error('Missing chat room');
+      const currentId = id;
+      setRoomId(currentId);
+      const data = await getMessages(currentId, 0);
+      if (!active) return;
+      setMessages([...data.messages].reverse());
+      setNextPage(data.hasNext ? 1 : undefined);
+      scrollPending.current = true;
+      setStatus('loaded');
+      const read = () => markRead(currentId).catch(() => {});
+      unsubscribe = chatSocket.subscribe('/sub/chat/rooms/' + currentId, (msg: ChatMessage) => {
+        if (!active) return;
+        scrollPending.current = true;
+        setMessages(prev => prev.some(m => m.messageId === msg.messageId) ? prev : [...prev, msg]);
+        read();
       });
-    } catch (err) {
-      Alert.alert('오류', '채팅방을 불러오는 데 실패했습니다.');
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 100);
-    }
-  };
+      read();
+    };
+    init().catch(() => { if (active) setStatus('error'); });
+    return () => { active = false; unsubscribe?.(); };
+  }, [initialId, targetId, sample, revision, isFocused]);
 
   const loadMore = async () => {
-    if (!roomId || isLoadingMore || !hasNext) return;
-    setIsLoadingMore(true);
+    if (sample || !roomId || isLoadingMore || nextPage == null) return;
+    if (scrollPending.current) return;
+    setLoadingMore(true);
     try {
-      const nextPage = page + 1;
-      const pageData = await getMessages(roomId, nextPage);
-      // 이전 메시지는 목록 앞에 붙임 (역순 후 prepend)
-      setMessages(prev => [...[...pageData.messages].reverse(), ...prev]);
-      setHasNext(pageData.hasNext);
-      setPage(nextPage);
-    } catch {}
-    setIsLoadingMore(false);
-  };
-
-  const sendText = () => {
-    if (!roomId || !inputText.trim() || isSending) return;
-    chatSocket.send(roomId, inputText.trim(), 'TEXT');
-    setInputText('');
-  };
-
-  const sendImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert('권한 필요', '사진 접근 권한이 필요합니다.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    if (result.canceled || !result.assets[0]) return;
-
-    const asset = result.assets[0];
-    const fileName = asset.fileName ?? `chat_${Date.now()}.jpg`;
-
-    try {
-      setIsSending(true);
-      const urls = await getChatPresignedUrls([fileName]);
-      if (!urls[0]) return;
-
-      const { presignedUrl, fileUrl } = urls[0];
-      const blob = await fetch(asset.uri).then(r => r.blob());
-      await fetch(presignedUrl, {
-        method: 'PUT',
-        body: blob,
-        headers: { 'Content-Type': asset.mimeType ?? 'image/jpeg' },
+      const data = await getMessages(roomId, nextPage);
+      setMessages(prev => {
+        const existing = new Set(prev.map(m => m.messageId));
+        const older = [...data.messages].reverse().filter(m => !existing.has(m.messageId));
+        return [...older, ...prev];
       });
-
-      if (roomId) chatSocket.send(roomId, fileUrl, 'IMAGE');
+      setNextPage(data.hasNext ? nextPage + 1 : undefined);
     } catch {
-      Alert.alert('오류', '이미지 전송에 실패했습니다.');
+      setNotice('이전 메시지를 불러오지 못했어요.');
     } finally {
-      setIsSending(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const send = (content: string, type: ChatMessage['type'], retryId?: number) => {
+    if (sample || !roomId || !content || status !== 'loaded') return;
+    if (retryId != null) removeUnsent(roomId, retryId);
+    const failed = () => {
+      scrollPending.current = true;
+      addUnsent(roomId, content, type);
+    };
+    try {
+      chatSocket.send(roomId, content, type, failed);
+    } catch {
+      failed();
+    }
+  };
+
+  const sendImages = async () => {
+    if (sample || !roomId || isSending) return;
+    const controller = new AbortController();
+    upload.current = controller;
+    const { signal } = controller;
+    try {
+      setSending(true);
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], quality: 0.8, allowsMultipleSelection: true, selectionLimit: 4,
+      });
+      if (result.canceled || signal.aborted) return;
+      const assets = result.assets.slice(0, 4);
+      const urls = await getChatPresignedUrls(assets.map((asset, i) =>
+        asset.fileName?.slice(-100) ?? `chat_${Date.now()}_${i}.jpg`));
+      if (signal.aborted) return;
+      await Promise.all(assets.map((asset, i) => uploadFile(urls[i].presignedUrl, asset.uri, asset.mimeType, signal)));
+      if (!signal.aborted && navigation.isFocused()) assets.forEach((_, index) => send(urls[index].fileUrl, 'IMAGE'));
+    } catch {
+      if (!signal.aborted) setNotice('사진을 보내지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      if (!signal.aborted) setSending(false);
     }
   };
 
   const saveImage = async (uri: string) => {
-    const { status } = await MediaLibrary.requestPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('권한 필요', '사진 저장 권한이 필요합니다.');
-      return;
-    }
     try {
-      const filename = uri.split('/').pop()?.split('?')[0] ?? `image_${Date.now()}.jpg`;
-      const localUri = (FileSystem.cacheDirectory ?? '') + filename;
-      await FileSystem.downloadAsync(uri, localUri);
-      await MediaLibrary.saveToLibraryAsync(localUri);
-      Alert.alert('저장 완료', '사진이 갤러리에 저장됐습니다.');
+      if (!/^https?:\/\//i.test(uri)) throw new Error('Invalid image URL');
+      if (Platform.OS === 'web') {
+        await Linking.openURL(uri);
+        return;
+      }
+      const permission = await MediaLibrary.requestPermissionsAsync(true);
+      if (!permission.granted) {
+        setNotice('사진 저장 권한이 필요해요.');
+        return;
+      }
+      const extension = uri.match(/\.(png|webp|heic|jpe?g)(?=[?#]|$)/i)?.[1] ?? 'jpg';
+      const localUri = FileSystem.cacheDirectory + `chat_${Date.now()}.${extension}`;
+      try {
+        const file = await FileSystem.downloadAsync(uri, localUri);
+        if (file.status !== 200) throw new Error('Download failed');
+        await MediaLibrary.saveToLibraryAsync(localUri);
+        setNotice('사진을 저장했어요.');
+      } finally {
+        await FileSystem.deleteAsync(localUri, { idempotent: true }).catch(() => {});
+      }
     } catch {
-      Alert.alert('오류', '저장에 실패했습니다.');
+      setNotice('사진을 저장하지 못했어요.');
+    } finally {
+      setPreviewUri(undefined);
     }
   };
 
-  const toMinute = (iso: string) =>
-    new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
-
-  const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
-    const isMine = myUserId !== null && item.senderId === myUserId;
-    const isImage = item.type === 'IMAGE';
-    const time = toMinute(item.createdAt);
-
-    // 다음 메시지가 같은 발신자 + 같은 분이면 시간 숨김 (그룹의 마지막만 표시)
-    const next = messages[index + 1];
-    const showTime = !next || next.senderId !== item.senderId || toMinute(next.createdAt) !== time;
-
-    return (
-      <View style={[styles.messageRow, isMine ? styles.messageRowMine : styles.messageRowOther]}>
-        {isMine && showTime && <Text style={styles.timeText}>{time}</Text>}
-        {isMine && !showTime && <View style={styles.timePlaceholder} />}
-        <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleOther]}>
-          {isImage ? (
-            <TouchableOpacity onPress={() => setPreviewUri(item.content)} activeOpacity={0.9}>
-              <Image source={{ uri: item.content }} style={styles.imageMessage} contentFit="cover" cachePolicy="memory-disk" />
-            </TouchableOpacity>
-          ) : (
-            <Text style={[styles.messageText, isMine && styles.messageTextMine]}>
-              {item.content}
-            </Text>
-          )}
-        </View>
-        {!isMine && showTime && <Text style={styles.timeText}>{time}</Text>}
-        {!isMine && !showTime && <View style={styles.timePlaceholder} />}
-      </View>
-    );
-  };
-
+  const ready = status === 'loaded' && isFocused;
   return (
-    <View style={styles.container}>
-      {/* 상단 SafeArea */}
-      <SafeAreaView edges={['top']} style={styles.safeTop} />
-
-      {/* 네비 바 */}
-      <View style={styles.navBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <ChevronLeft size={24} color="#423E3E" />
-        </TouchableOpacity>
-        <Text style={styles.navTitle} numberOfLines={1}>{targetName}</Text>
-        <View style={styles.navAvatar}>
-          <View style={styles.avatarPlaceholder} />
-        </View>
-      </View>
-
-      {/* 메시지 영역 */}
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0}
-      >
-        {isLoading ? (
-          <ActivityIndicator style={styles.flex} color="#F36845" />
-        ) : (
-          <FlatList
-            ref={flatListRef}
-            data={messages}
-            keyExtractor={item => String(item.messageId)}
-            renderItem={renderMessage}
-            contentContainerStyle={styles.messageList}
-            onStartReachedThreshold={0.1}
-            onStartReached={loadMore}
-            ListHeaderComponent={isLoadingMore ? <ActivityIndicator color="#F36845" style={{ marginVertical: 8 }} /> : null}
-          />
-        )}
-
-        {/* 입력 바 */}
-        <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-          <TouchableOpacity style={styles.addBtn} onPress={sendImage} disabled={isSending}>
-            {isSending ? (
-              <ActivityIndicator size="small" color="#F36845" />
-            ) : (
-              <Plus size={20} color="#949494" />
-            )}
-          </TouchableOpacity>
-          <View style={styles.inputWrap}>
-            <TextInput
-              style={styles.input}
-              value={inputText}
-              onChangeText={setInputText}
-              placeholder="메시지를 입력하세요"
-              placeholderTextColor="#949494"
-              multiline
-              maxLength={2000}
-              returnKeyType="default"
-            />
-            <TouchableOpacity
-              style={[styles.sendBtn, !inputText.trim() && styles.sendBtnDisabled]}
-              onPress={sendText}
-              disabled={!inputText.trim()}
-            >
-              <Send size={16} color="#fff" />
+    <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {status === 'loading' ? <ActivityIndicator style={styles.flex} color="#FF480E" /> : status === 'error' ? (
+          <View style={styles.error}>
+            <Text style={styles.errorText}>채팅방을 불러오지 못했어요</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.tag} onPress={() => setRevision(n => n + 1)}>
+              <Text style={styles.name}>다시 시도</Text>
             </TouchableOpacity>
           </View>
-        </View>
-      </KeyboardAvoidingView>
-
-      {/* 이미지 전체화면 모달 */}
-      <ImageViewerModal
-        visible={!!previewUri}
-        onClose={() => setPreviewUri(null)}
-        count={1}
-        renderImage={(_, w, h) => (
-          <Image
-            source={{ uri: previewUri ?? '' }}
-            style={{ width: w, height: h * 0.85 }}
-            contentFit="contain"
-            cachePolicy="memory-disk"
+        ) : (
+          <FlatList
+            ref={list} style={styles.flex} data={groups} keyExtractor={item => String(item.message.messageId)}
+            renderItem={({ item }) => (
+              <MessageBubble group={item} mine={item.message.failed || item.message.senderId === myUserId}
+                preview={setPreviewUri} retry={msg => send(msg.content, msg.type, msg.messageId)}
+                onError={() => setNotice('파일을 열지 못했어요.')} />
+            )}
+            contentContainerStyle={styles.history} showsVerticalScrollIndicator={false}
+            onStartReachedThreshold={0.1} onStartReached={loadMore}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            onContentSizeChange={() => {
+              if (scrollPending.current) {
+                list.current?.scrollToEnd({ animated: false });
+                scrollPending.current = false;
+              }
+            }}
+            ListHeaderComponent={isLoadingMore ? <ActivityIndicator color="#FF480E" />
+              : sample ? <MoveSummary /> : null}
+            ListFooterComponent={sample && route.params.mockPrice ? (
+              <SamplePaymentCards company={targetName} price={route.params.mockPrice}
+                onShowReceipt={() => { scrollPending.current = true; }} />
+            ) : null}
           />
         )}
-        bottomActions={
-          <TouchableOpacity style={styles.previewSave} onPress={() => previewUri && saveImage(previewUri)}>
-            <Download size={20} color="#fff" />
-            <Text style={styles.previewSaveText}>저장</Text>
-          </TouchableOpacity>
-        }
-      />
-    </View>
+        <View style={styles.header} pointerEvents="box-none">
+          <BlurView tint="light" intensity={28} style={styles.blur} pointerEvents="none" />
+          <RoundButton label="뒤로 가기" icon="back" onPress={() => navigation.goBack()} />
+          <View style={styles.center} pointerEvents="none">
+            <View style={styles.avatar}>
+              <ChatAvatar name={target.name} uri={sample ? undefined : target.profileImageUrl} online={target.online} size={56} />
+            </View>
+            <View style={styles.tag}><Text style={styles.name} numberOfLines={1}>{target.name}</Text></View>
+          </View>
+          <RoundButton label="더 보기" icon="more" onPress={() => setMore(true)} />
+        </View>
+
+        {sample ? (
+          <View style={{ padding: 16, paddingBottom: 16 + insets.bottom }}>
+            <Text style={[styles.name, { textAlign: 'center' }]}>예시 대화 · 메시지를 보낼 수 없어요</Text>
+          </View>
+        ) : (
+          <View style={[styles.inputBar, { paddingBottom: 12 + (keyboard ? 0 : insets.bottom) }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 보내기" disabled={!ready || isSending}
+              style={styles.add} onPress={sendImages}>
+              {isSending ? <ActivityIndicator color="#FF480E" /> : (
+                <Image source={require('../../assets/figma/20618733bb0ca94c.svg')} style={{ width: 24, height: 24 }} />
+              )}
+            </TouchableOpacity>
+            <View style={styles.field}>
+              <TextInput
+                style={styles.input} value={inputText} editable={ready} onChangeText={setInputText}
+                accessibilityLabel="메시지 입력" placeholder="메시지 입력" placeholderTextColor="#888"
+                selectionColor="#FF480E" multiline numberOfLines={Platform.OS === 'web' ? 1 : undefined} maxLength={2000}
+              />
+              {inputText.trim() ? (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="메시지 보내기" style={styles.send}
+                  disabled={!ready} onPress={() => { send(inputText.trim(), 'TEXT'); setInputText(''); }}>
+                  <ArrowUp size={22} color="#FFF" />
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="음성 입력 안내" style={styles.mic}
+                  onPress={() => setNotice('메시지 입력란을 누른 후 기기의 키보드에서 음성 입력을 선택해 주세요.')}>
+                  <Image source={require('../../assets/figma/5f59d59766e52f2d.svg')} style={{ width: 24, height: 24 }} />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
+      </KeyboardAvoidingView>
+
+      {more && (
+        <ActionSheet title={target.name} onClose={() => setMore(false)} confirm="알림 설정"
+          onConfirm={() => { setMore(false); navigation.navigate('NotificationSettings'); }} />
+      )}
+      {!!notice && <ActionSheet title="안내" description={notice} onClose={() => setNotice('')} />}
+      {previewUri && (
+        <ImageViewerModal visible onClose={() => setPreviewUri(undefined)} count={1}
+          renderImage={(_, w, h) => (
+            <Image source={{ uri: previewUri }} style={{ width: w, height: h * 0.85 }} contentFit="contain" cachePolicy="memory-disk" />
+          )}
+          bottomActions={
+            <TouchableOpacity style={styles.previewSave} onPress={() => saveImage(previewUri)}>
+              <Download size={20} color="#FFF" />
+              <Text style={styles.saveText}>{Platform.OS === 'web' ? '원본 열기' : '저장'}</Text>
+            </TouchableOpacity>
+          } />
+      )}
+    </SafeAreaView>
   );
 }
 
+const glass = {
+  backgroundColor: '#F9F9F9', borderWidth: 0.5, borderColor: '#DDD', borderRadius: 24,
+  boxShadow: '0 8px 15px #00000005',
+};
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#fff' },
-  safeTop: { backgroundColor: '#fff' },
-  navBar: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E5E5',
-    backgroundColor: '#fff',
+  page: { flex: 1, backgroundColor: '#FFF' },
+  container: { flex: 1, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  header: {
+    position: 'absolute', left: 0, top: 0, right: 0, height: 102, flexDirection: 'row',
+    alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8,
   },
-  backBtn: { padding: 4, marginRight: 4 },
-  navTitle: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#423E3E',
-  },
-  navAvatar: { width: 40, alignItems: 'flex-end' },
-  avatarPlaceholder: {
-    width: 32,
-    height: 32,
-    borderRadius: 12,
-    backgroundColor: '#FFDEBB',
-  },
-  messageList: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 8,
-  },
-  messageRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 4,
-    marginBottom: 4,
-  },
-  messageRowMine: { justifyContent: 'flex-end' },
-  messageRowOther: { justifyContent: 'flex-start' },
-  bubble: {
-    maxWidth: '75%',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 20,
-  },
-  bubbleOther: {
-    backgroundColor: '#FAF5F0',
-    borderTopLeftRadius: 4,
-  },
-  bubbleMine: {
-    backgroundColor: '#F36845',
-    borderTopRightRadius: 4,
-  },
-  messageText: {
-    fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 20,
-    color: '#423E3E',
-  },
-  messageTextMine: { color: '#fff' },
-  imageMessage: {
-    width: 200,
-    height: 150,
-  },
-  timeText: {
-    fontSize: 10,
-    color: '#949494',
-    marginBottom: 2,
-  },
-  timePlaceholder: {
-    width: 30,
-  },
-  previewOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.95)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  previewImage: {
-    width: Dimensions.get('window').width,
-    height: Dimensions.get('window').height * 0.8,
-  },
-  previewClose: {
-    position: 'absolute',
-    top: 52,
-    right: 20,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    padding: 8,
-    borderRadius: 8,
-  },
-  previewSave: {
-    position: 'absolute',
-    bottom: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 24,
-  },
-  previewSaveText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  inputBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    gap: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E5E5E5',
-    backgroundColor: '#fff',
-  },
-  addBtn: {
-    width: 36,
-    height: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  inputWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FAF5F0',
-    borderRadius: 24,
-    paddingLeft: 16,
-    paddingRight: 6,
-    paddingVertical: 4,
-    gap: 8,
-    minHeight: 40,
-  },
+  blur: { position: 'absolute', top: 0, left: 0, right: 0, height: 62, backgroundColor: 'rgba(255,255,255,0.52)' },
+  center: { alignItems: 'center', maxWidth: 160, flex: 1 },
+  avatar: { marginBottom: -4, zIndex: 1 },
+  tag: { ...glass, paddingVertical: 6, paddingHorizontal: 12, maxWidth: '100%' },
+  name: { fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
+  history: { paddingHorizontal: 16, paddingTop: 118, paddingBottom: 16, gap: 20 },
+  error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
+  errorText: { fontFamily: 'Pretendard-SemiBold', fontSize: 20, lineHeight: 28 },
+  inputBar: { padding: 12, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  add: { ...glass, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  field: { ...glass, flex: 1, flexDirection: 'row', alignItems: 'flex-end', minHeight: 44 },
   input: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#423E3E',
-    maxHeight: 120,
+    flex: 1, paddingLeft: 16, paddingRight: 8, paddingVertical: 10, minHeight: 44, maxHeight: 120,
+    fontSize: 17, fontFamily: 'Pretendard-Regular', lineHeight: 24, letterSpacing: -0.17,
   },
-  sendBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F36845',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  sendBtnDisabled: { backgroundColor: '#E8E8E8' },
+  mic: { padding: 10 },
+  send: { margin: 5, width: 34, height: 34, borderRadius: 17, backgroundColor: '#FF480E', alignItems: 'center', justifyContent: 'center' },
+  previewSave: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24 },
+  saveText: { color: '#FFF', fontSize: 14, fontFamily: 'Pretendard-SemiBold' },
 });

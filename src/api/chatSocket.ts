@@ -1,10 +1,12 @@
 import 'text-encoding';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
-import { getAccessToken, getRefreshToken, setTokens } from '../auth/tokenStorage';
+import { getAccessToken, subscribeUserChange } from '../auth/tokenStorage';
+import { renewAccessToken } from '../auth/renewAccessToken';
 import { BACKEND_DOMAIN } from '../utils/Server';
-import axios from 'axios';
 
 const WS_URL = BACKEND_DOMAIN.replace(/^https/, 'wss').replace(/^http/, 'ws') + '/ws/chat';
+
+const SEND_TIMEOUT_MS = 8000;
 
 type Handler = (body: any) => void;
 
@@ -14,19 +16,28 @@ class ChatSocketManager {
   private subs = new Map<string, { destination: string; handler: Handler; stompSub?: StompSubscription }>();
   private sendQueue: { roomId: number; content: string; type: 'TEXT' | 'IMAGE' }[] = [];
   private counter = 0;
+  private connectToken: string | null = null;
+
+  constructor() {
+    // Never deliver one user's queued messages through the next user's session.
+    subscribeUserChange(() => this.disconnect());
+  }
 
   private buildClient(): Client {
-    const token = getAccessToken();
     return new Client({
       webSocketFactory: () => {
         const WS = WebSocket as any;
         return new WS(WS_URL, [], { headers: { 'User-Agent': 'IsajjimApp/1.0' } });
       },
-      connectHeaders: { Authorization: `Bearer ${token}` },
+      // Runs before every attempt, so reconnects use a token renewed in the meantime.
+      beforeConnect: (client) => {
+        this.connectToken = getAccessToken();
+        client.connectHeaders = { Authorization: `Bearer ${this.connectToken}` };
+      },
       reconnectDelay: 3000,
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
-      debug: (str) => console.log('[STOMP]', str),
+      debug: () => {}, // Never log frames with credentials or private messages.
       onConnect: () => {
         console.log('[WS] CONNECTED ✓');
         // 모든 구독 재등록 (최초 연결 + 재연결 모두 처리)
@@ -34,6 +45,7 @@ class ChatSocketManager {
           this.doSubscribe(id, sub.destination, sub.handler);
         });
         this.flushQueue();
+        this.disconnectIfIdle();
       },
       onStompError: async (frame) => {
         console.error('[WS] STOMP ERROR:', frame.headers['message']);
@@ -87,7 +99,7 @@ class ChatSocketManager {
       const sub = this.subs.get(id);
       sub?.stompSub?.unsubscribe();
       this.subs.delete(id);
-      if (this.subs.size === 0) this.disconnect();
+      this.disconnectIfIdle();
     };
   }
 
@@ -103,13 +115,28 @@ class ChatSocketManager {
     this.client!.publish({ destination: dest, body: JSON.stringify({ content, type }) });
   }
 
-  send(roomId: number, content: string, type: 'TEXT' | 'IMAGE' = 'TEXT'): void {
+  send(roomId: number, content: string, type: 'TEXT' | 'IMAGE' = 'TEXT', onTimeout?: () => void): void {
     if (!this.client?.connected) {
       console.warn('[WS] 미연결 → 큐 추가');
-      this.sendQueue.push({ roomId, content, type });
+      const item = { roomId, content, type };
+      this.sendQueue.push(item);
+      this.ensureConnected();
+      // Only retry messages that have not been published. Remove them
+      // from the reconnect queue before offering a manual retry.
+      setTimeout(() => {
+        if (!this.sendQueue.includes(item)) return;
+        this.sendQueue = this.sendQueue.filter(queued => queued !== item);
+        onTimeout?.();
+        this.disconnectIfIdle();
+      }, SEND_TIMEOUT_MS);
       return;
     }
     this.doPublish(roomId, content, type);
+  }
+
+  // A message sent just before leaving the room still needs the connection.
+  private disconnectIfIdle(): void {
+    if (this.subs.size === 0 && this.sendQueue.length === 0) this.disconnect();
   }
 
   disconnect(): void {
@@ -127,10 +154,11 @@ class ChatSocketManager {
 
   private async refreshAndReconnect(): Promise<void> {
     try {
-      const res = await axios.post(`${BACKEND_DOMAIN}/api/v1/users/reissue`, { refreshToken: getRefreshToken() });
-      const { accessToken, refreshToken: newRT } = res.data.data;
-      setTokens(accessToken, newRT);
-      this.client?.deactivate();
+      const client = this.client;
+      if (!client) return;
+      await renewAccessToken(this.connectToken);
+      if (client !== this.client) return;
+      client.deactivate();
       this.client = null;
       this.ensureConnected();
     } catch (e) {

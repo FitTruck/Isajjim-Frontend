@@ -8,9 +8,10 @@
  * - 전체 패킹 플로우 테스트
  */
 
+import { describe, expect, it } from '@jest/globals';
 import {
   optimizeOBB,
-  optimizeOBBMulti,
+  packMultiTruck,
   checkSupport,
   checkOverlap,
   checkBoundary,
@@ -285,14 +286,14 @@ describe('Packer Functions', () => {
 });
 
 describe('Multi-Truck Functions', () => {
-  describe('optimizeOBBMulti', () => {
+  describe('packMultiTruck', () => {
     it('단일 트럭으로 충분하면 1대만 사용', () => {
       const items: OBBItem[] = [
         { id: 'sofa', width: 200, depth: 90, height: 85 },
         { id: 'table', width: 120, depth: 80, height: 75 },
       ];
 
-      const result = optimizeOBBMulti(items);
+      const result = packMultiTruck(items);
       expect(result.success).toBe(true);
       expect(result.totalTrucks).toBe(1);
     });
@@ -309,7 +310,7 @@ describe('Multi-Truck Functions', () => {
         });
       }
 
-      const result = optimizeOBBMulti(items);
+      const result = packMultiTruck(items);
       expect(result.trucks.length).toBeGreaterThanOrEqual(1);
       expect(result.totalTrucks).toBe(result.trucks.length);
     });
@@ -319,7 +320,7 @@ describe('Multi-Truck Functions', () => {
         { id: 'sofa', width: 200, depth: 90, height: 85 },
       ];
 
-      const result = optimizeOBBMulti(items);
+      const result = packMultiTruck(items);
       expect(result.trucks[0].utilization).toBeGreaterThan(0);
     });
   });

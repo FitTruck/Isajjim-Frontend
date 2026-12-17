@@ -1,0 +1,61 @@
+import type { LocationInfo, RequestData, TruckInfo } from '../../context/EstimateContext';
+
+// Preserve the details that are more specific than the API's floor enum when editing a draft.
+export interface MoveLocation extends LocationInfo {
+  alternateAddress?: string;
+  floorNumber?: string;
+}
+
+export function locationPayload(location?: MoveLocation) {
+  if (!location) return;
+  const { alternateAddress, floorNumber, ...fields } = location;
+  return fields;
+}
+
+export const emptyLocation: LocationInfo = {
+  address: null, detailAddress: null, buildingType: null, roomSize: null,
+  floor: null, elevator: null, ladderTruck: null, roomType: null,
+  parking: null, groundStair: false, duplex: false,
+};
+
+export function hasLocation(location?: LocationInfo) {
+  return Boolean(location?.address?.trim() && location.detailAddress?.trim()
+    && location.buildingType && location.roomSize && location.roomType && location.floor
+    && location.ladderTruck && location.elevator != null && location.parking != null
+    && location.duplex != null && location.groundStair != null);
+}
+
+export const timeSlots = ['오전 9시', '오전 10시', '오후 1시', '오후 2시', '오후 4시'];
+const slotHours = [9, 10, 13, 14, 16];
+
+export function dateKey(date: Date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(number => String(number).padStart(2, '0')).join('-');
+}
+
+export function isAvailable(date: string, slot: string, now = new Date()) {
+  const hour = slotHours[timeSlots.indexOf(slot)];
+  const today = dateKey(now);
+  return hour !== undefined && (date > today || (date === today && hour > now.getHours()));
+}
+
+export function hasSchedule(date?: string | null, times?: string[]) {
+  return !!date && !!times?.length && times.every(slot => isAvailable(date, slot));
+}
+
+export function canReview(data?: RequestData | null) {
+  return hasLocation(data?.startLocation) && hasLocation(data?.endLocation)
+    && hasSchedule(data?.movingDate, data?.movingTimes);
+}
+
+const truckTypes: Record<string, string> = {
+  '1ton': 'TRUCK_1_TON', '2.5ton': 'TRUCK_2_5_TON', '5ton': 'TRUCK_5_TON',
+};
+
+export function estimateItems(trucks: TruckInfo[], boxQuantity = 0) {
+  const items = trucks
+    .filter(truck => truck.quantity > 0 && truckTypes[truck.type])
+    .map(({ type, quantity }) => ({ category: 'TRUCK', type: truckTypes[type], quantity }));
+  if (boxQuantity > 0) items.push({ category: 'BOX', type: 'BOX_5', quantity: boxQuantity });
+  return items;
+}

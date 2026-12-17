@@ -1,0 +1,31 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getMyUserId } from '../auth/tokenStorage';
+
+export const defaultNotifications = {
+  enabled: true, offer: true, estimate: true, chat: true, marketing: false,
+};
+export type NotificationPreferences = typeof defaultNotifications;
+
+const key = (id: number | null) => 'notifications:' + (id ?? 'guest');
+
+export async function getPreferences(id = getMyUserId()): Promise<NotificationPreferences> {
+  try {
+    const saved = await AsyncStorage.getItem(key(id));
+    return saved ? { ...defaultNotifications, ...JSON.parse(saved) } : defaultNotifications;
+  } catch {
+    return defaultNotifications;
+  }
+}
+
+export function savePreferences(preferences: NotificationPreferences, id = getMyUserId()) {
+  return AsyncStorage.setItem(key(id), JSON.stringify(preferences));
+}
+
+export function shouldNotify(preferences: NotificationPreferences, data: Record<string, unknown>) {
+  if (!preferences.enabled) return false;
+  if (data.roomId) return preferences.chat;
+  if (data.type === 'MARKETING') return preferences.marketing;
+  if (data.type === 'OFFER') return preferences.offer;
+  if (data.estimateId) return preferences.estimate;
+  return true;
+}

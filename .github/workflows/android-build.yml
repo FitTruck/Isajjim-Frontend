@@ -1,0 +1,56 @@
+name: Android · Build
+run-name: Android ${{ inputs.mode }} · ${{ github.ref_name }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Standalone preview APK or signed Play bundle
+        type: choice
+        options: [preview, release]
+        default: preview
+        required: true
+      build_number:
+        description: Optional positive versionCode override
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    environment: ${{ inputs.mode == 'release' && 'android-signing' || 'mobile-preview' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-setup
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+      - name: Build Android
+        env:
+          MODE: ${{ inputs.mode }}
+          MOBILE_BUILD_NUMBER: ${{ inputs.build_number }}
+          ANDROID_KEYSTORE_BASE64: ${{ inputs.mode == 'release' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_STORE_PASSWORD: ${{ inputs.mode == 'release' && secrets.ANDROID_STORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ inputs.mode == 'release' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'release' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: bash scripts/mobile/build-android.sh "$MODE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ inputs.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/mobile/android/${{ inputs.mode }}/${{ inputs.mode == 'release' && 'isajjim.aab' || 'isajjim.apk' }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Record release identifier
+        if: inputs.mode == 'release'
+        run: echo "Deploy this signed build using GitHub Run ID $GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"

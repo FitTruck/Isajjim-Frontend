@@ -1,270 +1,161 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import React, { memo, useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import KoreanLunarCalendar from 'korean-lunar-calendar';
 import { getKoreanHolidays } from '../../utils/holidays';
+import { Chip } from './MoveControls';
+import { dateKey, isAvailable, timeSlots } from './moveDetails';
+
+const week = ['일', '월', '화', '수', '목', '금', '토'];
+const luckyDays = new Set([9, 10, 19, 20, 29, 30]);
 
 interface Props {
   value: string | null;
-  onSelect: (date: string) => void;
+  times: string[];
+  onSelect: (date: string | null, times: string[]) => void;
 }
 
-const WEEK_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const SON_EOMNUN_DAYS = new Set([9, 10, 19, 20, 29, 30]);
-
-function getLunarDay(year: number, month: number, day: number): number {
-  const cal = new KoreanLunarCalendar();
-  cal.setSolarDate(year, month, day);
-  return cal.getLunarCalendar().day;
+function calendarDays(year: number, month: number) {
+  const holidays = getKoreanHolidays(year);
+  const start = new Date(year, month, 1).getDay();
+  const count = new Date(year, month + 1, 0).getDate();
+  const lunar = new KoreanLunarCalendar();
+  return Array.from({ length: start + count }, (_, index) => {
+    if (index < start) return null;
+    const day = index - start + 1;
+    const date = dateKey(new Date(year, month, day));
+    const lucky = lunar.setSolarDate(year, month + 1, day) && luckyDays.has(lunar.getLunarCalendar().day);
+    return { day, date, lucky, holiday: holidays.get(date.slice(5)) };
+  });
 }
 
-export default function MobileDatePicker({ value, onSelect }: Props) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
+const CalendarMonth = memo(function CalendarMonth({ month, value, first, select }: {
+  month: Date; value: string | null; first: boolean; select: (date: string) => void;
+}) {
+  const y = month.getFullYear();
+  const m = month.getMonth();
+  const days = useMemo(() => calendarDays(y, m), [y, m]);
+  return (
+    <View>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{y}년 {m + 1}월</Text>
+        {first && (
+          <View style={styles.legend}>
+            <Image source={require('../../../assets/figma/2c911bac0eabb5a6.svg')} style={styles.legendDot} />
+            <Text style={styles.secondary}>손 없는 날</Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.grid}>
+        {days.map((entry, i) => {
+          if (!entry) return <View style={styles.cell} key={i} />;
+          const { day, date, lucky, holiday } = entry;
+          const past = !isAvailable(date, timeSlots[timeSlots.length - 1]);
+          const selected = value === date && !past;
+          return (
+            <Pressable
+              key={date} style={styles.cell} disabled={past}
+              accessibilityRole="button" accessibilityState={{ disabled: past, selected }}
+              accessibilityLabel={[`${m + 1}월 ${day}일`, holiday, lucky && '손 없는 날'].filter(Boolean).join(' ')}
+              onPress={() => select(date)}
+            >
+              <View style={[styles.day, selected && (lucky ? styles.lucky : styles.selected)]}>
+                <Text style={[styles.number, past && styles.past, selected && styles.active]}>{day}</Text>
+                {lucky && !past && <View style={[styles.dot, selected && styles.activeDot]} />}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+});
 
-  const isPrevMonthDisabled =
-    year === today.getFullYear() && month === today.getMonth();
+export default function MobileDatePicker({ value, times, onSelect }: Props) {
+  const [today] = useState(() => new Date());
+  const [initialIndex] = useState(() => {
+    if (!value) return 0;
+    const [year, month] = value.split('-').map(Number);
+    return Math.max(0, (year - today.getFullYear()) * 12 + month - 1 - today.getMonth());
+  });
+  const [count, setCount] = useState(Math.max(12, initialIndex + 2));
+  const months = useMemo(() => Array.from({ length: count }, (_, i) =>
+    new Date(today.getFullYear(), today.getMonth() + i, 1)), [today, count]);
+  const layouts = useMemo(() => {
+    let offset = 0;
+    return months.map((month, index) => {
+      const last = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+      const rows = Math.ceil((month.getDay() + last) / 7);
+      const length = 56 + rows * 52 + 6;
+      const frame = { index, offset, length };
+      offset += length;
+      return frame;
+    });
+  }, [months]);
 
-  const prevMonth = () => {
-    if (isPrevMonthDisabled) return;
-    if (month === 0) { setYear(y => y - 1); setMonth(11); }
-    else setMonth(m => m - 1);
-  };
-
-  const nextMonth = () => {
-    if (month === 11) { setYear(y => y + 1); setMonth(0); }
-    else setMonth(m => m + 1);
-  };
-
-  const firstDay = new Date(year, month, 1).getDay();
-  const lastDate = new Date(year, month + 1, 0).getDate();
-  const days: (number | null)[] = [
-    ...Array(firstDay).fill(null),
-    ...Array.from({ length: lastDate }, (_, i) => i + 1),
-  ];
-
-  const weeks: (number | null)[][] = [];
-  for (let i = 0; i < days.length; i += 7) {
-    weeks.push(days.slice(i, i + 7).concat(Array(7 - days.slice(i, i + 7).length).fill(null)));
-  }
-
-  // 공휴일 목록 캐싱
-  const holidays = useMemo(() => getKoreanHolidays(year), [year]);
-
-  // 현재 월의 손없는날 목록 (음력 변환 결과 캐싱)
-  const sonEomnunSet = useMemo(() => {
-    const set = new Set<number>();
-    for (let d = 1; d <= lastDate; d++) {
-      const lunarDay = getLunarDay(year, month + 1, d);
-      if (SON_EOMNUN_DAYS.has(lunarDay)) set.add(d);
-    }
-    return set;
-  }, [year, month]);
-
-  const isToday = (day: number) =>
-    day === today.getDate() && month === today.getMonth() && year === today.getFullYear();
-
-  const isSelected = (day: number) => {
-    if (!value) return false;
-    const [y, m, d] = value.split('-').map(Number);
-    return day === d && month === m - 1 && year === y;
-  };
-
-  const handlePress = (day: number) => {
-    const mm = String(month + 1).padStart(2, '0');
-    const dd = String(day).padStart(2, '0');
-    onSelect(`${year}-${mm}-${dd}`);
+  const chooseDate = (date: string) => onSelect(date, times.filter(slot => isAvailable(date, slot)));
+  const toggleTime = (slot: string) => {
+    if (value && !isAvailable(value, slot)) return;
+    const next = timeSlots.filter(time => time === slot ? !times.includes(time) : times.includes(time));
+    onSelect(value, next);
   };
 
   return (
-    <View style={styles.container}>
-      {/* 월 헤더 */}
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <Text style={styles.monthYear}>{year}년 {month + 1}월</Text>
-          <View style={styles.controls}>
-            <TouchableOpacity onPress={prevMonth} hitSlop={8} disabled={isPrevMonthDisabled}>
-              <ChevronLeft size={16} color={isPrevMonthDisabled ? '#E8E8E8' : '#423E3E'} />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={nextMonth} hitSlop={8}>
-              <ChevronRight size={16} color="#423E3E" />
-            </TouchableOpacity>
-          </View>
+    <>
+      <View style={styles.week}>
+        {week.map(day => <Text key={day} style={styles.weekText}>{day}</Text>)}
+      </View>
+      <FlatList
+        style={styles.list} data={months} keyExtractor={item => dateKey(item)}
+        initialNumToRender={3} showsVerticalScrollIndicator={false} initialScrollIndex={initialIndex}
+        getItemLayout={(_, index) => layouts[index]}
+        onEndReached={() => setCount(previous => previous + 6)}
+        onEndReachedThreshold={0.5}
+        renderItem={({ item, index }) => (
+          <CalendarMonth month={item} first={index === 0} value={value} select={chooseDate} />
+        )}
+      />
+      <View style={styles.footer}>
+        <View style={styles.row}>
+          <Text style={styles.title}>이사 희망 시간</Text>
+          <Text style={styles.secondary}>중복 선택 가능</Text>
         </View>
-
-        {/* 요일 헤더 */}
-        <View style={styles.weekRow}>
-          {WEEK_DAYS.map((d, i) => (
-            <View key={i} style={styles.weekCell}>
-              <Text style={styles.weekText}>{d}</Text>
-            </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.times}>
+          {timeSlots.map(slot => (
+            <Chip key={slot} label={slot} selected={times.includes(slot)}
+              disabled={!!value && !isAvailable(value, slot)} onPress={() => toggleTime(slot)} />
           ))}
-        </View>
+        </ScrollView>
+        <Text style={styles.hint}>
+          출발지에서 이삿짐 운반을 시작할 수 있는 시간을 선택해 주세요{'\n'}
+          실제 작업 시간은 이사업체와 협의 후 확정돼요
+        </Text>
       </View>
-
-      {/* 날짜 그리드 */}
-      <View style={styles.daysContainer}>
-        {weeks.map((week, wi) => (
-          <View key={wi} style={styles.weekDayRow}>
-            {week.map((day, di) => {
-              const isPast = day !== null && new Date(year, month, day) < today;
-              const selected = day !== null && !isPast && isSelected(day);
-              const todayCell = day !== null && isToday(day);
-              const sonEomnun = day !== null && !isPast && sonEomnunSet.has(day);
-              const holidayKey = day !== null
-                ? `${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-                : null;
-              const isHoliday = holidayKey !== null && holidays.has(holidayKey);
-              return (
-                <TouchableOpacity
-                  key={di}
-                  style={[
-                    styles.dayCell,
-                    todayCell && !selected && styles.todayCell,
-                    selected && styles.selectedCell,
-                  ]}
-                  onPress={() => day && !isPast && handlePress(day)}
-                  disabled={day === null || isPast}
-                  activeOpacity={0.7}
-                >
-                  {day !== null && (
-                    <>
-                      <Text style={[
-                        styles.dayText,
-                        isPast && styles.pastDayText,
-                        !isPast && (isHoliday || di === 0) && styles.holidayText,
-                        selected && styles.selectedDayText,
-                      ]}>
-                        {day}
-                      </Text>
-                      {sonEomnun && (
-                        <View style={[styles.sonDot, selected && styles.sonDotSelected]} />
-                      )}
-                    </>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        ))}
-      </View>
-
-      {/* 손없는날 범례 */}
-      <View style={styles.legend}>
-        <View style={styles.legendDot} />
-        <Text style={styles.legendText}>손없는날</Text>
-      </View>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    gap: 9,
-  },
-  header: {
-    gap: 2,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  monthYear: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#423E3E',
-  },
-  controls: {
-    flexDirection: 'row',
-    gap: 22,
-  },
-  weekRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  weekCell: {
-    width: 40,
-    height: 38,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  weekText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#949494',
-    letterSpacing: 0.5,
-  },
-  legend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    alignSelf: 'flex-start',
-  },
-  legendDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: '#F36845',
-  },
-  legendText: {
-    fontSize: 11,
-    color: '#949494',
-    fontWeight: '500',
-  },
-  daysContainer: {
-    gap: 0,
-  },
-  weekDayRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  dayCell: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  todayCell: {
-    backgroundColor: '#FAF5F0',
-  },
-  selectedCell: {
-    backgroundColor: '#F36845',
-  },
-  dayText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#423E3E',
-  },
-  pastDayText: {
-    color: '#E8E8E8',
-    fontWeight: '400',
-  },
-  selectedDayText: {
-    color: '#fff',
-  },
-  holidayText: {
-    color: '#FF4444',
-  },
-  sonDot: {
-    position: 'absolute',
-    bottom: 3,
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: '#F36845',
-  },
-  sonDotSelected: {
-    backgroundColor: '#fff',
-  },
+  week: { flexDirection: 'row', paddingHorizontal: 10, paddingVertical: 8, borderBottomColor: '#f1f1f1', borderBottomWidth: 1 },
+  weekText: { flex: 1, color: '#888', fontFamily: 'Pretendard-Medium', fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  list: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 56 },
+  title: { fontSize: 18, lineHeight: 26, letterSpacing: -0.18, fontFamily: 'Pretendard-SemiBold' },
+  legend: { borderRadius: 8, backgroundColor: '#f6f6f6', flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 2 },
+  legendDot: { width: 8, height: 8 },
+  secondary: { color: '#666', fontSize: 15, fontFamily: 'Pretendard-Regular', lineHeight: 22, letterSpacing: -0.15 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 10, marginBottom: 6 },
+  cell: { width: '14.2857%', height: 52, alignItems: 'center', justifyContent: 'center' },
+  day: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  dot: { backgroundColor: '#ff480e', position: 'absolute', top: 7, right: 7, width: 5, height: 5, borderRadius: 3 },
+  activeDot: { backgroundColor: '#fff' },
+  lucky: { backgroundColor: '#ff480e' },
+  selected: { backgroundColor: '#000' },
+  number: { color: '#444', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
+  past: { color: '#aaa' },
+  active: { color: '#fff', fontFamily: 'Pretendard-SemiBold' },
+  footer: { gap: 12, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#f1f1f1' },
+  row: { paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  times: { paddingHorizontal: 16, gap: 8 },
+  hint: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 13, lineHeight: 18, letterSpacing: -0.13, paddingHorizontal: 16 },
 });
