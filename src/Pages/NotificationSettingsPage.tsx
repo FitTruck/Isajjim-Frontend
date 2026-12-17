@@ -1,75 +1,88 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Row, Section, SettingsScreen } from '../components/SettingsPage/SettingsUI';
+import { getPreferences, NotificationPreferences, savePreferences } from '../utils/notificationPreferences';
+import { registerFCMToken, unregisterFCMToken } from '../utils/fcm';
+import { getAccessToken } from '../auth/tokenStorage';
 
-const NOTIFICATIONS = [
-  { key: 'estimate', label: '견적 발송 알림', defaultValue: false },
-  { key: 'chat',     label: '채팅 알림',      defaultValue: true },
-  { key: 'marketing', label: '이벤트/마케팅',  defaultValue: false },
+const services = [
+  ['offer', '새로운 견적', '이사업체에서 보내는 견적 제안'],
+  ['estimate', '견적 요청 현황', '요청한 견적의 접수 및 상태 변경'],
+  ['chat', '채팅 메시지', '이사업체와 주고받는 대화'],
 ] as const;
 
 export default function NotificationSettingsPage() {
-  const navigation = useNavigation();
-  const [toggles, setToggles] = useState<Record<string, boolean>>(
-    Object.fromEntries(NOTIFICATIONS.map(n => [n.key, n.defaultValue]))
-  );
+  const [prefs, setPrefs] = useState<NotificationPreferences>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const toggle = (key: string) => setToggles(prev => ({ ...prev, [key]: !prev[key] }));
+  useEffect(() => {
+    let active = true;
+    getPreferences().then(value => { if (active) setPrefs(value); });
+    return () => { active = false; };
+  }, []);
+
+  const toggle = async (key: keyof NotificationPreferences) => {
+    if (!prefs || busy) return;
+    const next = { ...prefs, [key]: !prefs[key] };
+    setBusy(true);
+    setError('');
+    try {
+      await savePreferences(next);
+      setPrefs(next);
+      if (key === 'enabled' && Platform.OS !== 'web' && getAccessToken()) {
+        const synced = next.enabled ? await registerFCMToken() : await unregisterFCMToken();
+        if (!synced) {
+          await savePreferences(prefs);
+          setPrefs(prefs);
+          setError('알림 설정을 변경하지 못했어요. 기기 권한과 네트워크 연결을 확인해 주세요.');
+        }
+      }
+    } catch {
+      setError('알림 설정을 저장하지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const control = (key: keyof NotificationPreferences, label: string) => {
+    const on = !!prefs?.enabled && prefs[key];
+    const disabled = !prefs || busy || (key !== 'enabled' && !prefs.enabled);
+    return (
+      <Pressable accessibilityRole="switch" accessibilityLabel={label}
+        aria-checked={on} accessibilityState={{ checked: on, disabled }} disabled={disabled} hitSlop={8}
+        style={[styles.track, on && styles.active]} onPress={() => toggle(key)}>
+        <View style={styles.thumb} />
+      </Pressable>
+    );
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.navBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
-          <ChevronLeft size={20} color="#423E3E" />
-        </TouchableOpacity>
-        <Text style={styles.navTitle}>알림 설정</Text>
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.sectionTitle}>앱 푸시 알림</Text>
-        {NOTIFICATIONS.map(({ key, label }) => (
-          <View key={key} style={styles.listItem}>
-            <Text style={styles.listLabel}>{label}</Text>
-            <Switch
-              value={toggles[key]}
-              onValueChange={() => toggle(key)}
-              trackColor={{ false: '#E8E8E8', true: '#F36845' }}
-              thumbColor="#fff"
-              ios_backgroundColor="#E8E8E8"
-            />
-          </View>
+    <SettingsScreen title="알림 설정">
+      <Section>
+        <Row title="알림" right={control('enabled', '알림')} last />
+      </Section>
+      <Section title="서비스 알림">
+        {services.map(([key, label, description], i) => (
+          <Row key={key} title={label} description={description} right={control(key, label)} last={i === services.length - 1} />
         ))}
-      </View>
-    </SafeAreaView>
+      </Section>
+      <Section title="혜택 알림">
+        <Row title="이벤트 및 혜택 알림" description="할인·프로모션 등 광고성 정보"
+          right={control('marketing', '이벤트 및 혜택 알림')} last />
+      </Section>
+      <Text style={styles.info}>
+        {error || (Platform.OS === 'web'
+          ? '설정은 이 브라우저에 저장돼요. 푸시 알림은 모바일 앱에서 받을 수 있어요.'
+          : '종류별 설정은 앱 사용 중 이 기기에서 받는 알림에 적용돼요.')}
+      </Text>
+    </SettingsScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  navBar: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    backgroundColor: '#fff',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E5E5E5',
-  },
-  backBtn: { width: 32, justifyContent: 'center' },
-  navTitle: {
-    flex: 1, textAlign: 'center',
-    fontSize: 14, fontWeight: '700', color: '#423E3E',
-    marginRight: 32,
-  },
-  content: { paddingHorizontal: 24, paddingTop: 32, gap: 10 },
-  sectionTitle: {
-    fontSize: 18, fontWeight: '800', color: '#423E3E', letterSpacing: 0.1,
-  },
-  listItem: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 16, borderRadius: 12,
-  },
-  listLabel: { fontSize: 14, fontWeight: '500', color: '#423E3E' },
+  track: { width: 64, height: 28, backgroundColor: '#DDD', borderRadius: 99, padding: 2, alignItems: 'flex-start' },
+  active: { backgroundColor: '#FF480E', alignItems: 'flex-end' },
+  thumb: { width: 38, height: 24, borderRadius: 99, backgroundColor: '#FFF' },
+  info: { marginHorizontal: 12, fontFamily: 'Pretendard-Regular', fontSize: 13, color: '#666', lineHeight: 18 },
 });

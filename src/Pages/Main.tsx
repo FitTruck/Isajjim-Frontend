@@ -1,44 +1,30 @@
 import React from 'react';
-import { View, Text, StyleSheet, useWindowDimensions, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions, ScrollView, Platform } from 'react-native';
 import { commonStyles } from '../styles/commonStyles';
 import Header from '../components/common/Header';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types/navigation';
 import MyTouch from '../components/common/MyTouch';
 import ImageComparisonSlider from '../components/IntroPage/ImageComparisonSlider';
-import { useAuth } from '../context/AuthContext';
-import { setRedirectPath } from '../auth/tokenStorage';
-import BottomTabBar, { TabKey } from '../components/common/BottomTabBar';
+import MobileHome from '../components/Home/MobileHome';
+import { useStartEstimate } from '../components/common/MobileUI';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Main'>;
-
-export default function Main({ navigation }: Props) {
+export default function Main() {
   const { width } = useWindowDimensions();
-  const isMobile = width < 768;
-  const { isAuthenticated } = useAuth();
-
-  const handleStart = () => {
-    if (isAuthenticated) {
-      navigation.navigate('Upload');
-    } else {
-      setRedirectPath('Upload');
-      navigation.navigate('Login');
-    }
-  };
+  const handleStart = useStartEstimate();
+  if (width < 768 || Platform.OS !== 'web') return <MobileHome />;
 
   const textContent = (
-    <View style={[styles.textContent, isMobile && styles.mobileTextContent]}>
-      <Text style={[styles.title, isMobile && styles.mobileTitle]}>
+    <View style={styles.textContent}>
+      <Text style={styles.title}>
         AI 견적 산출 서비스{'\n'}
         <Text style={{ color: '#F0893B' }}>이삿찜</Text>
       </Text>
-      <Text style={[styles.subtitle, isMobile && styles.mobileSubtitle]}>
+      <Text style={styles.subtitle}>
         이삿짐 사진을 업로드하면{'\n'}
         AI가 가구를 자동으로 분석하여{'\n'}
         최적의 이사 견적을 알려드립니다.
       </Text>
       <MyTouch
-        style={[styles.startButton, isMobile && styles.mobileStartButton]}
+        style={styles.startButton}
         onPress={handleStart}
       >
         <Text style={styles.startButtonText}>시작하기</Text>
@@ -46,45 +32,15 @@ export default function Main({ navigation }: Props) {
     </View>
   );
 
-  // 모바일: paddingHorizontal 20 양쪽 = 40 제외한 정확한 픽셀값 전달
-  const sliderWidth = isMobile ? width - 40 : undefined;
-  const sliderHeight = isMobile ? 240 : undefined;
-
   const imageContent = (
-    <View style={[styles.imageContainer, isMobile && styles.mobileImageContainer]}>
+    <View style={styles.imageContainer}>
       <ImageComparisonSlider
         beforeImage={require('../../assets/intro.jpg')}
         afterImage={require('../../assets/intro_3d.gif')}
         initialSlide={0.8}
-        width={sliderWidth}
-        height={sliderHeight}
       />
     </View>
   );
-
-  const handleTabPress = (tab: TabKey) => {
-    if (tab === 'partner') navigation.navigate('PartnerSearch');
-    else if (tab === 'estimate') navigation.navigate('MyEstimate');
-    else if (tab === 'chat') navigation.navigate('MyChat');
-    else if (tab === 'settings') navigation.navigate('Settings');
-  };
-
-  if (isMobile) {
-    return (
-      <View style={styles.container}>
-        <Header />
-        <ScrollView contentContainerStyle={styles.mobileScrollContent}>
-          <View style={styles.mobileVisualSection}>
-            {imageContent}
-          </View>
-          <View style={styles.mobileTextSection}>
-            {textContent}
-          </View>
-        </ScrollView>
-        <BottomTabBar activeTab="home" onTabPress={handleTabPress} />
-      </View>
-    );
-  }
 
   return (
     <View style={styles.container}>
@@ -142,34 +98,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  // ── Mobile ───────────────────────────────────────────
-  mobileScrollContent: {
-    flexGrow: 1,
-    paddingTop: 50,   // 모바일 헤더 높이
-    paddingBottom: 40,
-  },
-  mobileVisualSection: {
-    width: '100%',
-    height: 240,
-    paddingHorizontal: 20,
-    marginBottom: 28,
-  },
-  mobileImageContainer: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  mobileTextSection: {
-    width: '100%',
-    paddingHorizontal: 24,
-    alignItems: 'center',
-  },
-  mobileTextContent: {
-    width: '100%',
-    alignItems: 'center',
-  },
-
   // ── Typography ───────────────────────────────────────
   title: {
     fontSize: 64,
@@ -179,12 +107,6 @@ const styles = StyleSheet.create({
     lineHeight: 80,
     textAlign: 'left',
   },
-  mobileTitle: {
-    fontSize: 34,
-    lineHeight: 44,
-    textAlign: 'center',
-    marginBottom: 16,
-  },
   subtitle: {
     fontSize: 20,
     fontWeight: '400',
@@ -192,12 +114,6 @@ const styles = StyleSheet.create({
     marginBottom: 40,
     lineHeight: 32,
     textAlign: 'left',
-  },
-  mobileSubtitle: {
-    fontSize: 15,
-    lineHeight: 24,
-    textAlign: 'center',
-    marginBottom: 28,
   },
 
   // ── Button ───────────────────────────────────────────
@@ -209,7 +125,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: '50%',
   },
-  mobileStartButton: {},
   startButtonText: {
     fontSize: 14,
     fontWeight: '600',

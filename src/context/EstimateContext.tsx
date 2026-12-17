@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { getAccessToken, getMyUserId, subscribeSession } from '../auth/tokenStorage';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 export interface ChatItemData {
   id: string;
@@ -42,6 +43,7 @@ export interface RequestData {
   images?: any[];
   
   movingDate?: string | null;
+  movingTimes?: string[];
   startLocation?: LocationInfo;
   endLocation?: LocationInfo;
   items?: Item[];
@@ -131,6 +133,24 @@ export const EstimateProvider = ({ children }: { children: ReactNode }) => {
       rating: '4.7',
     },
   ]);
+
+  // Expiry can be triggered by the request interceptor outside the React tree.
+  useEffect(() => {
+    let owner = getMyUserId();
+    return subscribeSession(() => {
+      const next = getMyUserId();
+      if (!getAccessToken() || owner !== next) {
+        setRequestData(null);
+        setConfirmedCompany(null);
+        setEstimateStatus('pending');
+        setChatStartTime(null);
+        setSimulationStarted(false);
+        setQuoteInfo({ isLowest: false, price: '-', rating: '-', tags: [], companyCount: 0 });
+        setChatList([]);
+      }
+      owner = next;
+    });
+  }, []);
 
   const updateAiSummary = (summary: string) => {
     setRequestData(prev => prev ? { ...prev, aiSummary: summary } : { aiSummary: summary });

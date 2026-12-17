@@ -11,6 +11,10 @@ AI 기반 이사 견적 산출 서비스 프론트엔드입니다. 사용자가 
 
 ---
 
+## 모바일 빌드 및 배포
+
+Android와 iOS는 각각 GitHub Actions에서 수동으로 빌드합니다. 배포할 때는 검토한 빌드의 GitHub Run ID를 지정합니다. [플랫폼별 설정과 실행 방법](docs/mobile-release.md)에서 Google Play 내부 테스트와 TestFlight 절차를 확인하세요.
+
 ## 환경 구성
 
 ### 필수 요구 사항

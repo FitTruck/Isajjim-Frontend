@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useSyncExternalStore, ReactNode } from 'react';
 import {
   getAccessToken,
-  getRefreshToken,
+  subscribeSession,
   setTokens,
   clearTokens,
 } from '../auth/tokenStorage';
@@ -19,28 +19,10 @@ interface AuthContextType extends AuthState {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // 앱 시작 시 저장된 토큰 확인
-  useEffect(() => {
-    const token = getAccessToken();
-    setIsAuthenticated(!!token);
-    setIsLoading(false);
-  }, []);
-
-  const login = (accessToken: string, refreshToken: string) => {
-    setTokens(accessToken, refreshToken);
-    setIsAuthenticated(true);
-  };
-
-  const logout = () => {
-    clearTokens();
-    setIsAuthenticated(false);
-  };
+  const isAuthenticated = useSyncExternalStore(subscribeSession, () => !!getAccessToken());
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, isLoading: false, login: setTokens, logout: clearTokens }}>
       {children}
     </AuthContext.Provider>
   );

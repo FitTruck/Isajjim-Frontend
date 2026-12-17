@@ -24,7 +24,7 @@
  */
 
 // Types
-export {
+export type {
   TruckPreset,
   OBBItem,
   PlacedBox,
@@ -33,8 +33,8 @@ export {
   TruckPlacement,
   MultiTruckResult,
   PackingOptions,
-  Orientation,
 } from './types';
+export { Orientation } from './types';
 
 // Constants
 export { TRUCK_PRESETS, TRUCK_ORDER, DEFAULT_SUPPORT_RATIO, TOLERANCE } from './constants';

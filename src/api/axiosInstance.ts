@@ -85,6 +85,10 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    if (originalRequest.headers.Authorization && originalRequest.headers.Authorization !== `Bearer ${getAccessToken()}`) {
+      return Promise.reject(error);
+    }
+
     // 이미 재발급 중이면 큐에 넣고 대기
     if (isRefreshing) {
       return new Promise<string>((resolve, reject) => {
@@ -107,6 +111,7 @@ api.interceptors.response.use(
       });
 
       const { accessToken, refreshToken: newRefreshToken } = response.data.data;
+      if (getRefreshToken() !== refreshToken) throw new Error('Session changed');
       setTokens(accessToken, newRefreshToken);
 
       flushQueue(null, accessToken);
@@ -115,8 +120,10 @@ api.interceptors.response.use(
       return api(originalRequest);
     } catch (refreshError) {
       flushQueue(refreshError, null);
-      clearTokens();
-      resetToLogin();
+      if (getRefreshToken() === refreshToken) {
+        clearTokens();
+        resetToLogin();
+      }
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

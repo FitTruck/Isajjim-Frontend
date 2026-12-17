@@ -26,7 +26,7 @@ class ChatSocketManager {
       reconnectDelay: 3000,
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
-      debug: (str) => console.log('[STOMP]', str),
+      debug: () => {}, // Never log frames with credentials or private messages.
       onConnect: () => {
         console.log('[WS] CONNECTED ✓');
         // 모든 구독 재등록 (최초 연결 + 재연결 모두 처리)
@@ -103,10 +103,21 @@ class ChatSocketManager {
     this.client!.publish({ destination: dest, body: JSON.stringify({ content, type }) });
   }
 
-  send(roomId: number, content: string, type: 'TEXT' | 'IMAGE' = 'TEXT'): void {
+  send(roomId: number, content: string, type: 'TEXT' | 'IMAGE' = 'TEXT', onTimeout?: () => void): void {
     if (!this.client?.connected) {
       console.warn('[WS] 미연결 → 큐 추가');
-      this.sendQueue.push({ roomId, content, type });
+      const item = { roomId, content, type };
+      this.sendQueue.push(item);
+      if (onTimeout) {
+        // Only retry messages that have not been published. Remove them
+        // from the reconnect queue before offering a manual retry.
+        setTimeout(() => {
+          const index = this.sendQueue.indexOf(item);
+          if (index < 0) return;
+          this.sendQueue.splice(index, 1);
+          onTimeout();
+        }, 8000);
+      }
       return;
     }
     this.doPublish(roomId, content, type);
@@ -127,7 +138,11 @@ class ChatSocketManager {
 
   private async refreshAndReconnect(): Promise<void> {
     try {
-      const res = await axios.post(`${BACKEND_DOMAIN}/api/v1/users/reissue`, { refreshToken: getRefreshToken() });
+      const refreshToken = getRefreshToken();
+      const client = this.client;
+      if (!refreshToken || !client) return;
+      const res = await axios.post(`${BACKEND_DOMAIN}/api/v1/users/reissue`, { refreshToken });
+      if (getRefreshToken() !== refreshToken || client !== this.client) return;
       const { accessToken, refreshToken: newRT } = res.data.data;
       setTokens(accessToken, newRT);
       this.client?.deactivate();

@@ -6,7 +6,7 @@
  */
 
 import * as THREE from 'three';
-import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader';
+import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
 
 const loader = new PLYLoader();
 

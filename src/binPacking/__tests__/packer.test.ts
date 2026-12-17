@@ -8,6 +8,7 @@
  * - 전체 패킹 플로우 테스트
  */
 
+import { describe, expect, it } from '@jest/globals';
 import {
   optimizeOBB,
   optimizeOBBMulti,

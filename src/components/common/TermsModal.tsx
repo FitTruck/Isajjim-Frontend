@@ -1,245 +1,102 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
+import { MobileHeader, PrimaryButton, brand } from './MobileUI';
 
-const TERMS_URL = 'https://www.notion.so/35842810fb17802896e5cb20c8596218';
-const PRIVACY_URL = 'https://www.notion.so/35842810fb1780239b8cf7769880d809';
-
-const ITEMS = [
-  { key: 'age',     label: '만 14세 이상 가입 동의', required: true,  url: null },
-  { key: 'terms',   label: '이용약관',               required: true,  url: TERMS_URL },
-  { key: 'privacy', label: '개인정보 처리방침',       required: true,  url: PRIVACY_URL },
+const terms = 'https://www.notion.so/35842810fb17802896e5cb20c8596218';
+const privacy = 'https://www.notion.so/35842810fb1780239b8cf7769880d809';
+const items = [
+  { key: 'age', label: '[필수] 만 14세 이상입니다', url: null },
+  { key: 'terms', label: '[필수] 서비스 이용약관 동의', url: terms },
+  { key: 'privacy', label: '[선택] 개인정보 수집 및 이용 동의', url: privacy },
+  { key: 'marketing', label: '[선택] 이벤트 및 혜택 정보 수신 동의', url: privacy },
 ] as const;
-
-type ItemKey = typeof ITEMS[number]['key'];
 
 interface Props {
   visible: boolean;
-  onConfirm: () => Promise<void>;
+  onBack: () => void;
+  onConfirm: (options: {privacy: boolean; marketing: boolean}) => Promise<void>;
 }
 
-export default function TermsModal({ visible, onConfirm }: Props) {
-  const [checked, setChecked] = useState<Record<ItemKey, boolean>>({
-    age: false,
-    terms: false,
-    privacy: false,
-  });
+export default function TermsModal({ visible, onConfirm, onBack }: Props) {
+  const [checked, setChecked] = useState({ age: false, terms: false, privacy: false, marketing: false });
   const [loading, setLoading] = useState(false);
-  const slideAnim = useRef(new Animated.Value(300)).current;
+  const [error, setError] = useState('');
+  const ready = checked.age && checked.terms && !loading;
 
-  const allChecked = ITEMS.every(({ key }) => checked[key]);
-
-  useEffect(() => {
-    if (visible) {
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        useNativeDriver: true,
-        bounciness: 4,
-      }).start();
-    }
-  }, [visible]);
-
-  const toggleAll = () => {
-    const next = !allChecked;
-    setChecked({ age: next, terms: next, privacy: next });
-  };
-
-  const toggle = (key: ItemKey) => {
-    setChecked(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const openUrl = (url: string) => {
-    if (Platform.OS === 'web') {
-      window.open(url, '_blank');
-    } else {
-      WebBrowser.openBrowserAsync(url);
-    }
-  };
-
-  const handleConfirm = async () => {
-    if (!allChecked || loading) return;
+  const partial = checked.privacy !== checked.marketing;
+  const confirm = async (includeOptions: boolean) => {
+    if (!ready) return;
     setLoading(true);
+    setError('');
     try {
-      await onConfirm();
+      await onConfirm({
+        privacy: includeOptions && (!partial || checked.privacy),
+        marketing: includeOptions && (!partial || checked.marketing),
+      });
+    } catch {
+      setError('동의 내역을 저장하지 못했어요. 다시 시도해 주세요.');
     } finally {
       setLoading(false);
     }
   };
 
+  const viewDocument = (url: string) => {
+    if (Platform.OS === 'web') window.open(url, '_blank', 'noopener,noreferrer');
+    else WebBrowser.openBrowserAsync(url).catch(() => setError('문서를 열 수 없어요. 다시 시도해 주세요.'));
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <View style={styles.backdrop}>
-        <Animated.View style={[styles.sheet, { transform: [{ translateY: slideAnim }] }]}>
-          <View style={styles.handle} />
-
-          <Text style={styles.title}>서비스 이용약관</Text>
-
-          {/* 전체 동의 */}
-          <TouchableOpacity style={styles.allRow} onPress={toggleAll} activeOpacity={0.7}>
-            <Checkbox checked={allChecked} />
-            <Text style={styles.allLabel}>전체 동의</Text>
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          {/* 개별 항목 */}
-          {ITEMS.map(({ key, label, required, url }) => (
-            <View key={key} style={styles.itemRow}>
-              <TouchableOpacity
-                style={styles.itemLeft}
-                onPress={() => toggle(key)}
-                activeOpacity={0.7}
-              >
-                <Checkbox checked={checked[key]} />
-                <Text style={styles.itemLabel}>
-                  {label}{' '}
-                  <Text style={styles.required}>(필수)</Text>
-                </Text>
-              </TouchableOpacity>
-              {url && (
-                <TouchableOpacity onPress={() => openUrl(url)} activeOpacity={0.6}>
-                  <Text style={styles.viewLink}>보기</Text>
-                </TouchableOpacity>
+    <Modal visible={visible} animationType="slide" onRequestClose={() => !loading && onBack()}>
+      <SafeAreaView style={styles.screen}>
+        <MobileHeader title="약관 동의" onBack={() => !loading && onBack()} />
+        <ScrollView contentContainerStyle={styles.body}>
+          <Text style={styles.title}>이사찜 이용을 위해{'\n'}약관에 동의해 주세요</Text>
+          <Text style={styles.subtitle}>서비스를 시작하기 전에 필요한 내용을 확인해 주세요</Text>
+          {items.map(({key, label, url}) => (
+            <View style={styles.row} key={key}>
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: checked[key] }}
+                style={styles.option} disabled={loading}
+                onPress={() => setChecked(prev => ({ ...prev, [key]: !prev[key] }))}>
+                <View style={[styles.box, checked[key] && styles.active]}>
+                  <Image source={require('../../../assets/figma/5aad3c7962cb8ed5.svg')} style={{width: 16, height: 16}} />
+                </View>
+                <Text style={styles.label}>{label}</Text>
+              </Pressable>
+              {!!url && (
+                <Pressable hitSlop={8} accessibilityRole="link" accessibilityLabel={label + ' 내용 보기'} onPress={() => viewDocument(url)}>
+                  <Image source={require('../../../assets/figma/9399fd0eca84a93a.svg')} style={{width: 24, height: 24}} />
+                </Pressable>
               )}
             </View>
           ))}
-
-          <TouchableOpacity
-            style={[styles.confirmBtn, !allChecked && styles.confirmBtnDisabled]}
-            onPress={handleConfirm}
-            disabled={!allChecked || loading}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.confirmText}>{loading ? '처리 중...' : '확인'}</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </View>
+          {error !== '' && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+        </ScrollView>
+        <View style={styles.actions}>
+          <PrimaryButton label={loading ? '처리 중…' : partial ? '선택한 항목에 동의하고 시작하기' : '모두 동의하고 시작하기'} disabled={!ready} onPress={() => confirm(true)} />
+          <Pressable disabled={!ready} accessibilityRole="button" style={styles.required} onPress={() => confirm(false)}>
+            <Text style={styles.requiredLabel}>필수 항목만 동의하고 시작하기</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
     </Modal>
   );
 }
 
-function Checkbox({ checked }: { checked: boolean }) {
-  return (
-    <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-      {checked && <Text style={styles.checkMark}>✓</Text>}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    paddingTop: 12,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#E8E8E8',
-    alignSelf: 'center',
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#423E3E',
-    marginBottom: 20,
-  },
-  allRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 4,
-    marginBottom: 16,
-  },
-  allLabel: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#423E3E',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#F0F0F0',
-    marginBottom: 16,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  itemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
-  itemLabel: {
-    fontSize: 14,
-    color: '#423E3E',
-    fontWeight: '500',
-    flex: 1,
-  },
-  required: {
-    color: '#F36845',
-  },
-  viewLink: {
-    fontSize: 13,
-    color: '#949494',
-    textDecorationLine: 'underline',
-    marginLeft: 8,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#E8E8E8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: {
-    backgroundColor: '#F36845',
-    borderColor: '#F36845',
-  },
-  checkMark: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
-  confirmBtn: {
-    marginTop: 8,
-    backgroundColor: '#F36845',
-    borderRadius: 12,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmBtnDisabled: {
-    backgroundColor: '#E8E8E8',
-  },
-  confirmText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  screen: {flex: 1, backgroundColor: 'white', width: '100%', maxWidth: 560, alignSelf: 'center'},
+  body: {paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24},
+  title: {fontFamily: 'Pretendard-Bold', fontSize: 28, lineHeight: 36, letterSpacing: -0.28},
+  subtitle: {fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: '#888', marginTop: 8, marginBottom: 28},
+  row: {flexDirection: 'row', alignItems: 'center', gap: 4},
+  option: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48},
+  box: {backgroundColor: '#ddd', borderRadius: 8, width: 24, height: 24, alignItems: 'center', justifyContent: 'center'},
+  active: {backgroundColor: brand},
+  label: {fontFamily: 'Pretendard-Medium', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#444', flexShrink: 1},
+  actions: {paddingHorizontal: 16, paddingVertical: 8, gap: 8},
+  required: {alignItems: 'center', justifyContent: 'center', minHeight: 52},
+  requiredLabel: {fontFamily: 'Pretendard-Medium', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#666'},
+  error: {fontFamily: 'Pretendard-Medium', fontSize: 15, color: '#c12416', marginTop: 16},
 });

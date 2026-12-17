@@ -59,8 +59,9 @@ function compareExtremePoints(a: ExtremePoint, b: ExtremePoint): number {
 /**
  * EP가 다른 박스 내부에 있는지 확인 (경계는 유효)
  */
-function isEPValid(ep: ExtremePoint, placed: PlacedBox[]): boolean {
-  for (const box of placed) {
+function isEPValid(ep: ExtremePoint, placed: PlacedBox[], start: number): boolean {
+  for (let i = start; i < placed.length; i++) {
+    const box = placed[i];
     const boxXMin = box.x - box.width / 2 + TOLERANCE;
     const boxXMax = box.x + box.width / 2 - TOLERANCE;
     const boxYMin = box.y + TOLERANCE;
@@ -205,7 +206,8 @@ function findBestPlacement(
   truckW: number,
   truckD: number,
   truckH: number,
-  supportRatio: number
+  supportRatio: number,
+  blocked: Set<ExtremePoint>
 ): {
   ep: ExtremePoint;
   orientation: Orientation;
@@ -218,11 +220,18 @@ function findBestPlacement(
   } | null = null;
   let bestScore: [number, number, number, number] = [Infinity, Infinity, Infinity, 1];
 
-  const orientations = [Orientation.LWH, Orientation.WLH];
+  const minHalfDepth = Math.min(item.width, item.depth) / 2;
+  const orientations = item.width === item.depth ? [Orientation.LWH] : [Orientation.LWH, Orientation.WLH];
 
   for (const ep of extremePoints) {
+    // 후보는 z 오름차순이다. 어느 방향도 현재 최적 z를 따라잡을 수 없다면 종료한다.
+    if (ep.z + minHalfDepth > bestScore[0]) break;
+    if (blocked.has(ep)) continue;
+    let fits = false;
     for (const orientation of orientations) {
-      const [w, d, h] = getRotatedDims(item.width, item.depth, item.height, orientation);
+      const w = orientation === Orientation.LWH ? item.width : item.depth;
+      const d = orientation === Orientation.LWH ? item.depth : item.width;
+      const h = item.height;
 
       // EP에서 중심 좌표 계산
       const cx = ep.x + w / 2;
@@ -239,6 +248,7 @@ function findBestPlacement(
         continue;
       }
 
+      fits = true;
       // 3. 지지 검사 (70% 규칙)
       if (!checkSupport(cx, cy, cz, w, d, placed, supportRatio)) {
         continue;
@@ -262,6 +272,8 @@ function findBestPlacement(
         bestPlacement = { ep, orientation, dims: [w, d, h] };
       }
     }
+    // 같은 치수라면 이미 막힌 후보는 계속 막힌다. 지지 부족은 새 박스로 해소될 수 있다.
+    if (!fits) blocked.add(ep);
   }
 
   return bestPlacement;
@@ -274,6 +286,16 @@ export function extremePointsPack(
   items: OBBItem[],
   truckDims: TruckPreset,
   options: PackingOptions = {}
+): PackingResult {
+  return packItems(items, truckDims, options, false);
+}
+
+// 작은 트럭에 전량 적재 가능한지만 확인할 때는 첫 실패 후 탐색을 멈춘다.
+function packItems(
+  items: OBBItem[],
+  truckDims: TruckPreset,
+  options: PackingOptions,
+  stopOnFailure: boolean
 ): PackingResult {
   const { supportRatio = DEFAULT_SUPPORT_RATIO, cornerFirst = true } = options;
 
@@ -293,7 +315,23 @@ export function extremePointsPack(
   let placedVolume = 0;
   let cornerPhaseDone = !cornerFirst;
 
+  function updateExtremePoints(box: PlacedBox) {
+    // 기존 후보는 이전 박스에 대해 이미 검증했으므로 마지막 박스만 검사한다.
+    const oldCount = extremePoints.length;
+    extremePoints.push(...generateNewExtremePoints(box, truckW, truckD, truckH));
+    extremePoints = extremePoints.filter((ep, i) => isEPValid(ep, placed, i < oldCount ? placed.length - 1 : 0));
+    extremePoints.sort(compareExtremePoints);
+    // 인접한 박스에서 생성한 동일 좌표는 한 번만 검사한다.
+    extremePoints = extremePoints.filter((ep, i) => !i || compareExtremePoints(ep, extremePoints[i - 1]) !== 0);
+  }
+
+  const blocked = new Set<ExtremePoint>();
+  let previous: OBBItem | undefined;
   for (const item of sortedItems) {
+    if (!previous || item.width !== previous.width || item.depth !== previous.depth || item.height !== previous.height) {
+      blocked.clear();
+      previous = item;
+    }
     let box: PlacedBox | null = null;
 
     // Phase 1: Corner-first 배치
@@ -319,11 +357,7 @@ export function extremePointsPack(
         placed.push(box);
         placedVolume += w * d * h;
 
-        // 새 EP 생성
-        const newEPs = generateNewExtremePoints(box, truckW, truckD, truckH);
-        extremePoints.push(...newEPs);
-        extremePoints = extremePoints.filter((ep) => isEPValid(ep, placed));
-        extremePoints.sort(compareExtremePoints);
+        updateExtremePoints(box);
 
         // 코너 단계 완료
         cornerPhaseDone = true;
@@ -339,11 +373,13 @@ export function extremePointsPack(
       truckW,
       truckD,
       truckH,
-      supportRatio
+      supportRatio,
+      blocked
     );
 
     if (!placement) {
       unplaced.push(item.id);
+      if (stopOnFailure) break;
       continue;
     }
 
@@ -367,15 +403,7 @@ export function extremePointsPack(
     placed.push(box);
     placedVolume += w * d * h;
 
-    // 새 EP 생성
-    const newEPs = generateNewExtremePoints(box, truckW, truckD, truckH);
-    extremePoints.push(...newEPs);
-
-    // 무효 EP 제거
-    extremePoints = extremePoints.filter((ep) => isEPValid(ep, placed));
-
-    // EP 정렬 (Z → X → Y)
-    extremePoints.sort(compareExtremePoints);
+    updateExtremePoints(box);
   }
 
   const volumeUtilization = truckVolume > 0 ? (placedVolume / truckVolume) * 100 : 0;
@@ -398,8 +426,8 @@ export function selectSmallestFittingTruck(
   options: PackingOptions = {}
 ): { truckType: string; result: PackingResult } {
   for (const truckType of TRUCK_ORDER) {
-    const truckDims = TRUCK_PRESETS[truckType];
-    const result = extremePointsPack(items, truckDims, options);
+    if (truckType === '5ton') break;
+    const result = packItems(items, TRUCK_PRESETS[truckType], options, true);
     result.truckType = truckType;
 
     if (result.success) {
@@ -407,7 +435,7 @@ export function selectSmallestFittingTruck(
     }
   }
 
-  // 모든 트럭에서 실패 → 최대 트럭 결과 반환
+  // 최대 트럭은 일부만 적재돼도 다음 트럭에 넘길 짐을 알아야 한다.
   const result = extremePointsPack(items, TRUCK_PRESETS['5ton'], options);
   result.truckType = '5ton';
 
@@ -437,8 +465,7 @@ export function optimizeOBB(
  *
  * 알고리즘:
  * 1. 모든 아이템이 단일 트럭에 들어가면 최적 트럭 반환
- * 2. 안 들어가면 5톤 트럭을 채우고, 남은 아이템으로 재귀적 호출
- * 3. 최종적으로 최소 트럭 수 + 최대 적재율 조합 반환
+ * 2. 전량 적재가 어려우면 5톤 트럭의 배치 결과를 재사용해 남은 짐만 반복 처리
  */
 export function packMultiTruck(
   items: OBBItem[],
@@ -454,99 +481,43 @@ export function packMultiTruck(
     };
   }
 
-  // 1. 먼저 단일 트럭으로 시도 (작은 것부터)
-  for (const truckType of TRUCK_ORDER) {
-    const truckDims = TRUCK_PRESETS[truckType];
-    const result = extremePointsPack(items, truckDims, options);
-
-    if (result.success) {
-      const truckVolume = truckDims.width * truckDims.depth * truckDims.height;
-      const placedVolume = result.placedItems.reduce(
-        (sum, b) => sum + b.width * b.depth * b.height,
-        0
-      );
-      const utilization = Math.round((placedVolume / truckVolume) * 1000) / 10;
-
-      return {
-        success: true,
-        trucks: [
-          {
-            type: truckType,
-            placements: result.placedItems,
-            utilization,
-          },
-        ],
-        totalTrucks: 1,
-        unplacedItems: [],
-        message: `${truckType} 트럭 1대로 모두 배치 (적재율 ${utilization}%)`,
-      };
-    }
-  }
-
-  // 2. 단일 트럭으로 불가 → 멀티 트럭 모드
-  // 핵심: 먼저 5ton으로 채우고, 남은 아이템에 대해서만 작은 트럭 체크
-  // 예: 5t+1t → 5t+2.5t → 5t+5t → 5t+5t+1t → ...
   const trucks: TruckPlacement[] = [];
-  let remainingItems = [...items];
-
+  let remainingItems = items;
   while (remainingItems.length > 0) {
-    // 5ton으로 최대한 채우기 (먼저 실행)
-    const fiveTonDims = TRUCK_PRESETS['5ton'];
-    const fiveTonResult = extremePointsPack(remainingItems, fiveTonDims, options);
-
-    if (fiveTonResult.placedItems.length === 0) {
-      // 5ton에도 아무것도 못 넣음 - 실패
+    const { truckType, result } = selectSmallestFittingTruck(remainingItems, options);
+    const placements = result.placedItems;
+    if (!placements.length) {
       return {
         success: false,
         trucks,
         totalTrucks: trucks.length,
-        unplacedItems: remainingItems.map((i) => i.id),
+        unplacedItems: remainingItems.map(item => item.id),
         message: `배치 불가: ${remainingItems.length}개 아이템이 트럭 크기 초과`,
       };
     }
 
-    const truckVolume = fiveTonDims.width * fiveTonDims.depth * fiveTonDims.height;
-    const placedVolume = fiveTonResult.placedItems.reduce(
-      (sum, b) => sum + b.width * b.depth * b.height,
-      0
-    );
+    const dims = TRUCK_PRESETS[truckType];
+    const truckVolume = dims.width * dims.depth * dims.height;
+    const placedVolume = placements.reduce((sum, b) => sum + b.width * b.depth * b.height, 0);
     const utilization = Math.round((placedVolume / truckVolume) * 1000) / 10;
+    trucks.push({ type: truckType, placements, utilization });
 
-    trucks.push({
-      type: '5ton',
-      placements: fiveTonResult.placedItems,
-      utilization,
-    });
-
-    // 배치된 아이템 제거
-    const placedIds = new Set(fiveTonResult.placedItems.map((p) => p.itemId));
-    remainingItems = remainingItems.filter((item) => !placedIds.has(item.id));
-
-    // 남은 아이템이 작은 트럭에 전부 들어가는지 확인 (마지막 트럭 최적화)
-    if (remainingItems.length > 0) {
-      for (const truckType of TRUCK_ORDER) {
-        const truckDims = TRUCK_PRESETS[truckType];
-        const result = extremePointsPack(remainingItems, truckDims, options);
-
-        if (result.success) {
-          // 모든 남은 아이템이 이 트럭에 들어감
-          const smallTruckVolume = truckDims.width * truckDims.depth * truckDims.height;
-          const smallPlacedVolume = result.placedItems.reduce(
-            (sum, b) => sum + b.width * b.depth * b.height,
-            0
-          );
-          const smallUtilization = Math.round((smallPlacedVolume / smallTruckVolume) * 1000) / 10;
-
-          trucks.push({
-            type: truckType,
-            placements: result.placedItems,
-            utilization: smallUtilization,
-          });
-          remainingItems = [];
-          break;
-        }
+    if (result.success) {
+      if (trucks.length === 1) {
+        return {
+          success: true,
+          trucks,
+          totalTrucks: 1,
+          unplacedItems: [],
+          message: `${truckType} 트럭 1대로 모두 배치 (적재율 ${utilization}%)`,
+        };
       }
+      break;
     }
+
+    // 다음 트럭에도 원래 입력 순서를 유지해 부피가 같은 짐의 순서가 바뀌지 않도록 한다.
+    const placedIds = new Set(placements.map(p => p.itemId));
+    remainingItems = remainingItems.filter(item => !placedIds.has(item.id));
   }
 
   const totalTrucks = trucks.length;

@@ -1,3 +1,5 @@
+import type { MultiTruckResult } from '../binPacking/types';
+
 /**
  * 시뮬레이션 관련 타입 정의
  */
@@ -24,6 +26,7 @@ export interface SimulationTruckResult {
 export interface Space3DProps {
   furniture?: SimulationFurniture[];
   truckType?: TruckType;
+  packing?: MultiTruckResult;
   autoPlay?: boolean;
   instantResult?: boolean;
   cameraDistanceMultiplier?: number;

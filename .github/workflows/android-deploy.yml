@@ -1,0 +1,39 @@
+name: Android · Deploy to Google Play internal
+run-name: Android · Google Play internal · run ${{ inputs.run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: GitHub Run ID of a successful Android release build on this branch
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: google-play-internal
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment: google-play-internal
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/fetch-release
+        with:
+          platform: android
+          run-id: ${{ inputs.run_id }}
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.isajjim
+          releaseFiles: ${{ runner.temp }}/mobile-release/isajjim.aab
+          track: internal
+          status: completed

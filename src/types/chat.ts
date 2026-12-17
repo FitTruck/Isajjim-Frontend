@@ -1,4 +1,5 @@
 export interface ChatRoomTarget {
+  online?: boolean;
   name: string;
   profileImageUrl?: string;
 }

@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChevronLeft, ImageIcon, Clock, CheckCircle2, XCircle } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '../types/navigation';
@@ -48,7 +48,8 @@ const STATUS_META: Record<PartnerProfileResponse['approvalStatus'], {
   REJECTED: { label: '반려됨', color: '#D93025', bg: '#FDEAEA', Icon: XCircle },
 };
 
-export default function PartnerApplicationPage() {
+export default function PartnerApplicationPage({ route }: NativeStackScreenProps<RootStackParamList, 'PartnerApplication'>) {
+  const serviceType = route.params?.serviceType;
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const [phase, setPhase] = useState<Phase>('loading');
@@ -110,7 +111,7 @@ export default function PartnerApplicationPage() {
   };
 
   const resetForm = () => {
-    setForm(EMPTY_FORM);
+    setForm(serviceType ? { ...EMPTY_FORM, introduction: '서비스 가능 범위는 ' + serviceType + '입니다.' } : EMPTY_FORM);
     setImageUri(null);
     setImageUploadedUrl(null);
   };
@@ -390,7 +391,7 @@ export default function PartnerApplicationPage() {
       {renderNavBar(
         mode === 'edit'
           ? (application?.approvalStatus === 'APPROVED' ? '파트너 정보 수정' : '파트너 신청 수정')
-          : '파트너 신청하기',
+          : serviceType ? serviceType + ' 파트너 신청' : '파트너 신청하기',
         mode === 'edit' ? () => setPhase('status') : undefined,
       )}
       <KeyboardAvoidingView
@@ -399,6 +400,9 @@ export default function PartnerApplicationPage() {
         keyboardVerticalOffset={56}
       >
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          {mode === 'create' && serviceType && (
+            <Text style={styles.serviceNote}>업체 소개에 {serviceType}를 입력했어요. 서비스 가능 범위를 확인하고 수정해 주세요.</Text>
+          )}
           <Field
             label="업체명" required
             value={form.companyName}
@@ -515,6 +519,7 @@ function Field({
 }
 
 const styles = StyleSheet.create({
+  serviceNote: { fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, color: '#666', marginBottom: 12 },
   container: { flex: 1, backgroundColor: '#fff' },
   navBar: {
     height: 56,

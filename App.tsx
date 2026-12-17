@@ -4,7 +4,8 @@ import { EstimateProvider } from './src/context/EstimateContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { navigationRef } from './src/auth/navigationRef';
 import { useFonts } from 'expo-font';
-import { Text, Platform, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Text, Platform } from 'react-native';
 import { useEffect } from 'react';
 import { registerFCMToken, setupNotificationTapHandler } from './src/utils/fcm';
 import { getAccessToken } from './src/auth/tokenStorage';
@@ -22,11 +23,12 @@ import Main from './src/Pages/Main';
 import LoginPage from './src/Pages/LoginPage';
 import AuthCallbackPage from './src/Pages/AuthCallbackPage';
 import AuthFailedPage from './src/Pages/AuthFailedPage';
-import SplashPage from './src/Pages/SplashPage';
+import SplashPage, { SplashLogo } from './src/Pages/SplashPage';
 import SettingsPage from './src/Pages/SettingsPage';
 import PersonalInfoPage from './src/Pages/PersonalInfoPage';
 import NotificationSettingsPage from './src/Pages/NotificationSettingsPage';
 import PartnerSearchPage from './src/Pages/PartnerSearchPage';
+import PartnerSelectPage from './src/Pages/PartnerSelectPage';
 import PartnerApplicationPage from './src/Pages/PartnerApplicationPage';
 import PartnerCreditsPage from './src/Pages/PartnerCreditsPage';
 import PartnerCreditChargeSuccessPage from './src/Pages/PartnerCreditChargeSuccessPage';
@@ -93,7 +95,7 @@ if (!(Text as any).defaultProps) (Text as any).defaultProps = {};
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
-  const [fontsLoaded] = useFonts(PRETENDARD_FONTS);
+  const [fontsLoaded, fontError] = useFonts(PRETENDARD_FONTS);
 
   useEffect(() => {
     if (fontsLoaded && Platform.OS === 'web') injectPretendardCSS();
@@ -108,7 +110,9 @@ export default function App() {
   }, []);
 
 
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: '#fff' }} />;
+  if (!fontsLoaded && !fontError) {
+    return <SafeAreaProvider><StatusBar style="dark" /><SplashLogo /></SafeAreaProvider>;
+  }
 
   // 얘가 있어야 뒤로가기가 됨.
   const linking = {
@@ -122,6 +126,12 @@ export default function App() {
         Result: 'result',
         MyEstimate: 'my-estimate',
         MyChat: 'my-chat',
+        PartnerSearch: 'partners',
+        PartnerSelect: 'partner/select',
+        PartnerApplication: 'partner/apply',
+        Settings: 'settings',
+        PersonalInfo: 'settings/profile',
+        NotificationSettings: 'settings/notifications',
         SimulationTest: 'simulation-test',
         Terms: 'terms',
         PrivacyPolicy: 'privacy-policy',
@@ -141,6 +151,7 @@ export default function App() {
     // NavigationContainer: 앱의 네비게이션 트리를 관리하는 최상위 컴포넌트
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
+    <StatusBar style="dark" />
     <AuthProvider>
       <EstimateProvider>
         <NavigationContainer linking={linking} ref={navigationRef}>
@@ -169,6 +180,7 @@ export default function App() {
             <Stack.Screen name="Terms" component={TermsPage} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyPage} />
             <Stack.Screen name="PartnerSearch" component={PartnerSearchPage} />
+            <Stack.Screen name="PartnerSelect" component={PartnerSelectPage} />
             <Stack.Screen name="PartnerApplication" component={PartnerApplicationPage} />
             <Stack.Screen name="PartnerCredits" component={PartnerCreditsPage} />
             <Stack.Screen name="ChargeSuccess" component={PartnerCreditChargeSuccessPage} />
