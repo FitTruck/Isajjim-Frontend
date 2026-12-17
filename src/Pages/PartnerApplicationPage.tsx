@@ -17,6 +17,7 @@ import {
   deletePartnerApplication,
   getBusinessRegistrationPresignedUrl,
 } from '../api/partnerApi';
+import { uploadFile } from '../api/uploadFile';
 import { getMyRole } from '../api/userApi';
 
 type Phase = 'loading' | 'form' | 'status' | 'error' | 'forbidden';
@@ -153,12 +154,7 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
     try {
       const fileName = asset.fileName ?? `business_${Date.now()}.jpg`;
       const { presignedUrl, fileUrl } = await getBusinessRegistrationPresignedUrl(fileName);
-      const blob = await fetch(asset.uri).then(r => r.blob());
-      await fetch(presignedUrl, {
-        method: 'PUT',
-        body: blob,
-        headers: { 'Content-Type': asset.mimeType ?? 'image/jpeg' },
-      });
+      await uploadFile(presignedUrl, asset.uri, asset.mimeType);
       setImageUploadedUrl(fileUrl);
     } catch (e) {
       Alert.alert('오류', '사업자등록증 이미지 업로드에 실패했어요. 다시 시도해주세요.');

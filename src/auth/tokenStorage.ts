@@ -60,6 +60,17 @@ export const clearRedirectPath = (): void => store.remove(REDIRECT_PATH_KEY);
 export const setLastProvider = (provider: string): void => store.set(LAST_PROVIDER_KEY, provider);
 export const getLastProvider = (): string | null => store.get(LAST_PROVIDER_KEY);
 
+// Token renewal keeps the same user; login, logout and account switches do not.
+export function subscribeUserChange(listener: () => void) {
+  let owner = getMyUserId();
+  return subscribeSession(() => {
+    const next = getMyUserId();
+    if (next === owner) return;
+    owner = next;
+    listener();
+  });
+}
+
 // JWT payload 파싱으로 현재 로그인 유저 ID 추출 (sub 클레임)
 export const getMyUserId = (token = getAccessToken()): number | null => {
   if (!token) return null;

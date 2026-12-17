@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { type ImagePickerAsset } from 'expo-image-picker';
 import api from '../../api/axiosInstance';
+import { uploadFile } from '../../api/uploadFile';
 import { getAccessToken, getLastProvider } from '../../auth/tokenStorage';
 import { PresignedUrlItem } from '../../types/chat';
 
@@ -42,10 +43,6 @@ export async function uploadProfileImage(asset: ImagePickerAsset) {
     folder: 'PROFILE', fileNames: [fileName],
   });
   const { presignedUrl, fileUrl } = data.data.urls[0];
-  const body = await fetch(asset.uri).then(r => r.blob());
-  const response = await fetch(presignedUrl, {
-    method: 'PUT', body, headers: { 'Content-Type': asset.mimeType ?? 'image/jpeg' },
-  });
-  if (!response.ok) throw new Error('사진을 업로드하지 못했어요.');
+  await uploadFile(presignedUrl, asset.uri, asset.mimeType);
   await api.put('/api/v1/users/profile-image', { fileUrl });
 }

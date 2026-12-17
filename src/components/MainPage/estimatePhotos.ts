@@ -3,6 +3,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import EventSource from 'react-native-sse';
 import api from '../../api/axiosInstance';
+import { uploadFile } from '../../api/uploadFile';
 import { EstimateData } from '../../api/estimateApi';
 import { getAccessToken } from '../../auth/tokenStorage';
 import { UploadedImage } from '../../types/common';
@@ -43,11 +44,7 @@ export async function submitPhotos(
       );
       const localUri = normalized?.uri ?? original.localUri;
       const mimeType = normalized ? 'image/jpeg' : original.mimeType;
-      const blob = await (await fetch(localUri, { signal })).blob();
-      const response = await fetch(urls[index].presignedUrl, {
-        method: 'PUT', headers: { 'Content-Type': mimeType }, body: blob, signal,
-      });
-      if (!response.ok) throw new Error('Upload failed');
+      await uploadFile(urls[index].presignedUrl, localUri, mimeType, signal);
       images[index] = {
         localUri, mimeType, fileName: fileNames[index], firebaseUri: urls[index].fileUrl,
         width: normalized?.width ?? original.width, height: normalized?.height ?? original.height,

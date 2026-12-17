@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
@@ -16,11 +16,13 @@ import { RootStackParamList } from '../types/navigation';
 import { ChatMessage, ChatRoomTarget } from '../types/chat';
 import { createOrGetRoom, getMessages, markRead, getChatPresignedUrls } from '../api/chatApi';
 import { chatSocket } from '../api/chatSocket';
+import { uploadFile } from '../api/uploadFile';
 import { getMyUserId } from '../auth/tokenStorage';
 import ImageViewerModal from '../components/common/ImageViewerModal';
 import { RoundButton } from '../components/common/MobileUI';
 import { ActionSheet } from '../components/common/AccountUI';
 import { ConversationMessage, groupMessages, MessageGroup } from '../components/MyChatPage/conversation';
+import { addUnsent, getUnsent, removeUnsent, subscribeUnsent } from '../components/MyChatPage/unsentMessages';
 import ChatAvatar from '../components/MyChatPage/ChatAvatar';
 import MessageBubble from '../components/MyChatPage/MessageBubble';
 import MoveSummary from '../components/MyChatPage/MoveSummary';
@@ -63,9 +65,9 @@ function Conversation({ route, navigation }: Props) {
     if (!isFocused) setSending(false);
     return () => { upload.current?.abort(); };
   }, [isFocused]);
-  const localId = useRef(-2);
   const scrollPending = useRef(true);
-  const groups = useMemo(() => groupMessages(messages), [messages]);
+  const unsent = useSyncExternalStore(subscribeUnsent, () => getUnsent(roomId), () => getUnsent(roomId));
+  const groups = useMemo(() => groupMessages([...messages, ...unsent]), [messages, unsent]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -95,8 +97,7 @@ function Conversation({ route, navigation }: Props) {
       setRoomId(currentId);
       const data = await getMessages(currentId, 0);
       if (!active) return;
-      const history = [...data.messages].reverse();
-      setMessages(prev => [...history, ...prev.filter(m => m.failed && m.roomId === currentId)]);
+      setMessages([...data.messages].reverse());
       setNextPage(data.hasNext ? 1 : undefined);
       scrollPending.current = true;
       setStatus('loaded');
@@ -134,14 +135,10 @@ function Conversation({ route, navigation }: Props) {
 
   const send = (content: string, type: ChatMessage['type'], retryId?: number) => {
     if (sample || !roomId || !content || status !== 'loaded') return;
-    if (retryId != null) setMessages(prev => prev.filter(m => m.messageId !== retryId));
+    if (retryId != null) removeUnsent(roomId, retryId);
     const failed = () => {
-      const unsent: ConversationMessage = {
-        messageId: localId.current--, roomId, content, type, senderId: myUserId ?? 0,
-        createdAt: new Date().toISOString(), failed: true,
-      };
       scrollPending.current = true;
-      setMessages(prev => [...prev, unsent]);
+      addUnsent(roomId, content, type);
     };
     try {
       chatSocket.send(roomId, content, type, failed);
@@ -165,14 +162,7 @@ function Conversation({ route, navigation }: Props) {
       const urls = await getChatPresignedUrls(assets.map((asset, i) =>
         asset.fileName?.slice(-100) ?? `chat_${Date.now()}_${i}.jpg`));
       if (signal.aborted) return;
-      await Promise.all(assets.map(async (asset, i) => {
-        const body = await fetch(asset.uri, { signal }).then(r => r.blob());
-        if (signal.aborted) return;
-        const response = await fetch(urls[i].presignedUrl, {
-          method: 'PUT', body, signal, headers: { 'Content-Type': asset.mimeType ?? 'image/jpeg' },
-        });
-        if (!response.ok) throw new Error('Upload failed');
-      }));
+      await Promise.all(assets.map((asset, i) => uploadFile(urls[i].presignedUrl, asset.uri, asset.mimeType, signal)));
       if (!signal.aborted && navigation.isFocused()) assets.forEach((_, index) => send(urls[index].fileUrl, 'IMAGE'));
     } catch {
       if (!signal.aborted) setNotice('사진을 보내지 못했어요. 다시 시도해 주세요.');
