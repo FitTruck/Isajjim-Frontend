@@ -67,17 +67,6 @@ export function mapAiStatus(aiStatus: AiStatus): 'pending' | 'active' | 'moving'
   return map[aiStatus] ?? 'pending';
 }
 
-export function aiStatusToTimelineStep(aiStatus: AiStatus): number {
-  const map: Record<AiStatus, number> = {
-    PENDING: 2,
-    ACTIVE: 3,
-    MOVING: 4,
-    COMPLETED: 5,
-    CANCELLED: 2,
-  };
-  return map[aiStatus] ?? 2;
-}
-
 export function formatTruckType(itemType: string): string {
   const map: Record<string, string> = {
     TRUCK_1_TON: '1톤 트럭',
@@ -85,11 +74,4 @@ export function formatTruckType(itemType: string): string {
     TRUCK_5_TON: '5톤 트럭',
   };
   return map[itemType] ?? itemType;
-}
-
-export function calcFurnitureCount(images: EstimateImage[]): number {
-  return images.reduce(
-    (total, img) => total + img.furnitureList.reduce((s, f) => s + f.quantity, 0),
-    0,
-  );
 }

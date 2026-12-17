@@ -437,7 +437,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     setLoadedFurniture(loaded);
   }, [furniture]);
 
-  // 2. PLY 로드 완료 후 binPacking 실행 (quantity 반영)
+  // 2. 가구 치수로 binPacking 실행 (quantity 반영)
   useEffect(() => {
     if (loadedFurniture.size === 0 || !furniture || furniture.length === 0) {
       setTrucks([]);

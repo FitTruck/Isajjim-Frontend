@@ -9,7 +9,7 @@ import { Text, Platform } from 'react-native';
 import { useEffect } from 'react';
 import { registerFCMToken, setupNotificationTapHandler } from './src/utils/fcm';
 import { getAccessToken } from './src/auth/tokenStorage';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 // 각 화면 컴포넌트 import
@@ -111,7 +111,8 @@ export default function App() {
 
 
   if (!fontsLoaded && !fontError) {
-    return <SafeAreaProvider><StatusBar style="dark" /><SplashLogo /></SafeAreaProvider>;
+    // 초기값이 없으면 네이티브 측정이 올 때까지 빈 화면이 된다 (iOS 시뮬레이터에서 그대로 멈추는 현상 확인).
+    return <SafeAreaProvider initialMetrics={initialWindowMetrics}><StatusBar style="dark" /><SplashLogo /></SafeAreaProvider>;
   }
 
   // 얘가 있어야 뒤로가기가 됨.
@@ -150,7 +151,7 @@ export default function App() {
   return (
     // NavigationContainer: 앱의 네비게이션 트리를 관리하는 최상위 컴포넌트
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <StatusBar style="dark" />
     <AuthProvider>
       <EstimateProvider>

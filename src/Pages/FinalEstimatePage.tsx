@@ -92,7 +92,7 @@ function PhotoStrip({ images }: { images: InventoryImage[] }) {
 }
 
 export default function FinalEstimatePage({ navigation, route }: Props) {
-  const { requestData, setRequestData, setChatStartTime } = useEstimate();
+  const { requestData, setRequestData } = useEstimate();
   const { simulationTrucks } = route.params;
   const { estimateId, startLocation, endLocation, movingDate, movingTimes, boxQuantity } = requestData ?? {};
   const [expanded, setExpanded] = useState(false);
@@ -131,7 +131,6 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
       const items = await api.patch(`${path}/items`, { items: estimateItems(trucks, boxQuantity) });
       if (items.data?.code && items.data.code !== 'OK') throw new Error('Items rejected');
       if (!navigation.isFocused()) return;
-      setChatStartTime(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }));
       setRequestData(prev => prev?.estimateId === estimateId ? null : prev);
       navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'EstimateOffers' }] });
     } catch {

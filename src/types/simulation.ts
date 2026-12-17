@@ -1,3 +1,4 @@
+import { TRUCK_PRESETS } from '../binPacking/constants';
 import type { MultiTruckResult } from '../binPacking/types';
 
 /**
@@ -35,15 +36,19 @@ export interface Space3DProps {
   onTrucksChange?: (trucks: SimulationTruckResult[]) => void;
 }
 
-// 트럭 치수 (m 단위)
 export interface TruckDimensions {
   width: number;
   depth: number;
   height: number;
 }
 
+const inMeters = ({ width, depth, height }: TruckDimensions): TruckDimensions => ({
+  width: width / 100, depth: depth / 100, height: height / 100,
+});
+
+// 트럭 치수 (m 단위). 적재 계산에 쓰는 cm 규격에서 변환한다.
 export const TRUCK_DIMENSIONS: Record<TruckType, TruckDimensions> = {
-  '1ton': { width: 1.7, depth: 2.8, height: 1.7 },
-  '2.5ton': { width: 2.0, depth: 4.3, height: 1.9 },
-  '5ton': { width: 2.3, depth: 6.2, height: 2.4 },
+  '1ton': inMeters(TRUCK_PRESETS['1ton']),
+  '2.5ton': inMeters(TRUCK_PRESETS['2.5ton']),
+  '5ton': inMeters(TRUCK_PRESETS['5ton']),
 };
