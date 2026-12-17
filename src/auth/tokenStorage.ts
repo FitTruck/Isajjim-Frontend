@@ -65,7 +65,7 @@ export function subscribeUserChange(listener: () => void) {
   let owner = getMyUserId();
   return subscribeSession(() => {
     const next = getMyUserId();
-    if (next === owner) return;
+    if (next === owner && getAccessToken()) return;
     owner = next;
     listener();
   });

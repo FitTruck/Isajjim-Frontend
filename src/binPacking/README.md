@@ -161,7 +161,6 @@ src/binPacking/
 ├── constants.ts       # 트럭 규격, 상수
 ├── packer.ts          # EP 알고리즘 메인 로직
 ├── support.ts         # 지지 규칙, 충돌/경계 검사
-├── multiTruck.ts      # 멀티 트럭 선택 로직
 ├── server.ts          # Express 시각화 서버
 ├── data/
 │   ├── index.ts            # 데이터 모듈 exports
@@ -182,7 +181,6 @@ src/binPacking/
 | `constants.ts` | 상수 정의 | `TRUCK_PRESETS`, `TRUCK_ORDER` |
 | `packer.ts` | 핵심 알고리즘 | `extremePointsPack()`, `optimizeOBB()`, `packMultiTruck()` |
 | `support.ts` | 물리 검사 | `checkSupport()`, `checkOverlap()`, `checkBoundary()` |
-| `multiTruck.ts` | 멀티 트럭 | `selectTrucksForAllItems()`, `optimizeOBBMulti()` |
 | `server.ts` | 시각화 서버 | Express API 엔드포인트 |
 | `data/` | 테스트 데이터 | `TRUCK_SPECS_M`, `getSampleFurniture()` |
 

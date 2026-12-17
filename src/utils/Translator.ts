@@ -119,51 +119,7 @@ export const furnitureTranslations: { [key: string]: string } = {
   "FIREPLACE": "벽난로",
 };
 
-export const typeTranslations: { [key: string]: string } = {
-  "CEILING_MOUNTED_AIR_CONDITIONER_VENT": "천장형에어컨",
-  "WALL_MOUNTED_AIR_CONDITIONER": "벽걸이에어컨",
-  "STANDING_AIR_CONDITIONER": "스탠딩에어컨",
-  "MOVABLE_REFRIGERATOR": "이동형냉장고",
-  "BUILT_IN_REFRIGERATOR": "빌트인냉장고",
-  "BUILT_IN_WARDROBE": "빌트인옷장",
-  "MOVABLE_WARDROBE": "이동형옷장",
-  "SYSTEM_HANGER": "행거",
-  "SINGLE_SOFA": "1인용소파",
-  "TWIN_SOFA": "2인용소파",
-  "THREE_SEATER_SOFA": "3인용소파",
-  "L_SHAPED_SOFA": "L자형소파",
-  "SINGLE_BED": "1인용침대",
-  "SUPER_SINGLE_BED": "2인용침대",
-  "DOUBLE_BED": "더블사이즈침대",
-  "QUEEN_SIZE_BED": "퀸사이즈침대",
-  "KING_SIZE_BED": "킹사이즈침대",
-  "BUNK_BED": "2층침대",
-  "TWO_PERSON_DINING_TABLE": "2인용식탁",
-  "FOUR_PERSON_DINING_TABLE": "4인용식탁",
-  "SIX_PERSON_DINING_TABLE": "6인용식탁",
-  "STANDARD_DESK": "일반책상",
-  "L_SHAPED__DESK": "L자형책상",
-  "COMPUTER_DESK": "컴퓨터책상",
-  "STANDARD_CHAIR": "일반의자",
-  "ROUND_STOOL": "원형의자",
-  "DRUM_WASHING_MACHINE": "드럼세탁기",
-  "TOP_LOADING_WASHING_MACHINE": "통세탁기",
-  "VANITY_TABLE_WITH_ATTACHED_MIRROR": "거울화장대",
-  "CONSOLE_VANITY_TABLE": "콘솔화장대",
-  "WALL_MOUNTED_TV_BRACKET": "벽걸이TV거치대",
-  "TV_ENTERTAINMENT_CENTER_WITH_STORAGE": "TV거치장식대",
-  "LOW_TV_STAND": "낮은TV거치대",
-  "UPRIGHT_VERTICAL_PIANO": "업라이트피아노",
-  "GRAND_PIANO": "그랜드피아노",
-  "DIGITAL_PIANO": "디지털피아노",
-};
-
 export function translateLabel(label: string): string {
   if (label) return furnitureTranslations[label] || label;
-  else return '';
-}
-
-export function translateType(type: string): string {
-  if (type) return typeTranslations[type] || type;
   else return '';
 }

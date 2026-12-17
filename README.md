@@ -116,9 +116,8 @@ Backend JSON Response
          │  { furnitureList: [{ ply_url, label, ... }] }
          ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│  1. PLY 로드 (plyLoader.ts)                                         │
-│     - AI 서버가 제공한 절대 크기 PLY 파일 로드                         │
-│     - 바운딩박스 크기 = 히트박스 (스케일링 불필요)                      │
+│  1. 가구 박스 생성 (Space3D.tsx)                                     │
+│     - 백엔드가 준 가구 치수(mm)로 박스 생성                            │
 └─────────────────────────────────────────────────────────────────────┘
          │
          │  LoadedFurniture { id, geometry, width, depth, height }
@@ -220,8 +219,7 @@ Isajjim-Frontend/
 │   │
 │   ├── components/
 │   │   ├── common/                  # 공통 컴포넌트
-│   │   │   ├── Header.tsx
-│   │   │   └── AlertBox.tsx
+│   │   │   └── Header.tsx
 │   │   │
 │   │   ├── MainPage/                # Main 페이지 컴포넌트
 │   │   │   └── NextBtn1.tsx         # 이미지 업로드 → 백엔드 전송
@@ -235,13 +233,7 @@ Isajjim-Frontend/
 │   │   │
 │   │   └── Space/                   # 3D 시뮬레이션 컴포넌트
 │   │       ├── Space3D.tsx          # 메인 3D 컴포넌트
-│   │       ├── TruckContainer.tsx   # 트럭 적재함 렌더링
-│   │       ├── PorterTruck.tsx      # 대기 상태 트럭 모델
-│   │       ├── FurnitureMesh.tsx    # 가구 렌더링 (레거시)
-│   │       ├── hooks/
-│   │       │   └── useSimulationAnimation.ts
-│   │       └── utils/
-│   │           └── plyLoader.ts     # PLY 파일 로딩 유틸리티
+│   │       └── TruckContainer.tsx   # 트럭 적재함 렌더링
 │   │
 │   ├── binPacking/                  # 3D Bin Packing 알고리즘
 │   │   ├── packer.ts                # 핵심 배치 알고리즘

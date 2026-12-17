@@ -10,7 +10,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import path from 'path';
-import { optimizeOBB, optimizeOBBMulti, OBBItem, PackingOptions, PlacedBox } from './index';
+import { optimizeOBB, packMultiTruck, OBBItem, PackingOptions, PlacedBox } from './index';
 import { TRUCK_SPECS_M, TruckType, getSampleFurniture } from './data';
 
 const app = express();
@@ -133,7 +133,7 @@ app.post('/api/optimize-multi', (req: Request<unknown, unknown, OptimizeRequest>
     const scale = getScale(unit);
     const scaledItems = scaleItems(items, scale);
     const options: PackingOptions = { supportRatio: support_ratio };
-    const result = optimizeOBBMulti(scaledItems, options);
+    const result = packMultiTruck(scaledItems, options);
 
     res.json({
       success: result.success,

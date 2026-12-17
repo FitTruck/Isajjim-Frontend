@@ -17,8 +17,6 @@ import {
   filterRooms, formatTime, HiddenRooms, hideRooms, preview, readHiddenRooms,
 } from '../components/MyChatPage/roomList';
 
-export type { ChatItemData } from '../context/EstimateContext';
-
 type Props = NativeStackScreenProps<RootStackParamList, 'MyChat'>;
 
 export default function MyChat({ navigation }: Props) {

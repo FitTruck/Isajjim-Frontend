@@ -59,9 +59,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
 
 **EstimateContext** (`src/context/EstimateContext.tsx`):
 - `requestData`: 견적 요청 데이터 (이미지, 위치 정보, 가구 목록 등)
-- `estimateStatus`: `'pending' | 'active' | 'moving' | 'completed' | 'cancelled'`
-- `confirmedCompany`: 확정된 이사업체 정보
-- `chatList`: 채팅 목록 (데모 데이터 3개 사전 포함)
+- 로그아웃하거나 계정이 바뀌면 초기화
 - `useEstimate()` 훅으로 모든 페이지에서 접근 가능
 
 **AuthContext** (`src/context/AuthContext.tsx`):
@@ -82,40 +80,32 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
   - 견적 요청: `POST /api/v1/estimates`
   - 견적 조회: `GET /api/v1/estimates/{id}`
   - Presigned URL 발급: `POST /api/v1/presigned-url`
-  - SSE 연결로 AI 분석 실시간 수신 (`NextBtn2.tsx`)
-- **Google Cloud Storage**: 이미지 직접 업로드 (Presigned URL 방식, `NextBtn1.tsx`)
+  - SSE 연결로 AI 분석 실시간 수신 (`src/components/MainPage/estimatePhotos.ts`)
+- **Google Cloud Storage**: 이미지 직접 업로드 (Presigned URL 방식, `src/api/uploadFile.ts`)
 - **3D Visualization**: `@react-three/fiber` + `drei` + `three`
-  - PLY 파일 Point Cloud 렌더링
+  - 치수 기반 가구 박스 렌더링
   - 트럭 컨테이너 시각화
 
 ### Data Flow: Image Upload to Simulation
 
-1. **Upload (`NextBtn1.tsx`)**:
-   - Presigned URL 발급: `POST /api/v1/presigned-url`
-   - 이미지 PUT 업로드
+1. **Upload (`MainScreen.tsx`, `components/MainPage/estimatePhotos.ts`)**:
+   - Presigned URL 발급 후 이미지 PUT 업로드
    - 견적 요청: `POST /api/v1/estimates` (이미지 URL 포함)
-   - estimateId 받아서 UserSelect로 이동
+   - SSE 연결: `GET /api/v1/estimates/{estimateId}/sse`로 분석 완료를 기다린 뒤 Result로 이동
 
-2. **UserSelect (`NextBtn2.tsx`)**:
-   - 출발지, 도착지, 날짜 입력
-   - SSE 연결: `GET /api/v1/estimates/{estimateId}/sse`
-   - AI 분석 결과 실시간 수신 (가구 인식, PLY URL 등)
-   - 완료되면 Result로 이동
+2. **Result**:
+   - `furnitureList`의 치수와 수량으로 트럭 구성 계산 (`components/ResultPage/inventory.ts`)
+   - 사용자가 짐 목록을 확인·수정하면 UserSelect로 이동
 
-3. **Result**:
-   - 백엔드 응답에서 `furnitureList` 추출 (`furnitureId`, `label`, `type`, `ply_url`)
-   - `Space3D` 컴포넌트에 가구 목록 전달
-   - 3D 시뮬레이션 + 견적 결과 표시
+3. **UserSelect**: 출발지, 도착지, 날짜 입력 → FinalEstimate
 
 ### 3D Simulation Architecture
 
 **`Space3D.tsx`** - 메인 시뮬레이션 컴포넌트:
 
-1. **PLY 로딩** (`src/components/Space/utils/plyLoader.ts`):
-   - AI 서버가 제공한 PLY 파일 (절대 크기, 미터 단위) 로드
-   - 바운딩박스 크기를 직접 사용 (스케일링 불필요)
-   - 전역 `plyCache` Map으로 중복 로드 방지
-   - `ply_url === 'BOX_PLACEHOLDER'`인 경우 50×30×35cm 박스 자동 생성
+1. **가구 박스 생성**:
+   - 백엔드가 준 가구 치수(`width`/`depth`/`height`, mm)로 박스 생성 (PLY는 로드하지 않음)
+   - 라벨별 색상 지정
 
 2. **Bin Packing** (`src/binPacking/packer.ts`):
    - `packMultiTruck()`: 멀티트럭 자동 최적화
@@ -125,7 +115,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
 
 3. **3D 렌더링**:
    - `TruckContainer.tsx`: 트럭 적재함 (EdgeGeometry 외곽선)
-   - `FurniturePoints`: Point Cloud 렌더링 (PLY geometry 사용)
+   - `FurnitureBox`: 가구 박스 렌더링
    - 순차 애니메이션: 가구가 위에서 떨어지는 효과 (`easeOutCubic`)
    - 멀티트럭 시 1.5m 간격으로 트럭 배치
 
