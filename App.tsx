@@ -1,8 +1,9 @@
-import { NavigationContainer } from '@react-navigation/native';
+import { getStateFromPath as parsePath, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EstimateProvider } from './src/context/EstimateContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { navigationRef } from './src/auth/navigationRef';
+import { stripWebCallbackQuery } from './src/auth/webCallback';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { Text, Platform } from 'react-native';
@@ -116,8 +117,11 @@ export default function App() {
   }
 
   // 얘가 있어야 뒤로가기가 됨.
-  const linking = {
+  const linking: LinkingOptions<RootStackParamList> = {
     prefixes: ['http://localhost:8081', 'isajjim://', 'https://isajjim.kro.kr'],
+    getStateFromPath(path, options) {
+      return parsePath(Platform.OS === 'web' ? stripWebCallbackQuery(path) : path, options);
+    },
     config: {
       // 주소에 뜨는 경로
       screens: {

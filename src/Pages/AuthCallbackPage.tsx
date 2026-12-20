@@ -6,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
 import { useAuth } from '../context/AuthContext';
 import { getRedirectPath, clearRedirectPath, getMyUserId } from '../auth/tokenStorage';
+import { readWebCallbackTokens } from '../auth/webCallback';
 import { registerFCMToken } from '../utils/fcm';
 import { getPreferences, savePreferences } from '../utils/notificationPreferences';
 import { getAgreeTerms, postAgreeTerms } from '../api/terms';
@@ -15,13 +16,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AuthCallback'>;
 
 export default function AuthCallbackPage({route, navigation}: Props) {
   const { login } = useAuth();
-  const [{access, refresh}] = useState(() => {
-    const query = Platform.OS === 'web' ? new URLSearchParams(window.location.search) : null;
-    return {
-      access: query?.get('accessToken') || route.params?.accessToken || '',
-      refresh: query?.get('refreshToken') || route.params?.refreshToken || '',
-    };
-  });
+  const [tokens] = useState(() =>
+    Platform.OS === 'web' ? readWebCallbackTokens(window.location) : route.params
+  );
+  const access = tokens?.accessToken ?? '';
+  const refresh = tokens?.refreshToken ?? '';
   const [status, setStatus] = useState<'checking' | 'terms' | 'error'>('checking');
 
   const finish = () => {
@@ -60,11 +59,11 @@ export default function AuthCallbackPage({route, navigation}: Props) {
   };
 
   useEffect(() => {
+    if (Platform.OS === 'web') window.history.replaceState(window.history.state, '', window.location.pathname);
     if (!access || !refresh) {
       navigation.reset({index: 0, routes: [{name: 'Login'}]});
       return;
     }
-    if (Platform.OS === 'web') window.history.replaceState(window.history.state, '', window.location.pathname);
     void check();
   }, []);
 
