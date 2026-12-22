@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput,
-  Image, Modal, ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+  Image, Modal, ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -18,6 +18,7 @@ import {
   getBusinessRegistrationPresignedUrl,
 } from '../api/partnerApi';
 import { uploadFile } from '../api/uploadFile';
+import { showAlert } from '../utils/alert';
 import { getMyRole } from '../api/userApi';
 
 type Phase = 'loading' | 'form' | 'status' | 'error' | 'forbidden';
@@ -137,7 +138,7 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
     if (Platform.OS !== 'web') {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert('권한 필요', '사진 접근 권한이 필요합니다.');
+        showAlert('권한 필요', '사진 접근 권한이 필요합니다.');
         return;
       }
     }
@@ -157,7 +158,7 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
       await uploadFile(presignedUrl, asset.uri, asset.mimeType);
       setImageUploadedUrl(fileUrl);
     } catch (e) {
-      Alert.alert('오류', '사업자등록증 이미지 업로드에 실패했어요. 다시 시도해주세요.');
+      showAlert('오류', '사업자등록증 이미지 업로드에 실패했어요. 다시 시도해주세요.');
       setImageUri(null);
     } finally {
       setIsUploadingImage(false);
@@ -180,7 +181,7 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
     if (isSubmitting || isUploadingImage) return;
     const validationError = validate();
     if (validationError) {
-      Alert.alert('알림', validationError);
+      showAlert('알림', validationError);
       return;
     }
 
@@ -206,17 +207,13 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
       const code = err?.response?.data?.code;
       const message = err?.response?.data?.message;
       if (code === 'PARTNER-002') {
-        Alert.alert('알림', '이미 신청 내역이 존재해요.', [
-          { text: '확인', onPress: fetchStatus },
-        ]);
+        showAlert('알림', '이미 신청 내역이 존재해요.', fetchStatus);
       } else if (code === 'COMMON-004') {
-        Alert.alert('알림', '로그인이 필요한 기능이에요.');
+        showAlert('알림', '로그인이 필요한 기능이에요.');
       } else if (code === 'PARTNER-001') {
-        Alert.alert('알림', '신청 이력이 없어요.', [
-          { text: '확인', onPress: fetchStatus },
-        ]);
+        showAlert('알림', '신청 이력이 없어요.', fetchStatus);
       } else {
-        Alert.alert('오류', message || '요청 처리 중 문제가 발생했어요.');
+        showAlert('오류', message || '요청 처리 중 문제가 발생했어요.');
       }
     } finally {
       setIsSubmitting(false);
@@ -235,7 +232,7 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
       setPhase('form');
     } catch (err: any) {
       const message = err?.response?.data?.message;
-      Alert.alert('오류', message || '취소 처리 중 문제가 발생했어요.');
+      showAlert('오류', message || '취소 처리 중 문제가 발생했어요.');
       setShowCancelConfirm(false);
     } finally {
       setIsDeleting(false);
