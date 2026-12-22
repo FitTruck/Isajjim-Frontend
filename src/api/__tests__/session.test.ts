@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+jest.mock('expo-secure-store', () => ({ getItem: () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
 jest.mock('../../utils/Server', () => ({ BACKEND_DOMAIN: 'https://api.test' }));
 jest.mock('../../auth/navigationRef', () => ({ resetToLogin: jest.fn() }));
 
