@@ -38,11 +38,12 @@ export interface EstimateLocation {
   parking: boolean;
 }
 
-export type AiStatus = 'PENDING' | 'ACTIVE' | 'MOVING' | 'COMPLETED' | 'CANCELLED';
+export type AiStatus = 'PENDING' | 'PROCESSING' | 'FAILED' | 'ACTIVE' | 'MOVING' | 'COMPLETED' | 'CANCELLED';
 
 export interface EstimateData {
   estimateId: number;
   aiStatus: AiStatus;
+  progress?: { completed: number; total: number };
   createdDate?: string;
   startLocation?: EstimateLocation;
   endLocation?: EstimateLocation;
@@ -56,14 +57,16 @@ export const getEstimates = async (): Promise<EstimateData[]> => {
   return res.data?.data?.items ?? [];
 };
 
-export function mapAiStatus(aiStatus: AiStatus): 'pending' | 'active' | 'moving' | 'completed' | 'cancelled' {
-  const map: Record<AiStatus, 'pending' | 'active' | 'moving' | 'completed' | 'cancelled'> = {
+export function mapAiStatus(aiStatus: AiStatus) {
+  const map = {
     PENDING: 'pending',
+    PROCESSING: 'pending',
+    FAILED: 'failed',
     ACTIVE: 'active',
     MOVING: 'moving',
     COMPLETED: 'completed',
     CANCELLED: 'cancelled',
-  };
+  } as const satisfies Record<AiStatus, string>;
   return map[aiStatus] ?? 'pending';
 }
 

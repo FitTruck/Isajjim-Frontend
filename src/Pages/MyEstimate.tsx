@@ -27,6 +27,7 @@ const STATUS_CONFIG: Record<
   { label: string; color: string; bg: string }
 > = {
   pending:   { label: 'AI 분석 중',   color: '#F0893B', bg: '#FFF6EF' },
+  failed:    { label: '분석 실패',    color: '#AE381C', bg: '#FFF0EC' },
   active:    { label: '견적 받는 중', color: '#F36845', bg: '#FFDEBB' },
   moving:    { label: '이사 진행 중', color: '#009443', bg: '#F0FFF7' },
   completed: { label: '완료',         color: '#888',    bg: '#F5F5F5' },

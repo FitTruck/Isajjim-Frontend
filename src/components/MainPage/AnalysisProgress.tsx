@@ -5,10 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { RequestData } from '../../context/EstimateContext';
 import { translateLabel } from '../../utils/Translator';
-import { watchAnalysis } from './estimatePhotos';
+import { type AnalysisProblem, watchAnalysis } from './estimatePhotos';
 import { MobileHeader, PrimaryButton } from '../common/MobileUI';
 
-function Meter({ progress }: { progress?: number }) {
+function Meter({ progress, label }: { progress?: number; label?: string }) {
   const offset = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (progress !== undefined) return;
@@ -25,8 +25,8 @@ function Meter({ progress }: { progress?: number }) {
       {progress === undefined ? (
         <Animated.View style={[styles.fill, { width: '42%', left: offset.interpolate({ inputRange: [0, 1], outputRange: ['0%', '58%'] }) }]} />
       ) : <View style={[styles.fill, { width: `${progress}%` }]} />}
-      <Text style={styles.label}>{progress === undefined ? '이삿짐 분석 중' : '사진 업로드 중'}</Text>
-      {progress !== undefined && (
+      <Text style={styles.label}>{label ?? (progress === undefined ? '이삿짐 분석 중' : '사진 업로드 중')}</Text>
+      {progress !== undefined && !label && (
         <>
           <Image source={require('../../../assets/figma/b19911d3b96fe6f1.svg')} style={{ width: 2, height: 2 }} />
           <Text style={[styles.label, { fontFamily: 'Pretendard-Medium' }]}>{progress}%</Text>
@@ -57,46 +57,65 @@ export function UploadProgress({ completed, total }: { completed: number; total:
 
 interface Props {
   estimateId: number;
+  expectedPhotos: number;
   onBack: () => void;
   onClose: () => void;
   onEnterDetails: () => void;
   onComplete: (data: RequestData) => void;
 }
 
-export default function AnalysisProgress({ estimateId, onBack, onClose, onComplete, onEnterDetails }: Props) {
+const problems: Record<AnalysisProblem, string> = {
+  failed: '사진 분석에 실패했어요. 선택한 사진으로 돌아가 다시 제출할 수 있어요.',
+  incomplete: '모든 사진의 결과가 도착하지 않았어요. 같은 견적을 다시 확인해 주세요.',
+  connection: '연결을 확인하고 같은 견적을 다시 불러와 주세요.',
+};
+
+export default function AnalysisProgress({ estimateId, expectedPhotos, onBack, onClose, onComplete, onEnterDetails }: Props) {
   const [attempt, setAttempt] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<AnalysisProblem>();
+  const [completed, setCompleted] = useState<number>();
   useEffect(() => {
     let active = true;
+    setCompleted(undefined);
     const stop = watchAnalysis(estimateId, analysisResult => {
       if (!active) return;
-      const items = analysisResult.data.images.flatMap(img => (img.furnitureList ?? []).map(f => ({
-        name: translateLabel(f.label), quantity: f.quantity,
-      })));
+      const items = analysisResult.data.images.flatMap(img => (img.furnitureList ?? [])
+        .filter(item => item.quantity > 0)
+        .map(item => ({ name: translateLabel(item.label), quantity: item.quantity })));
       onComplete({ items, analysisResult });
-    }, () => { if (active) setFailed(true); });
+    }, reason => { if (active) setProblem(reason); }, expectedPhotos,
+    count => { if (active) setCompleted(count); });
     return () => {
       active = false;
       stop();
     };
-  }, [estimateId, attempt, onComplete]);
+  }, [estimateId, expectedPhotos, attempt, onComplete]);
 
   return (
     <>
-      <MobileHeader step={2} title="분석 중" onBack={onBack} onClose={onClose} />
+      <MobileHeader step={2} title={problem ? '분석 상태 확인' : '분석 중'} onBack={onBack} onClose={onClose} />
       <ScrollView contentContainerStyle={styles.wrapper}>
         <Image source={require('../../../assets/figma/93a5196b04fb6d5d.gif')} style={styles.illustration} />
         <View style={{ gap: 8 }}>
-          <Text style={styles.title}>{failed ? '분석 결과를 불러오지 못했어요' : 'AI가 이삿짐을 분석하고 있어요'}</Text>
-          <Text style={styles.body}>{failed ? '연결을 확인하고 다시 시도해 주세요' : '분석이 완료될 때까지 기다리지 않아도 괜찮아요\n이사에 필요한 정보를 먼저 입력할 수 있어요'}</Text>
+          <Text style={styles.title}>{problem ? '분석 결과를 불러오지 못했어요' : 'AI가 이삿짐을 분석하고 있어요'}</Text>
+          <Text style={styles.body}>{problem ? problems[problem] : '분석이 완료될 때까지 기다리지 않아도 괜찮아요\n이사에 필요한 정보를 먼저 입력할 수 있어요'}</Text>
         </View>
         <View style={{ gap: 8 }}>
-          {failed ? (
-            <PrimaryButton label="다시 시도" onPress={() => { setFailed(false); setAttempt(n => n + 1); }} />
-          ) : <Meter />}
-          <Pressable style={styles.details} onPress={onEnterDetails} accessibilityRole="button">
-            <Text style={[styles.label, { color: '#666' }]}>분석 중 이사 정보 입력하기</Text>
-          </Pressable>
+          {problem === 'failed' ? <PrimaryButton label="사진으로 돌아가기" onPress={onBack} /> : problem ? (
+            <PrimaryButton label="다시 확인" onPress={() => { setProblem(undefined); setAttempt(n => n + 1); }} />
+          ) : (
+            <>
+              {completed === undefined || expectedPhotos <= 0 ? <Meter /> : (
+                <Meter
+                  progress={Math.round(completed * 100 / expectedPhotos)}
+                  label={completed === expectedPhotos ? '짐 목록 정리 중' : `사진 분석 중  ${completed} / ${expectedPhotos}장`}
+                />
+              )}
+              <Pressable style={styles.details} onPress={onEnterDetails} accessibilityRole="button">
+                <Text style={[styles.label, { color: '#666' }]}>분석 중 이사 정보 입력하기</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </ScrollView>
     </>

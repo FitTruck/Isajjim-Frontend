@@ -61,40 +61,91 @@ export async function submitPhotos(
   return { estimateId, images };
 }
 
+export type AnalysisProblem = 'connection' | 'failed' | 'incomplete';
+
 export function watchAnalysis(
   estimateId: number,
   onComplete: (analysis: { data: EstimateData }) => void,
-  onError: () => void,
+  onError: (reason: AnalysisProblem) => void,
+  expectedPhotos: number,
+  onProgress?: (completed: number) => void,
 ) {
   const url = `${BACKEND_DOMAIN}/api/v1/estimates/${estimateId}/sse`;
   const token = getAccessToken();
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   const controller = new AbortController();
-  let stream: EventSource<'sse'> | undefined;
-  let closed = false;
-  const timer = setTimeout(() => finish(false), 180_000);
+  const query = new AbortController();
+  let stream: EventSource<'sse' | 'progress'> | undefined;
+  let timer = setTimeout(checkStatus, 180_000);
+  let lastCompleted = -1;
 
-  function stop() {
-    closed = true;
-    clearTimeout(timer);
+  // Older servers only send terminal events. A progress event never finalizes the estimate.
+  function reportProgress(update: unknown) {
+    if (!onProgress || query.signal.aborted || !update || typeof update !== 'object'
+      || !('total' in update) || !('completed' in update)) return;
+    const { completed, total } = update;
+    if (total !== expectedPhotos || typeof completed !== 'number' || !Number.isInteger(completed)
+      || completed <= lastCompleted || completed > expectedPhotos) return;
+    lastCompleted = completed;
+    if (!controller.signal.aborted) {
+      clearTimeout(timer);
+      timer = setTimeout(checkStatus, 180_000);
+    }
+    onProgress(completed);
+  }
+
+  function streamProgress(data: string | null) {
+    if (!data || controller.signal.aborted) return;
+    let update: unknown;
+    try { update = JSON.parse(data); } catch { return; }
+    reportProgress(update);
+  }
+
+  function disconnect() {
     controller.abort();
     stream?.removeAllEventListeners();
     stream?.close();
+    stream = undefined;
   }
 
-  // The backend also emits COMPLETED on reconnect for finished estimates.
-  async function finish(completed: boolean) {
-    if (closed) return;
-    stop();
+  function stop() {
+    query.abort();
+    clearTimeout(timer);
+    disconnect();
+  }
+
+  // An event or disconnect only tells us to check the existing estimate. Do
+  // not treat an elapsed client timer as a failed job or submit a second one.
+  function checkStatus() {
+    if (controller.signal.aborted) return;
+    clearTimeout(timer);
+    disconnect();
+    void poll();
+  }
+
+  async function poll() {
+    let analysis: { data: EstimateData };
     try {
-      const response = await api.get<{ data: EstimateData }>(`/api/v1/estimates/${estimateId}`);
-      const analysis = response.data;
-      if (Array.isArray(analysis.data?.images) && (completed || analysis.data.aiStatus === 'COMPLETED')) {
-        onComplete(analysis);
-      } else onError();
+      const response = await api.get<{ data: EstimateData }>(`/api/v1/estimates/${estimateId}`, { signal: query.signal });
+      analysis = response.data;
     } catch {
-      onError();
+      if (!query.signal.aborted) onError('connection');
+      return;
     }
+    if (query.signal.aborted) return;
+    const result = analysis?.data;
+    if (result?.estimateId !== estimateId) return onError('incomplete');
+    if (result.aiStatus === 'PENDING' || result.aiStatus === 'PROCESSING') {
+      reportProgress(result.progress);
+      timer = setTimeout(poll, 10_000);
+      return;
+    }
+    if (result.aiStatus === 'FAILED') return onError('failed');
+    const images = result.images;
+    if (result.aiStatus !== 'COMPLETED' || !Array.isArray(images) || !images.length
+      || images.length !== expectedPhotos || images.some(img => !img?.imageId || !Array.isArray(img.furnitureList))
+      || new Set(images.map(img => img.imageId)).size !== expectedPhotos) return onError('incomplete');
+    onComplete(analysis);
   }
 
   if (Platform.OS === 'web') {
@@ -103,18 +154,20 @@ export function watchAnalysis(
       signal: controller.signal,
       openWhenHidden: true,
       onmessage: event => {
-        if (event.event === 'sse' && event.data === 'COMPLETED') void finish(true);
+        if (event.event === 'progress') streamProgress(event.data);
+        if (event.event === 'sse' && (event.data === 'COMPLETED' || event.data === 'FAILED')) checkStatus();
       },
-      onclose: () => { void finish(false); },
+      onclose: checkStatus,
       onerror: error => { throw error; },
-    }).catch(() => finish(false));
+    }).catch(checkStatus);
   } else {
-    stream = new EventSource<'sse'>(url, { headers, pollingInterval: 0 });
+    stream = new EventSource<'sse' | 'progress'>(url, { headers, pollingInterval: 0 });
+    stream.addEventListener('progress', event => streamProgress(event.data));
     stream.addEventListener('sse', event => {
-      if (event.data === 'COMPLETED') void finish(true);
+      if (event.data === 'COMPLETED' || event.data === 'FAILED') checkStatus();
     });
-    stream.addEventListener('error', () => { void finish(false); });
-    stream.addEventListener('close', () => { void finish(false); });
+    stream.addEventListener('error', checkStatus);
+    stream.addEventListener('close', checkStatus);
   }
   return stop;
 }

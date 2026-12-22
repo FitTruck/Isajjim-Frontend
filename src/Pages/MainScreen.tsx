@@ -101,7 +101,8 @@ export default function MainScreen({ navigation }: Props) {
     try {
       const created = await submitPhotos(selected, controller.signal, setCompleted);
       if (controller.signal.aborted) return;
-      setRequestData(created);
+      // Resubmitting after a failed analysis keeps the addresses entered while waiting.
+      setRequestData(prev => prev && !prev.analysisResult ? { ...prev, ...created } : created);
       setStage('analysis');
     } catch {
       if (!controller.signal.aborted) setError('사진을 업로드하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
@@ -156,6 +157,7 @@ export default function MainScreen({ navigation }: Props) {
         ) : stage === 'analysis' && requestData?.estimateId ? (
           <AnalysisProgress
             estimateId={requestData.estimateId}
+            expectedPhotos={requestData.images?.length ?? selected.length}
             onBack={goBack}
             onClose={() => navigation.popTo('Main')}
             onComplete={handleAnalysis}
