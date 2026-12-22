@@ -10,6 +10,7 @@
     "build": "npm run build:web",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
+    "study:packing": "node scripts/packing-study/build.mjs",
     "check:mobile": "npm run typecheck && npm test && bash scripts/mobile/check.sh",
     "build:android": "bash scripts/mobile/build-android.sh",
     "build:ios": "bash scripts/mobile/build-ios.sh",

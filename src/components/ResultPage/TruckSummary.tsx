@@ -2,42 +2,59 @@ import React, { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PrimaryButton } from '../common/MobileUI';
+import type { BoxType } from '../../packing/boxSpecs';
 import { PackingHandle, PackingPreview } from './PackingPreview';
+import BoxSummary from './BoxSummary';
+import TransportSummary from './TransportSummary';
+import type { TransportChoice } from '../../packing/transport';
 import InventoryList from './InventoryList';
-import { Entry, rowsFor, truckEstimate, truckLabel } from './inventory';
+import { curtainNotice, type Entry, LoadPlan, rowsFor, truckLabel } from './inventory';
 
 interface Props {
-  entries: Entry[];
-  estimate: ReturnType<typeof truckEstimate>;
+  estimate: LoadPlan;
+  onChangeBox: (type: BoxType) => void;
+  onChangeTransport: (entry: Entry, choice: TransportChoice) => void;
   onEdit: () => void;
   onContinue: () => void;
 }
 
-export default function TruckSummary({ entries, estimate, onEdit, onContinue }: Props) {
+export default function TruckSummary({ estimate, onChangeBox, onChangeTransport, onEdit, onContinue }: Props) {
   const preview = useRef<PackingHandle>(null);
+  const { cargo: entries, trucks, unplaced, unmeasured } = estimate;
   const rows = rowsFor(entries, true);
-  const { trucks, unplaced } = estimate;
+  const incomplete = !estimate.ready;
+  const missing = rowsFor(unmeasured.filter(e => e.label !== 'CLOTHING'), true)
+    .map(row => `${row.name} ${row.quantity}개`).join(', ');
   const description = trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join('와 ');
-  const large = entries.some(e => Math.max(e.width, e.height, e.depth) > 1000);
+  const large = estimate.transport.units.some(({ sizeMm: s }) => Math.max(s.width, s.height, s.depth) > 1000);
+  const curtain = curtainNotice(estimate);
 
   return (
     <>
       <ScrollView contentContainerStyle={styles.wrapper}>
         <Text style={styles.heading}>
-          {unplaced ? '적재가 어려운 짐이 있어요' : `${description}가\n필요할 것으로 예상돼요`}
+          {incomplete ? '적재를 확인할 수 없는 짐이 있어요' : `${description}가\n필요할 것으로 예상돼요`}
         </Text>
-        <View style={styles.recommendation}>
-          <Text style={styles.label}>{unplaced ? '이삿짐 목록을 확인해 주세요' : large ? '포장이사를 추천해요' : '운반 전 포장을 확인해 주세요'}</Text>
+        <BoxSummary estimate={estimate} onChangeBox={onChangeBox} />
+        <TransportSummary estimate={estimate} onChange={onChangeTransport} />
+        {(incomplete || !!curtain || !estimate.transport.choices.length) && <View style={styles.recommendation}>
+          <Text style={styles.label}>{incomplete ? '이삿짐 목록을 확인해 주세요'
+            : curtain ? '접지 않은 커튼이 있어요'
+            : large ? '포장이사를 추천해요' : '운반 전 포장을 확인해 주세요'}</Text>
           <Text style={styles.description}>
-            {unplaced ? `${unplaced}개가 트럭 크기를 초과해요. 별도 운반이 필요한 짐은 업체에 확인해 주세요.`
-              : large ? '큰 가구와 가전이 포함되어 있어 포장과 운반을 맡기는 방식이 좋아요'
-              : '작은 짐은 종류별로 박스에 담고 깨지기 쉬운 물건은 따로 표시해 주세요'}
+            {incomplete ? [
+              missing && `${missing}의 크기를 측정하지 못했어요.`,
+              unmeasured.some(e => e.label === 'CLOTHING') && '옷 포장량을 확인할 수 없어요.',
+              unplaced && `짐 ${unplaced}개가 트럭 크기를 초과해요.`,
+            ].filter(Boolean).join(' ')
+              : curtain ?? (large ? '큰 가구와 가전이 포함되어 있어 포장과 운반을 맡기는 방식이 좋아요'
+              : '작은 짐은 종류별로 박스에 담고 깨지기 쉬운 물건은 따로 표시해 주세요')}
           </Text>
-        </View>
-        <PackingPreview entries={entries} packing={estimate.packing} ref={preview} />
-        <InventoryList rows={rows} selected={null} onSelect={row => {
+        </View>}
+        {!!entries.length && <PackingPreview entries={entries} packing={estimate.packing} ref={preview} />}
+        {!!rows.length && <InventoryList rows={rows} selected={null} onSelect={row => {
           preview.current?.highlight(new Set(row.entries.map(entry => String(entry.furnitureId))));
-        }} />
+        }} />}
       </ScrollView>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" style={styles.edit} onPress={onEdit}>
@@ -46,7 +63,7 @@ export default function TruckSummary({ entries, estimate, onEdit, onContinue }: 
           </LinearGradient>
         </Pressable>
         <View style={{ flex: 1 }}>
-          <PrimaryButton label="저장하고 계속" disabled={!trucks.length || !!unplaced} onPress={onContinue} />
+          <PrimaryButton label="저장하고 계속" disabled={incomplete} onPress={onContinue} />
         </View>
       </View>
     </>

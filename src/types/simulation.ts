@@ -8,7 +8,7 @@ import type { MultiTruckResult } from '../binPacking/types';
 export interface SimulationFurniture {
   furnitureId: string | number;
   label: string;
-  type: string;
+  type?: string | null;
   quantity: number;
   width: number;      // mm
   depth: number;      // mm

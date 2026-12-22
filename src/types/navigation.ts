@@ -5,7 +5,6 @@ export type RootStackParamList = {
   Upload: undefined; // 업로드 페이지
   UserSelect: {
     estimateId: number;
-    simulationTrucks?: { type: string; quantity: number }[];
     editStep?: 'departure' | 'date';
   };
   Result: undefined;
@@ -20,9 +19,7 @@ export type RootStackParamList = {
     mockInitialMessage?: string;
     mockPrice?: string;
   };
-  FinalEstimate: {
-    simulationTrucks: { type: string; quantity: number }[];
-  };
+  FinalEstimate: { estimateId: number };
   Terms: undefined;
   PrivacyPolicy: undefined;
   SimulationTest: undefined; // 시뮬레이션 테스트 페이지

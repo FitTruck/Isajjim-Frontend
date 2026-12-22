@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import TruckContainer from './TruckContainer';
 import { Space3DProps, TruckType, TRUCK_DIMENSIONS, SimulationTruckResult } from '../../types/simulation';
 import { optimizeOBB, packMultiTruck } from '../../binPacking/packer';
-import { OBBItem, PlacedBox, Orientation, TruckPlacement } from '../../binPacking/types';
+import { OBBItem, PlacedBox, TruckPlacement } from '../../binPacking/types';
 
 // label → hue 매핑 (사용 빈도 순 정렬 후 골든 앵글 137.5° 배분)
 // 자주 함께 등장하는 BED/SOFA/DESK가 서로 멀리 떨어진 색상을 가짐
@@ -198,12 +198,10 @@ const FurnitureBox: React.FC<FurnitureBoxProps> = ({ furniture, placement, visib
   const groupRef = useRef<THREE.Group>(null);
   const hasAppeared = useRef(false);
 
-  // 배치 위치 (cm → m)
+  // 실제 배치에 수평 회전과 접기·분해 치수가 이미 반영되어 있다 (cm → m).
   const targetX = placement.x / 100;
-  const targetY = placement.y / 100 + furniture.height / 2;
+  const targetY = (placement.y + placement.height / 2) / 100;
   const targetZ = placement.z / 100;
-
-  const rotationY = placement.orientation === Orientation.WLH ? Math.PI / 2 : 0;
 
   useLayoutEffect(() => {
     if (visible && groupRef.current && !hasAppeared.current) {
@@ -260,7 +258,7 @@ const FurnitureBox: React.FC<FurnitureBoxProps> = ({ furniture, placement, visib
       ref={groupRef}
       position-x={targetX}
       position-z={targetZ}
-      rotation={[0, rotationY, 0]}
+      scale={[placement.width / 100, placement.height / 100, placement.depth / 100]}
     >
       <mesh geometry={furniture.geometry}>
         <meshStandardMaterial
@@ -410,7 +408,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   const currentTruck = trucks[currentTruckIndex];
   const currentTruckType = currentTruck?.type || truckType || '2.5ton';
 
-  // 1. 가구 치수(m)로 BoxGeometry 생성
+  // 1. 같은 가구의 운반 단위마다 크기가 다를 수 있어 단위 정육면체를 공유한다.
   useEffect(() => {
     if (!furniture || furniture.length === 0) {
       setLoadedFurniture(new Map());
@@ -423,11 +421,12 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
       const w = Math.max(f.width / 1000, 0.001);  // mm → m
       const d = Math.max(f.depth / 1000, 0.001);
       const h = Math.max(f.height / 1000, 0.001);
+      const geometry = new THREE.BoxGeometry();
       loaded.set(id, {
         id,
         color: generateColor(f.label),
-        geometry: new THREE.BoxGeometry(w, h, d),
-        edgesGeometry: new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)),
+        geometry,
+        edgesGeometry: new THREE.EdgesGeometry(geometry),
         width: w,
         depth: d,
         height: h,

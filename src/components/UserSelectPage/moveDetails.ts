@@ -1,4 +1,5 @@
-import type { LocationInfo, RequestData, TruckInfo } from '../../context/EstimateContext';
+import type { LocationInfo, RequestData } from '../../context/EstimateContext';
+import type { LoadPlan } from '../ResultPage/inventory';
 
 // Preserve the details that are more specific than the API's floor enum when editing a draft.
 export interface MoveLocation extends LocationInfo {
@@ -52,10 +53,10 @@ const truckTypes: Record<string, string> = {
   '1ton': 'TRUCK_1_TON', '2.5ton': 'TRUCK_2_5_TON', '5ton': 'TRUCK_5_TON',
 };
 
-export function estimateItems(trucks: TruckInfo[], boxQuantity = 0) {
+export function estimateItems({ trucks, box }: Pick<LoadPlan, 'trucks' | 'box'>) {
   const items = trucks
     .filter(truck => truck.quantity > 0 && truckTypes[truck.type])
     .map(({ type, quantity }) => ({ category: 'TRUCK', type: truckTypes[type], quantity }));
-  if (boxQuantity > 0) items.push({ category: 'BOX', type: 'BOX_5', quantity: boxQuantity });
+  if (box.quantity > 0) items.push({ category: 'BOX', type: box.type, quantity: box.quantity });
   return items;
 }

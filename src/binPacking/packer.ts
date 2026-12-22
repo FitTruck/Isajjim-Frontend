@@ -20,7 +20,7 @@ import {
   TruckPlacement,
 } from './types';
 import { TRUCK_PRESETS, TRUCK_ORDER, DEFAULT_SUPPORT_RATIO, TOLERANCE } from './constants';
-import { checkSupport, checkOverlap, checkBoundary } from './support';
+import { calculate2DOverlap, checkSupport, checkOverlap, checkBoundary } from './support';
 
 /**
  * 회전 적용된 치수 반환
@@ -44,6 +44,11 @@ function getRotatedDims(
  */
 function calculateVolume(item: OBBItem): number {
   return item.width * item.depth * item.height;
+}
+
+function placementPriority(item: OBBItem) {
+  if (item.floorOnly) return 0;
+  return item.stackable === false ? 2 : 1;
 }
 
 /**
@@ -224,6 +229,7 @@ function findBestPlacement(
   const orientations = item.width === item.depth ? [Orientation.LWH] : [Orientation.LWH, Orientation.WLH];
 
   for (const ep of extremePoints) {
+    if (item.floorOnly && ep.y > 0) continue;
     // 후보는 z 오름차순이다. 어느 방향도 현재 최적 z를 따라잡을 수 없다면 종료한다.
     if (ep.z + minHalfDepth > bestScore[0]) break;
     if (blocked.has(ep)) continue;
@@ -249,6 +255,11 @@ function findBestPlacement(
       }
 
       fits = true;
+      // 70% 지지 조건으로 먼저 놓인 짐이 튀어나왔다면 그 아래에도 적재 금지 면이 닿을 수 있다.
+      if (item.stackable === false && placed.some(box =>
+        Math.abs(box.y - (cy + h)) < TOLERANCE && calculate2DOverlap(cx, cz, w, d, box) > TOLERANCE ** 2)) {
+        continue;
+      }
       // 3. 지지 검사 (70% 규칙)
       if (!checkSupport(cx, cy, cz, w, d, placed, supportRatio)) {
         continue;
@@ -304,8 +315,9 @@ function packItems(
   const truckH = truckDims.height;
   const truckVolume = truckW * truckD * truckH;
 
-  // 부피 순 정렬 (큰 것 먼저)
-  const sortedItems = [...items].sort((a, b) => calculateVolume(b) - calculateVolume(a));
+  // 바닥 전용 짐을 먼저 놓고 상부 적재 금지 짐을 마지막에 놓는다.
+  const sortedItems = [...items].sort((a, b) =>
+    placementPriority(a) - placementPriority(b) || calculateVolume(b) - calculateVolume(a));
 
   // 초기 EP: 뒤쪽-왼쪽-바닥 코너
   let extremePoints: ExtremePoint[] = [{ x: -truckW / 2, y: 0, z: -truckD / 2 }];
@@ -345,6 +357,7 @@ function packItems(
 
         box = {
           itemId: item.id,
+          stackable: item.stackable,
           x: cx,
           y: cy,
           z: cz,
@@ -391,6 +404,7 @@ function packItems(
 
     box = {
       itemId: item.id,
+      stackable: item.stackable,
       x: cx,
       y: cy,
       z: cz,

@@ -1,16 +1,16 @@
 import React, { forwardRef, useImperativeHandle, useState } from 'react';
-import { Modal, Platform, Pressable, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import type { SimulationFurniture, Space3DProps } from '../../types/simulation';
+import type { MultiTruckResult } from '../../binPacking/types';
+import type { SimulationFurniture } from '../../types/simulation';
 import { RoundButton } from '../common/MobileUI';
 import Space3D from '../Space/Space3D';
+import TruckDiagram from './TruckDiagram';
 
 export interface PackingHandle {
   highlight: (ids: Set<string>) => void;
 }
-
-const illustration = require('../../../assets/figma/04803a395923aa12.gif');
 
 function supports3D() {
   if (Platform.OS !== 'web') return true;
@@ -25,7 +25,7 @@ function supports3D() {
 
 interface PreviewProps {
   entries: SimulationFurniture[];
-  packing?: Space3DProps['packing'];
+  packing: MultiTruckResult;
 }
 
 export const PackingPreview = forwardRef<PackingHandle, PreviewProps>(function PackingPreview({ entries, packing }, ref) {
@@ -41,6 +41,8 @@ export const PackingPreview = forwardRef<PackingHandle, PreviewProps>(function P
     setExpanded(true);
   }
   useImperativeHandle(ref, () => ({ highlight: open }));
+  const { trucks } = packing;
+  if (!trucks.length) return null;
 
   return (
     <>
@@ -50,8 +52,11 @@ export const PackingPreview = forwardRef<PackingHandle, PreviewProps>(function P
         style={styles.preview}
         onPress={() => open(null)}
       >
-        <Image source={illustration} style={StyleSheet.absoluteFill} />
         <Text style={styles.title}>예상 적재 모습</Text>
+        {trucks.length > 1 && <Text style={styles.caption}>첫 번째 트럭 · 전체 {trucks.length}대</Text>}
+        <View style={styles.diagram}>
+          <TruckDiagram truck={trucks[0]} entries={entries} />
+        </View>
         <View style={styles.expand}>
           <Image source={require('../../../assets/figma/70b1089bace216b1.svg')} style={{ width: 24, height: 24 }} />
         </View>
@@ -67,10 +72,17 @@ export const PackingPreview = forwardRef<PackingHandle, PreviewProps>(function P
               {available && entries.length ? (
                 <Space3D cameraDistanceMultiplier={Math.max(1, 0.85 * height / width)} furniture={entries} packing={packing} autoPlay highlightedFurnitureIds={highlight} />
               ) : (
-                <>
-                  <Image source={illustration} style={styles.full} contentFit="contain" />
-                  <Text style={styles.hint}>실시간 3D를 표시할 수 없어 예시를 보여드려요.</Text>
-                </>
+                <ScrollView contentContainerStyle={styles.diagrams}>
+                  <Text style={styles.caption}>이 기기에서는 계산한 배치를 그림으로 보여드려요.</Text>
+                  {trucks.map((truck, index) => (
+                    <View key={index} style={styles.preview}>
+                      <Text style={styles.title}>{index + 1}번 트럭</Text>
+                      <View style={styles.diagram}>
+                        <TruckDiagram truck={truck} entries={entries} highlight={highlight} />
+                      </View>
+                    </View>
+                  ))}
+                </ScrollView>
               )}
             </View>
           </View>
@@ -86,5 +98,7 @@ const styles = StyleSheet.create({
   expand: { position: 'absolute', right: 15, bottom: 15, backgroundColor: '#0000000D', width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
   full: { flex: 1, backgroundColor: 'white' },
-  hint: { textAlign: 'center', fontFamily: 'Pretendard-Regular', fontSize: 15, padding: 16, color: '#666' },
+  caption: { fontFamily: 'Pretendard-Regular', fontSize: 14, lineHeight: 20, color: '#666' },
+  diagram: { flex: 1, width: '100%', paddingTop: 8 },
+  diagrams: { padding: 16, gap: 16, alignSelf: 'center', width: '100%', maxWidth: 560 },
 });
