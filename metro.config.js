@@ -15,6 +15,15 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     };
   }
 
+  // three → CJS 하나로 고정. 위에서 CJS로 바꾼 fiber와 ESM인 drei·앱 코드가 서로 다른 파일을 불러와
+  // 두 벌이 되면, OrbitControls가 카메라를 알아보지 못해 확대를 꺼 버린다.
+  if (moduleName === 'three') {
+    return {
+      type: 'sourceFile',
+      filePath: path.resolve(__dirname, 'node_modules/three/build/three.cjs'),
+    };
+  }
+
   // zustand 및 서브패스 → CJS 강제
   if (moduleName === 'zustand' || moduleName.startsWith('zustand/')) {
     const subpath = moduleName === 'zustand' ? 'index' : moduleName.slice('zustand/'.length);
