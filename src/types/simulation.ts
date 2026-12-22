@@ -14,6 +14,7 @@ export interface SimulationFurniture {
   depth: number;      // mm
   height: number;     // mm
   volume?: number;    // m³ (optional)
+  transportChoice?: string; // 접거나 분해해 싣는 방법
 }
 
 export type TruckType = '1ton' | '2.5ton' | '5ton';
@@ -30,8 +31,8 @@ export interface Space3DProps {
   packing?: MultiTruckResult;
   autoPlay?: boolean;
   instantResult?: boolean;
-  cameraDistanceMultiplier?: number;
-  highlightedFurnitureIds?: Set<string> | null;
+  highlightedItemIds?: Set<string> | null; // 배치 결과의 itemId
+  pins?: Map<string, string>; // itemId → 이름표
   onAnimationComplete?: () => void;
   onTrucksChange?: (trucks: SimulationTruckResult[]) => void;
 }

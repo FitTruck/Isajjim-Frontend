@@ -163,6 +163,8 @@ export function truckEstimate(entries: readonly Entry[], type: BoxType = DEFAULT
   for (const truck of result.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
   return {
     box: { type, quantity: boxes.length + clothing.boxes.length + manualCount },
+    // 화면 목록은 상자에 담기 전의 원래 짐으로 보여준다.
+    belongings: active,
     boxes, clothing, separate, cargo, unmeasured, transport,
     versions: { model: modelVersion ?? null, boxSpec: BOX_SPEC_VERSION, packing: PACKING_RULE_VERSION,
       transport: TRANSPORT_RULE_VERSION, categorySizes: CATEGORY_SIZE_VERSION },
@@ -193,3 +195,6 @@ export function curtainNotice({ cargo, transport }: LoadPlan) {
 }
 
 export const truckLabel = (type: string) => type.replace('ton', '톤 트럭');
+
+export const describeTrucks = (trucks: LoadPlan['trucks']) =>
+  trucks.map(({ type, quantity }) => `${truckLabel(type)} ${quantity}대`).join('와 ');

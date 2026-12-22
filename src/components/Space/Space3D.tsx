@@ -1,10 +1,10 @@
-import React, { useRef, useEffect, useLayoutEffect, useMemo, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
+import React, { useRef, useEffect, useMemo, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
 import ResizeObserverPolyfill from 'resize-observer-polyfill';
 if (typeof window !== 'undefined' && !window.ResizeObserver) {
   window.ResizeObserver = ResizeObserverPolyfill;
 }
 import { View, TouchableOpacity, Text, StyleSheet, Platform, PanResponder } from 'react-native';
-import { Canvas as WebCanvas, useThree, useFrame } from '@react-three/fiber';
+import { Canvas as WebCanvas, invalidate, useThree, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 
 const Canvas: typeof WebCanvas = Platform.OS === 'web'
@@ -12,57 +12,16 @@ const Canvas: typeof WebCanvas = Platform.OS === 'web'
   : require('@react-three/fiber/native').Canvas;
 import * as THREE from 'three';
 import TruckContainer from './TruckContainer';
+import FurnitureModel from './FurnitureModel';
+import { Pin, PinLabels, PinTracker, usePinPositions } from './BoxPins';
+import { CAMERA_FOV, fitCamera } from './cameraFit';
+import { appearanceOf, loadedItems } from './furnitureShapes';
+import { releaseTouches } from './touchHandover';
 import { Space3DProps, TruckType, TRUCK_DIMENSIONS, SimulationTruckResult } from '../../types/simulation';
 import { optimizeOBB, packMultiTruck } from '../../binPacking/packer';
-import { OBBItem, PlacedBox, TruckPlacement } from '../../binPacking/types';
+import { OBBItem, TruckPlacement } from '../../binPacking/types';
 
-// label → hue 매핑 (사용 빈도 순 정렬 후 골든 앵글 137.5° 배분)
-// 자주 함께 등장하는 BED/SOFA/DESK가 서로 멀리 떨어진 색상을 가짐
-const LABEL_HUE: Record<string, number> = {
-  BED: 0,              // 빨강
-  SOFA: 138,           // 초록
-  WARDROBE: 275,       // 보라
-  DINING_TABLE: 53,    // 주황-노랑
-  DESK: 190,           // 청록
-  REFRIGERATOR: 328,   // 핑크
-  WASHING_MACHINE: 105,// 연두
-  NIGHTSTAND: 243,     // 파랑-보라
-  CABINET: 20,         // 주황
-  CHAIR_STOOL: 158,    // 청록-초록
-  BOOKSHELF: 295,      // 자주
-  COFFEE_TABLE: 73,    // 노랑
-  MONITOR_TV: 210,     // 파랑
-  DRAWER: 348,         // 빨강-핑크
-  TV_STAND: 125,       // 연두-초록
-  POTTED_PLANT: 263,   // 남보라
-  DRYER: 40,           // 주황-노랑
-  DISPLAY_SHELF: 178,  // 청록
-  MIRROR: 315,         // 자주-핑크
-  VANITY_TABLE: 93,    // 노랑-연두
-  DISH_CABINET: 230,   // 파랑
-  MICROWAVE_OVEN: 8,   // 빨강-주황
-  AIR_CONDITIONER: 145,// 초록
-  PIANO: 283,          // 보라
-  MASSAGE_CHAIR: 60,   // 노랑-주황
-  TREADMILL: 198,      // 청록-파랑
-  EXERCISE_BIKE: 335,  // 빨강-핑크
-  STORAGE_BOX: 113,    // 연두
-  FAN: 250,            // 파랑-보라
-  box: 28,             // 주황 (fallback)
-};
-
-function generateColor(label: string): string {
-  const hue = label in LABEL_HUE
-    ? LABEL_HUE[label]
-    : Math.abs(label.split('').reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 5381)) % 360;
-  return `hsl(${hue}, 65%, 60%)`;
-}
-
-interface LoadedFurniture {
-  id: string;
-  color: string;
-  geometry: THREE.BoxGeometry;
-  edgesGeometry: THREE.EdgesGeometry;
+interface LoadedFurniture extends ReturnType<typeof appearanceOf> {
   width: number;  // m
   depth: number;  // m
   height: number; // m
@@ -89,6 +48,7 @@ function easeOutCubic(t: number): number {
 interface AnimatedControlsProps {
   truckType?: TruckType;
   targetPosition: [number, number, number];
+  cameraPosition: [number, number, number];
   animationDuration?: number;
   controlsRef: React.RefObject<any>;
 }
@@ -96,6 +56,7 @@ interface AnimatedControlsProps {
 const AnimatedControls: React.FC<AnimatedControlsProps> = ({
   truckType,
   targetPosition,
+  cameraPosition,
   animationDuration = 800,
   controlsRef,
 }) => {
@@ -104,8 +65,16 @@ const AnimatedControls: React.FC<AnimatedControlsProps> = ({
     if (!truckType) return { min: 5, max: 100 };
     const dims = TRUCK_DIMENSIONS[truckType];
     const maxDim = Math.max(dims.width, dims.depth, dims.height);
-    return { min: maxDim * 1.5, max: maxDim * 10 };
+    return { min: maxDim * 0.75, max: maxDim * 10 };
   }, [truckType]);
+
+  // Canvas의 camera 속성은 처음 한 번만 쓰인다. 트럭이나 화면 비율이 바뀌면 직접 옮긴다.
+  const camera = useThree(state => state.camera);
+  const redraw = useThree(state => state.invalidate);
+  useEffect(() => {
+    camera.position.set(...cameraPosition);
+    redraw();
+  }, [camera, cameraPosition, redraw]);
 
   // target만 애니메이션 (camera.position 직접 조작 시 OrbitControls 내부 구면좌표 충돌)
   const animState = useRef({
@@ -129,7 +98,8 @@ const AnimatedControls: React.FC<AnimatedControlsProps> = ({
       startTarget: current,
       endTarget: target,
     };
-  }, [targetPosition]);
+    redraw();
+  }, [targetPosition, redraw]);
 
   useFrame(() => {
     if (!controlsRef.current || !animState.current.isAnimating) return;
@@ -147,6 +117,7 @@ const AnimatedControls: React.FC<AnimatedControlsProps> = ({
     if (progress >= 1) {
       animState.current.isAnimating = false;
     }
+    redraw();
   });
 
   return (
@@ -154,6 +125,7 @@ const AnimatedControls: React.FC<AnimatedControlsProps> = ({
       ref={controlsRef}
       makeDefault
       enableDamping={true}
+      enablePan={false} // 트럭을 화면 밖으로 밀어내면 되돌릴 방법이 없다.
       dampingFactor={0.05}
       minDistance={cameraDistance.min}
       maxDistance={cameraDistance.max}
@@ -186,100 +158,6 @@ function PinchZoomController({ zoomDeltaRef, controlsRef }: {
   return null;
 }
 
-// 가구 박스 컴포넌트
-interface FurnitureBoxProps {
-  furniture: LoadedFurniture;
-  placement: PlacedBox;
-  visible: boolean;
-  dimmed?: boolean;
-}
-
-const FurnitureBox: React.FC<FurnitureBoxProps> = ({ furniture, placement, visible, dimmed = false }) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const hasAppeared = useRef(false);
-
-  // 실제 배치에 수평 회전과 접기·분해 치수가 이미 반영되어 있다 (cm → m).
-  const targetX = placement.x / 100;
-  const targetY = (placement.y + placement.height / 2) / 100;
-  const targetZ = placement.z / 100;
-
-  useLayoutEffect(() => {
-    if (visible && groupRef.current && !hasAppeared.current) {
-      groupRef.current.position.y = targetY + 1.5;
-    }
-  }, [visible, targetY]);
-
-  useEffect(() => {
-    if (visible && groupRef.current) {
-      const isFirstAppearance = !hasAppeared.current;
-      let startY = targetY;
-
-      if (isFirstAppearance) {
-        startY = targetY + 1.5;
-        groupRef.current.position.y = startY;
-        hasAppeared.current = true;
-      } else {
-        startY = groupRef.current.position.y;
-      }
-
-      if (Math.abs(startY - targetY) < 0.005) {
-        groupRef.current.position.y = targetY;
-        return;
-      }
-
-      const duration = 270;
-      const startTime = performance.now();
-
-      const animate = () => {
-        const elapsed = performance.now() - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        const eased = easeOutBack(progress);
-        const newY = startY + (targetY - startY) * eased;
-
-        if (groupRef.current) {
-          groupRef.current.position.y = newY;
-        }
-
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          if (groupRef.current) groupRef.current.position.y = targetY;
-        }
-      };
-
-      requestAnimationFrame(animate);
-    }
-  }, [visible, targetY]);
-
-  if (!visible) return null;
-
-  return (
-    <group
-      ref={groupRef}
-      position-x={targetX}
-      position-z={targetZ}
-      scale={[placement.width / 100, placement.height / 100, placement.depth / 100]}
-    >
-      <mesh geometry={furniture.geometry}>
-        <meshStandardMaterial
-          color={dimmed ? '#999999' : furniture.color}
-          transparent
-          opacity={dimmed ? 0.15 : 0.85}
-        />
-      </mesh>
-      <lineSegments geometry={furniture.edgesGeometry}>
-        <lineBasicMaterial color={dimmed ? '#aaaaaa' : '#333333'} transparent opacity={dimmed ? 0.1 : 0.4} />
-      </lineSegments>
-    </group>
-  );
-};
-
-function easeOutBack(t: number): number {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
-
 // instanceId에서 baseId 추출 (복제 인덱스만 제거)
 // 예: "123_0" → "123", "box_5" → "box", "456_2" → "456"
 const extractBaseId = (instanceId: string): string => {
@@ -301,7 +179,7 @@ interface MultiTruckSceneProps {
   visibleItemIds: Set<string>;
   loadedFurniture: Map<string, LoadedFurniture>;
   resetKey: number;
-  highlightedFurnitureIds?: Set<string> | null;
+  highlightedItemIds?: Set<string> | null;
 }
 
 const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
@@ -309,12 +187,13 @@ const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
   visibleItemIds,
   loadedFurniture,
   resetKey,
-  highlightedFurnitureIds,
+  highlightedItemIds,
 }) => {
   return (
     <group>
       {trucks.map((truck, truckIdx) => {
         const xOffset = calculateTruckXOffset(trucks, truckIdx);
+        const loaded = loadedItems(truck.placements);
 
         return (
           <group key={truckIdx} position={[xOffset, 0, 0]}>
@@ -324,14 +203,17 @@ const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
               const furniture = loadedFurniture.get(baseId);
               if (!furniture) return null;
 
-              const dimmed = !!highlightedFurnitureIds && !highlightedFurnitureIds.has(baseId);
+              const lit = !!highlightedItemIds?.has(placement.itemId);
               return (
-                <FurnitureBox
+                <FurnitureModel
                   key={`${resetKey}-${truckIdx}-${placement.itemId}`}
-                  furniture={furniture}
+                  shape={furniture.shape}
+                  color={furniture.color}
                   placement={placement}
+                  loaded={loaded.has(placement.itemId)}
                   visible={visibleItemIds.has(placement.itemId)}
-                  dimmed={dimmed}
+                  lit={lit}
+                  dimmed={!!highlightedItemIds && !lit}
                 />
               );
             })}
@@ -352,8 +234,8 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   packing,
   autoPlay = false,
   instantResult = false,
-  cameraDistanceMultiplier = 1.0,
-  highlightedFurnitureIds,
+  highlightedItemIds,
+  pins,
   onAnimationComplete,
   onTrucksChange,
 }, ref) => {
@@ -368,7 +250,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   const simulationStateRef = useRef<'idle' | 'running' | 'completed'>('idle');
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // 핀치 줌용 refs
+  // 핀치 줌용 refs (앱 전용. 웹은 OrbitControls가 휠과 두 손가락 확대를 처리한다)
   const orbitControlsRef = useRef<any>(null);
   const zoomDeltaRef = useRef<number>(0);
   const lastPinchDistRef = useRef<number | null>(null);
@@ -377,7 +259,11 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     PanResponder.create({
       onStartShouldSetPanResponder: (_, gs) => gs.numberActiveTouches === 2,
       onMoveShouldSetPanResponder: (_, gs) => gs.numberActiveTouches === 2,
-      onPanResponderGrant: () => { lastPinchDistRef.current = null; },
+      onPanResponderGrant: (e) => {
+        lastPinchDistRef.current = null;
+        const canvas = orbitControlsRef.current?.domElement;
+        if (canvas) releaseTouches(canvas, e.nativeEvent.touches);
+      },
       onPanResponderMove: (e) => {
         const touches = e.nativeEvent.touches;
         if (touches.length !== 2) return;
@@ -386,6 +272,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (lastPinchDistRef.current != null) {
           zoomDeltaRef.current += (dist - lastPinchDistRef.current) / 200;
+          invalidate();
         }
         lastPinchDistRef.current = dist;
       },
@@ -408,7 +295,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   const currentTruck = trucks[currentTruckIndex];
   const currentTruckType = currentTruck?.type || truckType || '2.5ton';
 
-  // 1. 같은 가구의 운반 단위마다 크기가 다를 수 있어 단위 정육면체를 공유한다.
+  // 1. 가구 종류에 맞는 모양과 색을 정한다. 크기는 운반 단위마다 달라 배치 결과를 쓴다.
   useEffect(() => {
     if (!furniture || furniture.length === 0) {
       setLoadedFurniture(new Map());
@@ -421,16 +308,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
       const w = Math.max(f.width / 1000, 0.001);  // mm → m
       const d = Math.max(f.depth / 1000, 0.001);
       const h = Math.max(f.height / 1000, 0.001);
-      const geometry = new THREE.BoxGeometry();
-      loaded.set(id, {
-        id,
-        color: generateColor(f.label),
-        geometry,
-        edgesGeometry: new THREE.EdgesGeometry(geometry),
-        width: w,
-        depth: d,
-        height: h,
-      });
+      loaded.set(id, { ...appearanceOf(f), width: w, depth: d, height: h });
     });
 
     setLoadedFurniture(loaded);
@@ -597,17 +475,6 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      loadedFurniture.forEach((item) => {
-        try {
-          item.geometry.dispose();
-          item.edgesGeometry.dispose();
-        } catch (_) {}
-      });
-    };
-  }, [loadedFurniture]);
-
   // autoPlay 처리: 데이터 준비 완료 시 자동 재생
   useEffect(() => {
     // simulationState가 idle이고 visible 아이템이 없을 때만 자동 재생
@@ -725,24 +592,17 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     setCurrentTruckIndex(index);
   }, [isPlaying]);
 
-  // 카메라 위치
-  const cameraPosition = useMemo((): [number, number, number] => {
-    if (!hasSimulation) {
-      return [20, 20, 18];
-    }
-    const dims = TRUCK_DIMENSIONS[currentTruckType as keyof typeof TRUCK_DIMENSIONS] || TRUCK_DIMENSIONS['2.5ton'];
-    const maxDim = Math.max(dims.width, dims.depth, dims.height);
-
-    // 멀티트럭일 때 거리 증가
-    let distance = maxDim * cameraDistanceMultiplier;
-    if (trucks.length > 1) {
-      // 전체 트럭 배치의 너비 계산
-      const totalWidth = calculateTruckXOffset(trucks, trucks.length - 1) + dims.width / 2;
-      distance = Math.max(distance, totalWidth * 1.2);
-    }
-
-    return [distance, distance * 0.8, distance];
-  }, [hasSimulation, currentTruckType, trucks, cameraDistanceMultiplier]);
+  // 모든 트럭이 화면에 들어오는 카메라 위치
+  const [aspect, setAspect] = useState(0);
+  const cameraPosition = useMemo(() => {
+    const types = trucks.length ? trucks.map(truck => truck.type as TruckType) : [currentTruckType as TruckType];
+    const sizes = types.map(type => TRUCK_DIMENSIONS[type]);
+    const last = trucks.length ? calculateTruckXOffset(trucks, trucks.length - 1) : 0;
+    const left = -sizes[0].width / 2, right = last + sizes[sizes.length - 1].width / 2;
+    const height = Math.max(...sizes.map(size => size.height));
+    const depth = Math.max(...sizes.map(size => size.depth));
+    return fitCamera([(left + right) / 2, height / 2, 0], [right - left, height, depth], aspect || 1);
+  }, [trucks, currentTruckType, aspect]);
 
   // 컨테이너 중앙 (카메라 타겟)
   const containerCenter = useMemo((): [number, number, number] => {
@@ -762,46 +622,50 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     return [xOffset, dims.height / 2, 0];
   }, [currentTruckType, trucks, currentTruckIndex, simulationState]);
 
+  // 강조한 상자의 이름표를 윗면 가운데에 붙인다.
+  const pinList = useMemo((): Pin[] => trucks.flatMap((truck, truckIdx) => truck.placements.flatMap(item => {
+    const label = visibleItemIds.has(item.itemId) && pins?.get(item.itemId);
+    if (!label) return [];
+    const x = calculateTruckXOffset(trucks, truckIdx) + item.x / 100;
+    return [{ id: item.itemId, label, position: [x, (item.y + item.height) / 100, item.z / 100] }];
+  })), [trucks, pins, visibleItemIds]);
+  const pinPositions = usePinPositions(pinList);
+
   return (
-    <View style={styles.canvasContainer} {...pinchResponder.panHandlers}>
+    <View
+      style={styles.canvasContainer} {...(Platform.OS === 'web' ? undefined : pinchResponder.panHandlers)}
+      onLayout={({ nativeEvent: { layout } }) => { if (layout.height > 0) setAspect(layout.width / layout.height); }}
+    >
+      {/* 움직임이 없을 때는 다시 그리지 않는다. 직접 옮긴 뒤에는 다시 그리도록 알려야 한다. */}
       <Canvas
-        shadows
-        camera={{ position: cameraPosition, fov: 50 }}
+        frameloop="demand"
+        camera={{ position: cameraPosition, fov: CAMERA_FOV }}
         gl={{ antialias: true, alpha: true }}
       >
         <color attach="background" args={['#FFFFFF']} />
-        <ambientLight intensity={0.8} />
-        <directionalLight position={[20, 40, 20]} intensity={2} />
-        <pointLight position={[-20, 20, -20]} intensity={0.5} color="#6ad2ff" />
-
-        <group position={[0, -0.01, 0]}>
-          <gridHelper args={[20, 20, "#CCCCCC", "#E0E0E0"]} />
-        </group>
-
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-          <planeGeometry args={[40, 40]} />
-          <shadowMaterial opacity={0.3} />
-        </mesh>
-
         {hasSimulation && trucks.length > 0 ? (
           <MultiTruckScene
             trucks={trucks}
             visibleItemIds={visibleItemIds}
             loadedFurniture={loadedFurniture}
             resetKey={resetKey}
-            highlightedFurnitureIds={highlightedFurnitureIds}
+            highlightedItemIds={highlightedItemIds}
           />
         ) : (
           <TruckContainer truckType="2.5ton" />
         )}
 
+        <PinTracker pins={pinList} positions={pinPositions} />
         <PinchZoomController zoomDeltaRef={zoomDeltaRef} controlsRef={orbitControlsRef} />
         <AnimatedControls
           truckType={hasSimulation ? currentTruckType as TruckType : undefined}
           targetPosition={containerCenter}
+          cameraPosition={cameraPosition}
           controlsRef={orbitControlsRef}
         />
       </Canvas>
+
+      <PinLabels pins={pinList} positions={pinPositions} />
 
       {/* 컨트롤 UI */}
       {hasSimulation && trucks.length === 0 && (

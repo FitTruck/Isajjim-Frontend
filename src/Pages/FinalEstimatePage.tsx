@@ -205,7 +205,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
                 style={[styles.chevron, expanded && styles.up]} />
             </Pressable>
           </View>
-          {loadPlan && <PackingPreview entries={entries} packing={loadPlan.packing} />}
+          {loadPlan && <PackingPreview plan={loadPlan} />}
         </ScrollView>
         <View style={styles.footer}>
           {!!error && <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>}

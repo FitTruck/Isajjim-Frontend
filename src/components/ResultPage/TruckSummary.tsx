@@ -8,7 +8,7 @@ import BoxSummary from './BoxSummary';
 import TransportSummary from './TransportSummary';
 import type { TransportChoice } from '../../packing/transport';
 import InventoryList from './InventoryList';
-import { curtainNotice, type Entry, LoadPlan, rowsFor, truckLabel } from './inventory';
+import { curtainNotice, describeTrucks, type Entry, LoadPlan, rowsFor } from './inventory';
 
 interface Props {
   estimate: LoadPlan;
@@ -20,12 +20,12 @@ interface Props {
 
 export default function TruckSummary({ estimate, onChangeBox, onChangeTransport, onEdit, onContinue }: Props) {
   const preview = useRef<PackingHandle>(null);
-  const { cargo: entries, trucks, unplaced, unmeasured } = estimate;
-  const rows = rowsFor(entries, true);
+  const { belongings, trucks, unplaced, unmeasured } = estimate;
+  const rows = rowsFor(belongings, true);
   const incomplete = !estimate.ready;
   const missing = rowsFor(unmeasured.filter(e => e.label !== 'CLOTHING'), true)
     .map(row => `${row.name} ${row.quantity}개`).join(', ');
-  const description = trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join('와 ');
+  const description = describeTrucks(trucks);
   const large = estimate.transport.units.some(({ sizeMm: s }) => Math.max(s.width, s.height, s.depth) > 1000);
   const curtain = curtainNotice(estimate);
 
@@ -51,10 +51,8 @@ export default function TruckSummary({ estimate, onChangeBox, onChangeTransport,
               : '작은 짐은 종류별로 박스에 담고 깨지기 쉬운 물건은 따로 표시해 주세요')}
           </Text>
         </View>}
-        {!!entries.length && <PackingPreview entries={entries} packing={estimate.packing} ref={preview} />}
-        {!!rows.length && <InventoryList rows={rows} selected={null} onSelect={row => {
-          preview.current?.highlight(new Set(row.entries.map(entry => String(entry.furnitureId))));
-        }} />}
+        <PackingPreview plan={estimate} ref={preview} />
+        {!!rows.length && <InventoryList rows={rows} selected={null} onSelect={row => preview.current?.show(row)} />}
       </ScrollView>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" style={styles.edit} onPress={onEdit}>
