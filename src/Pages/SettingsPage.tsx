@@ -5,6 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
 import { useAuth } from '../context/AuthContext';
+import { signOut } from '../auth/signOut';
 import { unregisterFCMToken } from '../utils/fcm';
 import { getMyRole } from '../api/userApi';
 import { ActionSheet, Avatar } from '../components/common/AccountUI';
@@ -16,10 +17,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 type Notice = { title: string; description: string; confirm?: string; onPress?: () => void };
 
 export default function SettingsPage({ navigation }: Props) {
-  const { logout, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { profile, account, error } = useProfile();
   const [notice, setNotice] = useState<Notice>();
   const [isPartner, setIsPartner] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -30,8 +32,9 @@ export default function SettingsPage({ navigation }: Props) {
   }, [isAuthenticated]));
 
   const handleLogout = async () => {
+    setLeaving(true);
     await unregisterFCMToken();
-    logout();
+    await signOut();
     navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
   };
 
@@ -119,7 +122,7 @@ export default function SettingsPage({ navigation }: Props) {
       </Section>
 
       {isAuthenticated && (
-        <TouchableOpacity style={styles.logout} onPress={handleLogout} accessibilityRole="button">
+        <TouchableOpacity style={styles.logout} onPress={handleLogout} disabled={leaving} accessibilityRole="button">
           <Text style={styles.logoutText}>로그아웃</Text>
         </TouchableOpacity>
       )}
