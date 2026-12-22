@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList,
-  ActivityIndicator, Alert, Platform, KeyboardAvoidingView,
+  ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import {
   chargeReady, getCreditBalance, getCreditTransactions,
 } from '../api/partnerCreditApi';
 import { handleChargeSuccess } from '../utils/creditCharge';
+import { showAlert } from '../utils/alert';
 import { formatWon } from '../utils/format';
 import { loadTossPayments } from '../utils/loadTossScript';
 import TossCheckoutModal from '../components/PartnerCredits/TossCheckoutModal';
@@ -122,11 +123,11 @@ export default function PartnerCreditsPage() {
     } catch (err: any) {
       const code = err?.response?.data?.code;
       if (code === 'CREDIT-004') {
-        Alert.alert('알림', '충전 금액을 확인해주세요.');
+        showAlert('알림', '충전 금액을 확인해주세요.');
       } else if (code === 'COMMON-004') {
         setPhase('forbidden');
       } else {
-        Alert.alert('오류', '충전 요청에 실패했어요. 잠시 후 다시 시도해주세요.');
+        showAlert('오류', '충전 요청에 실패했어요. 잠시 후 다시 시도해주세요.');
       }
     } finally {
       setIsCharging(false);
@@ -144,7 +145,7 @@ export default function PartnerCreditsPage() {
     try {
       const result = await handleChargeSuccess(params);
       await refreshAfterCharge(result.balance);
-      Alert.alert(
+      showAlert(
         '충전 완료',
         result.status === 'confirmed'
           ? `${formatWon(result.chargedCredit)} 충전이 완료됐어요.`
@@ -154,11 +155,11 @@ export default function PartnerCreditsPage() {
     } catch (err: any) {
       const code = err?.response?.data?.code;
       if (code === 'CREDIT-001') {
-        Alert.alert('알림', '충전 정보를 찾을 수 없어요. 처음부터 다시 시도해주세요.');
+        showAlert('알림', '충전 정보를 찾을 수 없어요. 처음부터 다시 시도해주세요.');
       } else if (code === 'CREDIT-005') {
-        Alert.alert('알림', '결제 승인에 실패했습니다. 처음부터 다시 시도해주세요.');
+        showAlert('알림', '결제 승인에 실패했습니다. 처음부터 다시 시도해주세요.');
       } else {
-        Alert.alert('오류', '결제 처리 중 문제가 발생했어요.');
+        showAlert('오류', '결제 처리 중 문제가 발생했어요.');
       }
     }
   };
@@ -166,7 +167,7 @@ export default function PartnerCreditsPage() {
   const handleCheckoutFail = (params: { code?: string; message?: string }) => {
     setCheckoutVisible(false);
     setChargeData(null);
-    Alert.alert('결제 실패', params.message || '결제가 취소되었어요.');
+    showAlert('결제 실패', params.message || '결제가 취소되었어요.');
   };
 
   const renderNavBar = () => (
