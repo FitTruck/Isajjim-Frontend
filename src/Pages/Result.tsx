@@ -13,6 +13,7 @@ import { RootStackParamList } from '../types/navigation';
 import { UploadedImage } from '../types/common';
 import { useEstimate } from '../context/EstimateContext';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
+import { emptyPhotoNotice } from '../components/ResultPage/emptyPhotos';
 import PhotoPager from '../components/MainPage/PhotoPager';
 import InventoryList from '../components/ResultPage/InventoryList';
 import InventoryPhoto from '../components/ResultPage/InventoryPhoto';
@@ -46,6 +47,7 @@ export default function Result({ navigation }: Props) {
   const rows = rowsFor(grouped ? entries : images[current]?.furnitureList ?? [], grouped);
   const hasBoxes = entries.some(entry => entry.type === 'box');
   const renamed = entries.some(entry => entry.displayName);
+  const emptyNotice = emptyPhotoNotice(images);
 
   function onBack() {
     if (review) setReview(false);
@@ -155,6 +157,7 @@ export default function Result({ navigation }: Props) {
           );
         })}
       </View>
+      {!!emptyNotice && <Text accessibilityRole="alert" style={styles.emptyNotice}>{emptyNotice}</Text>}
       <ScrollView
         ref={scroll} keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -259,6 +262,7 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: '#fff' },
   tabText: { color: '#444', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
   chosenText: { color: '#000', fontFamily: 'Pretendard-SemiBold' },
+  emptyNotice: { marginTop: 8, marginHorizontal: 16, padding: 12, borderRadius: 16, backgroundColor: '#FFF0EC', color: '#AE381C', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
   scroll: { paddingTop: 16, paddingBottom: 10, gap: 8 },
   list: { gap: 12, paddingHorizontal: 16 },
   footer: { paddingVertical: 8, paddingHorizontal: 16 },
