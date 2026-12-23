@@ -63,6 +63,31 @@ describe('chatSocket', () => {
     expect(clients[0].connectHeaders.Authorization).toBe(`Bearer ${jwt(1, 2)}`);
   });
 
+  it('reports every new subscription so that missed messages can be fetched', () => {
+    const subscribed = jest.fn();
+    const leave = chatSocket.subscribe('/room', jest.fn(), subscribed);
+    expect(subscribed).not.toHaveBeenCalled();
+    clients[0].connect();
+    expect(clients[0].subscribe).toHaveBeenCalledTimes(1);
+    expect(subscribed).toHaveBeenCalledTimes(1);
+    clients[0].connect();
+    expect(subscribed).toHaveBeenCalledTimes(2);
+    leave();
+    clients[0].connect();
+    expect(subscribed).toHaveBeenCalledTimes(2);
+  });
+
+  it('subscribes before reporting it when the connection is already open', () => {
+    chatSocket.subscribe('/user', jest.fn());
+    expect(chatSocket.connected).toBe(false);
+    clients[0].connect();
+    expect(chatSocket.connected).toBe(true);
+    const calls = clients[0].subscribe.mock.calls;
+    const subscribed = jest.fn(() => { expect(calls.at(-1)[0]).toBe('/room'); });
+    chatSocket.subscribe('/room', jest.fn(), subscribed);
+    expect(subscribed).toHaveBeenCalledTimes(1);
+  });
+
   it('renews the token it connected with after a 401', async () => {
     chatSocket.subscribe('/room', jest.fn());
     clients[0].connect();
