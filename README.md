@@ -51,7 +51,7 @@ npx expo run:android
 
 | 항목 | 값 | 위치 |
 |------|-----|------|
-| Backend API | `https://api.isajjim.kro.kr` | `src/utils/Server.ts` |
+| Backend API | `https://isajjim-api.kro.kr` | `src/utils/Server.ts` |
 
 ---
 
