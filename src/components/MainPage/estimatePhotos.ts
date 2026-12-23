@@ -1,5 +1,4 @@
 import { Platform } from 'react-native';
-import * as ImageManipulator from 'expo-image-manipulator';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import EventSource from 'react-native-sse';
 import api from '../../api/axiosInstance';
@@ -8,6 +7,7 @@ import { EstimateData } from '../../api/estimateApi';
 import { getAccessToken } from '../../auth/tokenStorage';
 import { UploadedImage } from '../../types/common';
 import { BACKEND_DOMAIN } from '../../utils/Server';
+import { preparePhoto, uploadExtension } from './shrinkPhoto';
 
 interface SignedUpload {
   presignedUrl: string;
@@ -20,10 +20,7 @@ export async function submitPhotos(
   onProgress: (sent: number) => void,
 ) {
   const stamp = Date.now();
-  const fileNames = photos.map((image, i) => {
-    const extension = Platform.OS === 'web' ? image.fileName.match(/\.\w+$/)?.[0] : null;
-    return `room-${stamp}-${i}${extension ?? '.jpg'}`;
-  });
+  const fileNames = photos.map((image, i) => `room-${stamp}-${i}${uploadExtension(image)}`);
   const signed = await api.post<{ data: { urls: SignedUpload[] } }>(
     '/api/v1/presigned-url', { fileNames, folder: 'ROOM' }, { signal },
   );
@@ -37,18 +34,9 @@ export async function submitPhotos(
   async function upload() {
     while (current < photos.length && !signal.aborted) {
       const index = current++;
-      const original = photos[index];
-      // Use the orientation and dimensions actually seen by the analysis server.
-      const normalized = Platform.OS === 'web' ? null : await ImageManipulator.manipulateAsync(
-        original.localUri, [], { compress: 1, format: ImageManipulator.SaveFormat.JPEG },
-      );
-      const localUri = normalized?.uri ?? original.localUri;
-      const mimeType = normalized ? 'image/jpeg' : original.mimeType;
-      await uploadFile(urls[index].presignedUrl, localUri, mimeType, signal);
-      images[index] = {
-        localUri, mimeType, fileName: fileNames[index], firebaseUri: urls[index].fileUrl,
-        width: normalized?.width ?? original.width, height: normalized?.height ?? original.height,
-      };
+      const prepared = await preparePhoto(photos[index]);
+      await uploadFile(urls[index].presignedUrl, prepared.localUri, prepared.mimeType, signal);
+      images[index] = { ...prepared, fileName: fileNames[index], firebaseUri: urls[index].fileUrl };
       if (!signal.aborted) onProgress(++sent);
     }
   }
