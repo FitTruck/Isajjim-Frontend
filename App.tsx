@@ -31,9 +31,6 @@ import NotificationSettingsPage from './src/Pages/NotificationSettingsPage';
 import PartnerSearchPage from './src/Pages/PartnerSearchPage';
 import PartnerSelectPage from './src/Pages/PartnerSelectPage';
 import PartnerApplicationPage from './src/Pages/PartnerApplicationPage';
-import PartnerCreditsPage from './src/Pages/PartnerCreditsPage';
-import PartnerCreditChargeSuccessPage from './src/Pages/PartnerCreditChargeSuccessPage';
-import PartnerCreditChargeFailPage from './src/Pages/PartnerCreditChargeFailPage';
 import ChatRoom from './src/Pages/ChatRoom';
 import FinalEstimatePage from './src/Pages/FinalEstimatePage';
 import EstimateOffersPage from './src/Pages/EstimateOffersPage';
@@ -96,9 +93,6 @@ export default function App() {
         Login: 'login',
         AuthCallback: 'oauth2/callback',
         AuthFailed: 'auth/failed',
-        PartnerCredits: 'partner/credits',
-        ChargeSuccess: 'partner/credits/charge/success',
-        ChargeFail: 'partner/credits/charge/fail',
       },
     },
   };
@@ -134,9 +128,6 @@ export default function App() {
             <Stack.Screen name="PartnerSearch" component={PartnerSearchPage} />
             <Stack.Screen name="PartnerSelect" component={PartnerSelectPage} />
             <Stack.Screen name="PartnerApplication" component={PartnerApplicationPage} />
-            <Stack.Screen name="PartnerCredits" component={PartnerCreditsPage} />
-            <Stack.Screen name="ChargeSuccess" component={PartnerCreditChargeSuccessPage} />
-            <Stack.Screen name="ChargeFail" component={PartnerCreditChargeFailPage} />
             <Stack.Screen name="Settings" component={SettingsPage} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoPage} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsPage} />

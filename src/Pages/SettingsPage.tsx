@@ -117,9 +117,8 @@ export default function SettingsPage({ navigation }: Props) {
       </Section>
 
       <Section>
-        <Row title={isPartner ? '파트너 관리' : '파트너 신청'} last={!isPartner}
+        <Row title={isPartner ? '파트너 관리' : '파트너 신청'} last
           onPress={() => navigation.navigate(isPartner ? 'PartnerApplication' : 'PartnerSelect')} />
-        {isPartner && <Row title="크레딧 관리" onPress={() => navigation.navigate('PartnerCredits')} last />}
       </Section>
 
       {isAuthenticated && (
