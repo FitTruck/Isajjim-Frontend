@@ -12,9 +12,10 @@ import { ArrowUp, Download } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
+import type { ScrollView } from 'react-native';
 import { RootStackParamList } from '../types/navigation';
 import { ChatMessage, ChatRoomTarget } from '../types/chat';
-import { createOrGetRoom, getMessages, markRead, getChatPresignedUrls } from '../api/chatApi';
+import { createOrGetRoom, getMessages, markRead, getChatPresignedUrls, MESSAGE_PAGE_SIZE } from '../api/chatApi';
 import { chatSocket } from '../api/chatSocket';
 import { uploadFile } from '../api/uploadFile';
 import { getMyUserId } from '../auth/tokenStorage';
@@ -29,6 +30,9 @@ import MoveSummary from '../components/MyChatPage/MoveSummary';
 import SamplePaymentCards from '../components/MyChatPage/SamplePaymentCards';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatRoom'>;
+
+// 목록 아래 여백까지는 마지막 메시지를 보고 있는 것으로 친다.
+const LATEST_THRESHOLD = 24;
 
 export default function ChatRoom(props: Props) {
   const { roomId, targetId, mockInitialMessage, targetName } = props.route.params;
@@ -65,9 +69,16 @@ function Conversation({ route, navigation }: Props) {
     if (!isFocused) setSending(false);
     return () => { upload.current?.abort(); };
   }, [isFocused]);
-  const scrollPending = useRef(true);
+  const scrollPending = useRef(true); // 다음에 목록이 바뀌면 마지막 메시지로 간다.
+  const fromEnd = useRef(0); // 지금 보는 곳에서 목록 끝까지의 거리
   const unsent = useSyncExternalStore(subscribeUnsent, () => getUnsent(roomId), () => getUnsent(roomId));
   const groups = useMemo(() => groupMessages([...messages, ...unsent]), [messages, unsent]);
+  // react-native-web에는 maintainVisibleContentPosition이 없어, 이전 메시지가 위에 붙으면 보던 위치로 직접 맞춘다.
+  React.useLayoutEffect(() => {
+    if (Platform.OS !== 'web' || scrollPending.current || fromEnd.current < LATEST_THRESHOLD) return;
+    const node: HTMLElement | undefined = list.current?.getScrollableNode();
+    if (node) node.scrollTop = node.scrollHeight - node.clientHeight - fromEnd.current;
+  }, [groups, isLoadingMore]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -100,6 +111,7 @@ function Conversation({ route, navigation }: Props) {
       setMessages([...data.messages].reverse());
       setNextPage(data.hasNext ? 1 : undefined);
       scrollPending.current = true;
+      fromEnd.current = 0;
       setStatus('loaded');
       const read = () => markRead(currentId).catch(() => {});
       unsubscribe = chatSocket.subscribe('/sub/chat/rooms/' + currentId, (msg: ChatMessage) => {
@@ -116,7 +128,8 @@ function Conversation({ route, navigation }: Props) {
 
   const loadMore = async () => {
     if (sample || !roomId || isLoadingMore || nextPage == null) return;
-    if (scrollPending.current) return;
+    if (fromEnd.current < LATEST_THRESHOLD) return;
+    scrollPending.current = false;
     setLoadingMore(true);
     try {
       const data = await getMessages(roomId, nextPage);
@@ -222,11 +235,18 @@ function Conversation({ route, navigation }: Props) {
             contentContainerStyle={styles.history} showsVerticalScrollIndicator={false}
             onStartReachedThreshold={0.1} onStartReached={loadMore}
             maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            // 첫 페이지를 나누어 그리면 열 때 목록이 여러 번 움직인다. 웹은 위치를 맞추려면 모두 그려져 있어야 한다.
+            initialNumToRender={Platform.OS === 'web' ? groups.length : MESSAGE_PAGE_SIZE + unsent.length}
+            // 기본값(50ms)이면 웹에서 fromEnd가 늦어 위치가 어긋나고 이전 메시지를 한 번 더 불러온다.
+            scrollEventThrottle={Platform.OS === 'web' ? 1 : undefined}
+            onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+              fromEnd.current = contentSize.height - layoutMeasurement.height - contentOffset.y;
+            }}
             onContentSizeChange={() => {
-              if (scrollPending.current) {
-                list.current?.scrollToEnd({ animated: false });
-                scrollPending.current = false;
-              }
+              if (!scrollPending.current && fromEnd.current >= LATEST_THRESHOLD) return;
+              scrollPending.current = false;
+              // FlatList의 scrollToEnd는 아직 재지 않은 메시지의 높이를 어림해 끝에 못 미친다.
+              (list.current?.getNativeScrollRef() as ScrollView | null)?.scrollToEnd({ animated: false });
             }}
             ListHeaderComponent={isLoadingMore ? <ActivityIndicator color="#FF480E" />
               : sample ? <MoveSummary /> : null}

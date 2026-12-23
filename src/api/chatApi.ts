@@ -11,10 +11,12 @@ export const getRooms = async (): Promise<ChatRoom[]> => {
   return res.data.data;
 };
 
+export const MESSAGE_PAGE_SIZE = 30;
+
 export const getMessages = async (
   roomId: number,
   page = 0,
-  size = 30,
+  size = MESSAGE_PAGE_SIZE,
 ): Promise<ChatMessagePageResponse> => {
   const res = await api.get(`/api/v1/chat/rooms/${roomId}/messages`, {
     params: { page, size },
