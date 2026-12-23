@@ -5,7 +5,8 @@ import { Star, MapPin, MessageCircle } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
-import BottomTabBar, { TabKey } from '../components/common/BottomTabBar';
+import BottomTabBar from '../components/common/BottomTabBar';
+import { openTab } from '../components/common/openTab';
 
 interface Partner {
   id: number;
@@ -76,13 +77,6 @@ export default function PartnerSearchPage() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  const handleTabPress = (tab: TabKey) => {
-    if (tab === 'home') navigation.navigate('Main');
-    else if (tab === 'estimate') navigation.navigate('MyEstimate');
-    else if (tab === 'chat') navigation.navigate('MyChat');
-    else if (tab === 'settings') navigation.navigate('Settings');
-  };
-
   return (
     <View style={styles.container}>
       <SafeAreaView edges={['top']} />
@@ -114,7 +108,7 @@ export default function PartnerSearchPage() {
         }
       />
 
-      <BottomTabBar activeTab="partner" onTabPress={handleTabPress} />
+      <BottomTabBar activeTab="partner" onTabPress={tab => openTab(navigation, tab)} />
     </View>
   );
 }

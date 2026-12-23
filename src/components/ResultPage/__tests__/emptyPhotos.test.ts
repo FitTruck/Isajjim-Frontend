@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyPhotoNotice } from '../emptyPhotos';
 import type { InventoryImage } from '../inventory';
+import { entriesByPhoto } from '../observations';
 
 const photo = (...quantities: number[]) => ({
   imageUrl: 'https://photo', furnitureList: quantities.map((quantity, furnitureId) => ({ furnitureId, quantity })),
@@ -26,5 +27,15 @@ describe('emptyPhotoNotice', () => {
 
   it('treats a missing list as empty', () => {
     expect(emptyPhotoNotice([{ imageUrl: 'https://photo' } as InventoryImage, photo(1)])).toContain('1번째');
+  });
+
+  it('counts belongings the server stores under another photo', () => {
+    const sofa = { furnitureId: 1, label: 'SOFA', type: null, quantity: 1, evidence: { objectId: '1:0', observations: [
+      { imageId: 1, measurementStatus: 'MEASURED' }, { imageId: 2, measurementStatus: 'MEASURED' },
+    ] } };
+    const images = [1, 2, 3].map(imageId => ({
+      imageId, imageUrl: 'https://photo', furnitureList: imageId === 1 ? [sofa] : [],
+    })) as InventoryImage[];
+    expect(emptyPhotoNotice(entriesByPhoto(images))).toContain('사진 3장 중 3번째 사진에서');
   });
 });

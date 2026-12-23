@@ -153,6 +153,9 @@ export default function ImageViewerModal({
           scrollEnabled={scrollEnabled}
           showsHorizontalScrollIndicator={false}
           initialScrollIndex={initialIndex}
+          initialNumToRender={1}
+          maxToRenderPerBatch={2}
+          windowSize={3} // the current photo and one on each side
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={updateIndex}
           // react-native-web은 onMomentumScrollEnd를 부르지 않는다.

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Modal,
   TouchableOpacity, ActivityIndicator, RefreshControl,
@@ -11,8 +11,11 @@ import { Package, Truck, RefreshCw, ClipboardList, X, ChevronRight, Calendar, Ma
 
 import { Image, ImageLoadEventData } from 'expo-image';
 import { RootStackParamList } from '../types/navigation';
-import BottomTabBar from '../components/common/BottomTabBar';
+import { getMyUserId } from '../auth/tokenStorage';
+import BottomTabBar, { TabKey } from '../components/common/BottomTabBar';
+import { openTab } from '../components/common/openTab';
 import ImageViewerModal from '../components/common/ImageViewerModal';
+import { releaseOriginals } from '../components/common/releaseOriginals';
 import {
   getEstimates, mapAiStatus, formatTruckType,
   EstimateData, EstimateImage,
@@ -128,8 +131,10 @@ function AnnotatedImage({
         source={{ uri: img.imageUrl }}
         style={StyleSheet.absoluteFill}
         contentFit={resizeMode}
-        cachePolicy="memory-disk"
-        onLoad={(e: ImageLoadEventData) => setNaturalSize({ w: e.source.width, h: e.source.height })}
+        onLoad={(e: ImageLoadEventData) => {
+          setNaturalSize({ w: e.source.width, h: e.source.height });
+          releaseOriginals();
+        }}
       />
       {markers.map((m, i) => (
         <View
@@ -321,7 +326,7 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
       {/* 본문: 썸네일 + 정보 */}
       <View style={card.body}>
         {thumbnail ? (
-          <Image source={{ uri: thumbnail }} style={card.thumbnail} contentFit="cover" cachePolicy="memory-disk" />
+          <Image source={{ uri: thumbnail }} style={card.thumbnail} contentFit="cover" cachePolicy="memory-disk" enforceEarlyResizing />
         ) : (
           <View style={card.thumbPlaceholder}>
             <ClipboardList size={22} color="#E8E8E8" />
@@ -388,16 +393,21 @@ export default function MyEstimate({ navigation }: Props) {
   const [hasError, setHasError] = useState(false);
   const [selected, setSelected] = useState<{ estimate: EstimateData; displayIndex: number } | null>(null);
 
+  const loadedFor = useRef<number | null>(undefined); // user whose estimates are on screen
   const load = useCallback(async (refresh = false) => {
+    const user = getMyUserId();
+    // Coming back keeps the list and its scroll position while the new one loads.
+    const keep = loadedFor.current === user;
     if (refresh) setIsRefreshing(true);
-    else setIsLoading(true);
+    else if (!keep) setIsLoading(true);
     setHasError(false);
     try {
       const data = await getEstimates();
       data.sort((a, b) => (b.createdDate ?? '').localeCompare(a.createdDate ?? ''));
+      loadedFor.current = user;
       setEstimates(data);
     } catch {
-      setHasError(true);
+      if (refresh || !keep) setHasError(true);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -408,12 +418,7 @@ export default function MyEstimate({ navigation }: Props) {
     if (isFocused) load();
   }, [isFocused, load]);
 
-  const handleTabPress = (tab: string) => {
-    const map: Record<string, keyof RootStackParamList> = {
-      home: 'Main', partner: 'PartnerSearch', chat: 'MyChat', settings: 'Settings',
-    };
-    if (map[tab]) navigation.navigate(map[tab] as any);
-  };
+  const handleTabPress = (tab: TabKey) => openTab(navigation, tab);
 
   const renderBody = () => {
     if (isLoading) return <ActivityIndicator color="#F36845" style={page.loader} />;

@@ -8,20 +8,12 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../../types/navigation';
-import BottomTabBar, { TabKey } from './BottomTabBar';
+import BottomTabBar from './BottomTabBar';
+import { openTab } from './openTab';
 
 export function AccountTabs({ active = 'settings' }: { active?: 'chat' | 'settings' }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const navigate = (tab: TabKey) => {
-    switch (tab) {
-      case 'home': navigation.navigate('Main'); break;
-      case 'partner': navigation.navigate('PartnerSearch'); break;
-      case 'estimate': navigation.navigate('MyEstimate'); break;
-      case 'settings': navigation.navigate('Settings'); break;
-      case 'chat': navigation.navigate('MyChat'); break;
-    }
-  };
-  return <BottomTabBar activeTab={active} onTabPress={navigate} />;
+  return <BottomTabBar activeTab={active} onTabPress={tab => openTab(navigation, tab)} />;
 }
 
 export function Avatar({ name, uri, size }: { name: string; uri?: string | null; size: number }) {

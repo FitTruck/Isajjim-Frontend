@@ -9,6 +9,7 @@ import { signOut } from '../auth/signOut';
 import { unregisterFCMToken } from '../utils/fcm';
 import { getMyRole } from '../api/userApi';
 import { ActionSheet, Avatar } from '../components/common/AccountUI';
+import { openTab } from '../components/common/openTab';
 import { Row, Section, SettingsScreen } from '../components/SettingsPage/SettingsUI';
 import { useProfile } from '../components/SettingsPage/profile';
 import app from '../../app.json';
@@ -101,7 +102,7 @@ export default function SettingsPage({ navigation }: Props) {
           icon={require('../../assets/figma/3b3229c06f73a5d3.svg')}
           onPress={() => setNotice({
             title: '문의하기', description: '이사 일정과 견적에 대한 문의는 해당 이사업체와의 채팅에서 할 수 있어요.',
-            confirm: '채팅 열기', onPress: () => navigation.navigate('MyChat'),
+            confirm: '채팅 열기', onPress: () => openTab(navigation, 'chat'),
           })} last />
       </Section>
 

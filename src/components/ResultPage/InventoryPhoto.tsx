@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { releaseOriginals } from '../common/releaseOriginals';
 import { Entry, InventoryImage, PhotoSource, Row, rowsFor } from './inventory';
 import { photoMarkers } from './photoMarkers';
 
@@ -25,7 +26,10 @@ export default function InventoryPhoto({ width, image, local, selected, onSelect
       <Image
         source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain"
         onError={() => setRemote(true)}
-        onLoad={e => setNatural({ width: e.source.width, height: e.source.height })}
+        onLoad={e => {
+          setNatural({ width: e.source.width, height: e.source.height });
+          releaseOriginals();
+        }}
       />
       {markers.map(({ row, left, top, width: markerWidth, showName }) => {
         const { furnitureId } = row.entries[0];
