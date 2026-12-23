@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { UploadedImage } from '../../types/common';
+import { releaseOriginals } from '../common/releaseOriginals';
 import { PrimaryButton, RoundButton } from '../common/MobileUI';
 import PhotoPager from './PhotoPager';
 
@@ -60,7 +61,7 @@ export default function PhotoSelector({ review, photos, selected, onToggle, onBa
         accessibilityState={{ checked }}
         onPress={() => onToggle(image)}
       >
-        <Image source={{ uri: image.localUri }} style={StyleSheet.absoluteFill} />
+        <Image source={{ uri: image.localUri }} style={StyleSheet.absoluteFill} onLoad={releaseOriginals} />
         <View style={[styles.check, single && styles.largeCheck, checked && styles.checked]}>
           {checked && <Image
             source={single ? require('../../../assets/figma/0622ffa02a024f20.svg') : require('../../../assets/figma/352562a03fd5530b.svg')}

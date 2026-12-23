@@ -13,6 +13,7 @@ import { Image, ImageLoadEventData } from 'expo-image';
 import { RootStackParamList } from '../types/navigation';
 import BottomTabBar from '../components/common/BottomTabBar';
 import ImageViewerModal from '../components/common/ImageViewerModal';
+import { releaseOriginals } from '../components/common/releaseOriginals';
 import {
   getEstimates, mapAiStatus, formatTruckType,
   EstimateData, EstimateImage,
@@ -128,8 +129,10 @@ function AnnotatedImage({
         source={{ uri: img.imageUrl }}
         style={StyleSheet.absoluteFill}
         contentFit={resizeMode}
-        cachePolicy="memory-disk"
-        onLoad={(e: ImageLoadEventData) => setNaturalSize({ w: e.source.width, h: e.source.height })}
+        onLoad={(e: ImageLoadEventData) => {
+          setNaturalSize({ w: e.source.width, h: e.source.height });
+          releaseOriginals();
+        }}
       />
       {markers.map((m, i) => (
         <View
@@ -321,7 +324,7 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
       {/* 본문: 썸네일 + 정보 */}
       <View style={card.body}>
         {thumbnail ? (
-          <Image source={{ uri: thumbnail }} style={card.thumbnail} contentFit="cover" cachePolicy="memory-disk" />
+          <Image source={{ uri: thumbnail }} style={card.thumbnail} contentFit="cover" cachePolicy="memory-disk" enforceEarlyResizing />
         ) : (
           <View style={card.thumbPlaceholder}>
             <ClipboardList size={22} color="#E8E8E8" />

@@ -141,6 +141,9 @@ export default function ImageViewerModal({
           scrollEnabled={scrollEnabled}
           showsHorizontalScrollIndicator={false}
           initialScrollIndex={initialIndex}
+          initialNumToRender={1}
+          maxToRenderPerBatch={2}
+          windowSize={3} // the current photo and one on each side
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={e => setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
           keyExtractor={i => String(i)}
