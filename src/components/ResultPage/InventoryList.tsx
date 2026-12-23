@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Entry, Row } from './inventory';
+import { measured } from '../../packing/packSmallItems';
 
 interface Props {
   rows: Row[];
@@ -12,6 +13,20 @@ interface Props {
   busy?: boolean;
   grouped?: boolean;
   autoFocusId?: Entry['furnitureId'];
+}
+
+function observationCaption(row: Row) {
+  const entry = row.entries[0];
+  if (entry.fixedFixture && row.quantity === 0) {
+    return '고정 시설물 · 견적에서 제외\n가져가려면 +를 눌러 주세요.';
+  }
+  const views = entry.evidence?.observations;
+  const prefix = entry.dimensionSource === 'CATEGORY_DEFAULT' ? '기본 치수 · ' : '';
+  if (!views?.length && !prefix) return '';
+  const size = measured(entry)
+    ? prefix + [entry.width, entry.depth, entry.height].map(mm => Math.round(mm) / 10).join('×') + 'cm'
+    : views?.[0]?.clothing ? '의류 포장량 추정' : entry.label === 'CLOTHING' ? '의류 포장량 미확인' : '크기 미측정';
+  return views && views.length > 1 && row.entries.length === 1 ? size + ' · 사진 ' + views.length + '장' : size;
 }
 
 function QuantityButton({ disabled, label, icon, onPress }: {
@@ -69,6 +84,7 @@ export default function InventoryList({ rows, selected, onSelect, onChange, onRe
         const id = row.entries[0].furnitureId;
         const active = row.entries.some(entry => entry.furnitureId === selected);
         const editable = grouped || typeof id === 'string';
+        const caption = onChange && observationCaption(row);
         const badge = (
           <View style={[styles.badge, { backgroundColor: row.color + '29' }]}>
             <Text style={[styles.number, { color: row.color }]}>{row.number}</Text>
@@ -81,20 +97,27 @@ export default function InventoryList({ rows, selected, onSelect, onChange, onRe
               {editable && onRename ? (
                 <>
                   {badge}
-                  <EditableName
-                    name={row.name}
-                    autoFocus={id === autoFocusId}
-                    onFocus={() => { if (!active) onSelect(row); }}
-                    onRename={value => onRename(row, value)}
-                  />
+                  <View style={styles.details}>
+                    <EditableName
+                      name={row.name}
+                      autoFocus={id === autoFocusId}
+                      onFocus={() => { if (!active) onSelect(row); }}
+                      onRename={value => onRename(row, value)}
+                    />
+                    {!!caption && <Text style={styles.caption}>{caption}</Text>}
+                  </View>
                 </>
               ) : (
                 <Pressable
                   accessibilityRole="button" accessibilityState={{ selected: active }}
+                  aria-pressed={onChange ? active : undefined}
                   accessibilityLabel={`${row.name} 위치 보기`} onPress={() => onSelect(row)} style={styles.name}
                 >
                   {badge}
-                  <Text numberOfLines={1} style={[styles.text, { flex: 1 }]}>{row.name}</Text>
+                  <View style={styles.details}>
+                    <Text numberOfLines={1} style={styles.text}>{row.name}</Text>
+                    {!!caption && <Text style={styles.caption}>{caption}</Text>}
+                  </View>
                 </Pressable>
               )}
               {onChange ? (
@@ -131,7 +154,9 @@ const styles = StyleSheet.create({
   empty: { color: '#666', fontSize: 15, fontFamily: 'Pretendard-Regular', padding: 20, textAlign: 'center' },
   name: { flex: 1, minHeight: 48, gap: 8, flexDirection: 'row', alignItems: 'center' },
   text: { color: '#000', fontSize: 17, lineHeight: 24, fontFamily: 'Pretendard-Medium', letterSpacing: -0.17 },
-  input: { flex: 1, minWidth: 0, padding: 0, height: 44, outlineWidth: 0 },
+  details: { flex: 1, minWidth: 0, paddingVertical: 7 },
+  input: { minWidth: 0, padding: 0, height: 32, outlineWidth: 0 },
+  caption: { fontSize: 13, lineHeight: 18, color: '#666', fontFamily: 'Pretendard-Regular' },
   controls: { flexDirection: 'row', alignItems: 'center' },
   quantity: { textAlign: 'center', width: 44, color: '#444' },
   stepper: { backgroundColor: '#0000000d', width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

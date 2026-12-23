@@ -18,6 +18,7 @@ import {
   EstimateData, EstimateImage,
 } from '../api/estimateApi';
 import { furnitureTranslations } from '../utils/Translator';
+import { entriesByPhoto } from '../components/ResultPage/observations';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyEstimate'>;
 
@@ -58,12 +59,13 @@ function mergeFurniture(estimate: EstimateData): Array<{ name: string; type: str
   const map = new Map<string, { name: string; type: string; quantity: number }>();
   for (const img of estimate.images) {
     for (const f of img.furnitureList) {
+      if (f.quantity <= 0) continue;
       const key = `${f.label}::${f.type}`;
       const name = furnitureTranslations[f.label] ?? f.label;
       if (map.has(key)) {
         map.get(key)!.quantity += f.quantity;
       } else {
-        map.set(key, { name, type: f.type, quantity: f.quantity });
+        map.set(key, { name, type: f.type ?? '', quantity: f.quantity });
       }
     }
   }
@@ -105,12 +107,12 @@ function AnnotatedImage({
     const offsetX = (dispW - natW * scale) / 2;
     const offsetY = (dispH - natH * scale) / 2;
     return img.furnitureList
-      .filter(f => f.centerX != null && f.centerY != null)
-      .map(f => ({
+      .filter(f => f.quantity > 0)
+      .flatMap(f => f.centerX == null || f.centerY == null ? [] : [{
         x: f.centerX * scale + offsetX,
         y: f.centerY * scale + offsetY,
         color: colorMap.get(f.furnitureId) ?? '#F36845',
-      }))
+      }])
       .filter(m => m.x >= 5 && m.x <= dispW - 5 && m.y >= 5 && m.y <= dispH - 5);
   }, [naturalSize, displaySize, img.furnitureList, resizeMode, colorMap]);
 
@@ -156,7 +158,7 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
   const cfg = STATUS_CONFIG[status];
   const furniture = mergeFurniture(estimate);
   const trucks = estimate.items.filter(i => i.category === 'TRUCK');
-  const allImages = estimate.images.filter(i => i.imageUrl);
+  const allImages = useMemo(() => entriesByPhoto(estimate.images).filter(i => i.imageUrl), [estimate.images]);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
@@ -247,7 +249,7 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
 
             {/* 가구 목록 */}
             <View style={modal.section}>
-              <Text style={modal.sectionTitle}>감지된 가구 ({totalFurnitureCount(estimate)}개)</Text>
+              <Text style={modal.sectionTitle}>견적에 포함된 짐 ({totalFurnitureCount(estimate)}개)</Text>
               {furniture.length === 0 ? (
                 <Text style={modal.emptyText}>가구 정보 없음</Text>
               ) : (

@@ -79,7 +79,9 @@ export function checkSupport(
     // 아래 박스의 윗면이 현재 위치와 맞닿는지 확인
     const boxTopY = box.y + box.height;
     if (Math.abs(boxTopY - y) < TOLERANCE) {
-      supportedArea += calculate2DOverlap(x, z, w, d, box);
+      const overlap = calculate2DOverlap(x, z, w, d, box);
+      if (box.stackable === false && overlap > TOLERANCE ** 2) return false;
+      supportedArea += overlap;
     }
   }
 

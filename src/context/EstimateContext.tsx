@@ -1,5 +1,7 @@
 import { subscribeUserChange } from '../auth/tokenStorage';
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import type { InventoryImage, LoadPlan, PhotoSource } from '../components/ResultPage/inventory';
+import type { BoxType } from '../packing/boxSpecs';
 
 export interface LocationInfo {
   address: string | null;
@@ -29,17 +31,18 @@ export interface TruckInfo {
 
 export interface RequestData {
   estimateId?: number | null;
-  images?: any[];
-  
+  images?: PhotoSource[];
+
   movingDate?: string | null;
   movingTimes?: string[];
   startLocation?: LocationInfo;
   endLocation?: LocationInfo;
   items?: Item[];
-  boxQuantity?: number;
+  boxType?: BoxType;
+  loadPlan?: LoadPlan;
   truckInfo?: TruckInfo | null;
   aiSummary?: string;
-  analysisResult?: any;
+  analysisResult?: { data: { images: InventoryImage[]; modelVersion?: string } };
 }
 
 interface EstimateContextType {

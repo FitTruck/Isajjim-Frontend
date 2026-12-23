@@ -10,14 +10,15 @@ import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import api from '../api/axiosInstance';
 import { RootStackParamList } from '../types/navigation';
-import { UploadedImage } from '../types/common';
 import { useEstimate } from '../context/EstimateContext';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
 import { emptyPhotoNotice } from '../components/ResultPage/emptyPhotos';
 import PhotoPager from '../components/MainPage/PhotoPager';
 import InventoryList from '../components/ResultPage/InventoryList';
 import InventoryPhoto from '../components/ResultPage/InventoryPhoto';
+import { entriesByPhoto } from '../components/ResultPage/observations';
 import TruckSummary from '../components/ResultPage/TruckSummary';
+import { BoxType, DEFAULT_BOX_TYPE } from '../packing/boxSpecs';
 import {
   addedBox, Entry, InventoryImage, Row, rowsFor, truckEstimate, truckLabel,
 } from '../components/ResultPage/inventory';
@@ -28,7 +29,7 @@ export default function Result({ navigation }: Props) {
   const { requestData, setRequestData } = useEstimate();
   const { top, bottom } = useSafeAreaInsets();
   const focused = useIsFocused();
-  const [review, setReview] = useState(!!requestData?.truckInfo?.type);
+  const [review, setReview] = useState(!!requestData?.loadPlan);
   const [closing, setClosing] = useState(false);
   const [grouped, setGrouped] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -39,12 +40,19 @@ export default function Result({ navigation }: Props) {
   const scroll = useRef<ScrollView>(null);
 
   const estimateId = requestData?.estimateId;
-  const photos: UploadedImage[] = requestData?.images ?? [];
+  const photos = requestData?.images ?? [];
   const images: InventoryImage[] = requestData?.analysisResult?.data?.images ?? [];
   const entries = useMemo(() => images.flatMap(img => img.furnitureList ?? []), [images]);
-  const active = useMemo(() => entries.filter(e => e.quantity > 0), [entries]);
-  const estimate = useMemo(() => review && active.length ? truckEstimate(active) : null, [review, active]);
-  const rows = rowsFor(grouped ? entries : images[current]?.furnitureList ?? [], grouped);
+  const views = useMemo(() => entriesByPhoto(images), [images]);
+  const hasItems = entries.some(entry => entry.quantity > 0);
+  const savedPlan = requestData?.loadPlan;
+  const boxType = savedPlan?.box.type ?? requestData?.boxType ?? DEFAULT_BOX_TYPE;
+  const modelVersion = requestData?.analysisResult?.data.modelVersion;
+  const estimate = useMemo(() => {
+    if (!review || !hasItems) return null;
+    return savedPlan ?? truckEstimate(entries, boxType, modelVersion);
+  }, [review, hasItems, savedPlan, entries, boxType, modelVersion]);
+  const rows = rowsFor(grouped ? entries : views[current]?.furnitureList ?? [], grouped, true);
   const hasBoxes = entries.some(entry => entry.type === 'box');
   const renamed = entries.some(entry => entry.displayName);
   const emptyNotice = emptyPhotoNotice(images);
@@ -74,7 +82,7 @@ export default function Result({ navigation }: Props) {
         ...prev,
         analysisResult: { ...original, data: { ...original.data, images: next } },
         items: rowsFor(items, true).map(({ name, quantity }) => ({ name, quantity })),
-        boxQuantity: items.reduce((sum, item) => item.type === 'box' ? sum + item.quantity : sum, 0),
+        loadPlan: undefined,
         truckInfo: null,
       };
     });
@@ -110,8 +118,7 @@ export default function Result({ navigation }: Props) {
   }
 
   function addItem() {
-    const box = addedBox();
-    // Custom items use the box dimensions supported by the existing quote API.
+    const box = addedBox(boxType);
     updateImages((img, index) => index === current ? { ...img, furnitureList: [...(img.furnitureList ?? []), box] } : img);
     setAdded(box.furnitureId);
     setSelected(box.furnitureId);
@@ -123,13 +130,20 @@ export default function Result({ navigation }: Props) {
     setSelected(prev => prev === id ? null : id);
   }
 
-  function rememberTrucks() {
-    if (!estimate || estimate.unplaced) return;
+  function changeBox(type: BoxType) {
+    if (type === boxType) return;
+    setRequestData(prev => prev && prev.estimateId === estimateId
+      ? { ...prev, boxType: type, loadPlan: undefined, truckInfo: null } : prev);
+  }
+
+  function rememberPlan() {
+    if (!estimate?.ready) return;
     const truckInfo = {
       type: estimate.trucks.map(t => truckLabel(t.type)).join(' + '),
       quantity: estimate.trucks.reduce((sum, truck) => sum + truck.quantity, 0),
     };
-    setRequestData(prev => prev ? { ...prev, truckInfo } : prev);
+    setRequestData(prev => prev && prev.estimateId === estimateId
+      ? { ...prev, boxType: estimate.box.type, loadPlan: estimate, truckInfo } : prev);
   }
 
   const editor = (
@@ -169,7 +183,7 @@ export default function Result({ navigation }: Props) {
             renderPhoto={(index, width) => (
               <InventoryPhoto
                 width={width}
-                image={images[index]}
+                image={views[index]}
                 local={photos.find(photo => photo.firebaseUri === images[index].imageUrl) ?? photos[index]}
                 selected={selected}
                 onSelect={select}
@@ -178,6 +192,9 @@ export default function Result({ navigation }: Props) {
           />
         )}
         <View style={styles.list}>
+          {!grouped && rows.some(row => (row.entries[0].evidence?.observations.length ?? 0) > 1) && (
+            <Text style={styles.notice}>같은 짐은 여러 장에 찍혀도 한 번만 세요.</Text>
+          )}
           <InventoryList
             rows={rows} selected={selected} onSelect={select}
             onChange={changeQuantity} busy={busy} grouped={grouped} autoFocusId={added}
@@ -196,7 +213,7 @@ export default function Result({ navigation }: Props) {
       </ScrollView>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <View style={styles.footer}>
-        <PrimaryButton label="다음" disabled={busy || !active.length} onPress={() => setReview(true)} />
+        <PrimaryButton label="다음" disabled={busy || !hasItems} onPress={() => setReview(true)} />
       </View>
     </>
   );
@@ -215,10 +232,11 @@ export default function Result({ navigation }: Props) {
           </View>
         ) : estimate ? (
           <TruckSummary
-            entries={active} estimate={estimate} onEdit={() => setReview(false)}
+            estimate={estimate} onChangeBox={changeBox} onEdit={() => setReview(false)}
+            onChangeTransport={(entry, transportChoice) => patchEntries([entry], { transportChoice })}
             onContinue={() => {
-              rememberTrucks();
-              navigation.navigate('UserSelect', { estimateId, simulationTrucks: estimate.trucks });
+              rememberPlan();
+              navigation.navigate('UserSelect', { estimateId });
             }}
           />
         ) : editor}
@@ -238,7 +256,7 @@ export default function Result({ navigation }: Props) {
               </View>
               <View style={{ gap: 8 }}>
                 <PrimaryButton label="작성 종료" disabled={busy} onPress={() => {
-                  rememberTrucks();
+                  rememberPlan();
                   setClosing(false);
                   navigation.popTo('Main');
                 }} />

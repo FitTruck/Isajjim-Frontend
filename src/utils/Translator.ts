@@ -1,4 +1,5 @@
 export const furnitureTranslations: { [key: string]: string } = {
+  "CLOTHING":      "옷 묶음",
   // 소파/의자류
   "SOFA":          "소파",
   "SOFA_BED":      "소파베드",

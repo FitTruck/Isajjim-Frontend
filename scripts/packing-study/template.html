@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>박스 준비 수량 검증 · 이사찜</title>
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#ea4d14" d="M2 8 16 1 30 8 16 15zM2 10l13 6.5V31L2 24.5zM17 16.5 30 10v14.5L17 31z"/>
+        <path d="M9 4.5 23 11.5v6" stroke="white" stroke-width="2.7" fill="none"/>
+      </svg>이사찜 <span>포장 검증</span>
+    </div>
+    <div class="actions">
+      <button id="template">CSV 양식 받기</button>
+      <button class="primary" id="open"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 9v8h16V9M6 7l4-4 4 4m-4-4v10"/></svg>기록 열기</button>
+      <input id="file" type="file" accept=".csv,text/csv" hidden>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <section class="intro">
+      <div><h1>몇 박스를 준비할까요?</h1><p id="goal" class="muted"></p></div>
+      <div id="source" class="switch" role="group" aria-label="자료 선택">
+        <button id="confirm">최종 확인</button><button id="forward">추가 시험</button><button id="experiment">첫 시험</button><button id="example">입력 예시</button><button id="imported" hidden>내 기록</button>
+      </div>
+    </section>
+    <div id="error" role="alert" hidden></div>
+    <div id="notice" class="notice" role="status"></div>
+    <div id="filters">
+      <label>품목<select id="category"></select></label>
+      <label>박스 규격<select id="box"></select></label>
+      <label>목표 부족률<select id="target" aria-describedby="goal"><option value="10">10% 이하</option><option value="5">5% 이하</option><option value="1">1% 이하</option></select></label>
+      <span id="sample"></span>
+    </div>
+    <div id="results">
+      <section class="spread">
+        <article class="prep">
+          <div class="prep-top">
+            <div><h2>준비 수량</h2><div class="total" aria-live="polite"><b id="total"></b><span id="unit">개</span></div></div>
+            <svg id="boxes" aria-hidden="true" viewBox="0 0 226 135"></svg>
+          </div>
+          <div class="formula">
+            <div><label for="expected">예상 사용량</label><div class="counter">
+              <button id="minus" aria-label="예상 사용량 줄이기">−</button>
+              <input id="expected" type="number" min="0" max="9999" step="1" inputmode="numeric" value="5">
+              <button id="plus" aria-label="예상 사용량 늘리기">+</button>
+            </div></div>
+            <span class="plus">+</span>
+            <div><span>고정 여분</span><strong id="reserve"></strong></div>
+          </div>
+          <p id="reason"></p>
+        </article>
+        <article class="check">
+          <div class="row"><h2>고정 여분 시험</h2><span id="status"></span></div>
+          <div id="rateLine" aria-live="polite"></div>
+          <div id="houseplot" aria-hidden="true"></div>
+          <div id="legend"></div>
+          <p id="uncertainty"></p>
+          <p id="risk"></p>
+        </article>
+      </section>
+      <a href="#rounding" id="balanced" hidden>
+        <span><b id="balancedName"></b><span id="balancedFigures"></span></span>
+        <span>방식 비교 ↓</span>
+      </a>
+      <section class="report">
+        <div class="row"><h2>포장량별 부족률</h2><span class="muted small">한 구도라도 모자란 집 기준</span></div>
+        <table id="bands">
+          <thead><tr><th scope="col">포장 수량</th><th scope="col">여분 없이</th><th scope="col" id="with">여분 포함</th><th scope="col">평균 남는 수량</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="warning"></p>
+        <p id="metrics" class="muted small"></p>
+      </section>
+      <section class="report" id="rounding" hidden>
+        <h2>짐의 양에 따라 여분을 바꾸면</h2>
+        <p id="cheapest"></p>
+        <p id="roundingSummary"></p>
+        <div class="simulation">
+          <label for="fill">마지막 박스가 찬 정도 <output id="fillLabel" for="fill"></output></label>
+          <input type="range" id="fill" min="1" max="100" step="1" value="20">
+          <output id="amountExample" for="fill expected"></output>
+        </div>
+        <table id="alternatives">
+          <thead><tr><th>준비 방식</th><th>예시 수량</th><th>평균 여분</th><th>부족률</th><th>4개 이상 부족률</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="roundingExplain" class="muted small"></p>
+        <p id="proportionalExplain" class="muted small"></p>
+        <p id="tierExplain" class="muted small" hidden>구간별 조정은 이 확인 시험에서만 비교합니다. 올림 전 분량이 2개 이하면 0.65개, 2개 초과 3개 이하면 0.95개, 3개 초과이면 1.25개를 더하고 올립니다.</p>
+        <details class="limits">
+          <summary>방식별 불확실성과 미측정 영향</summary>
+          <table id="methodRisk">
+            <thead><tr><th>준비 방식</th><th>95% 단측 신뢰상한</th><th>부족 또는 미측정</th><th>최대 부족</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </details>
+      </section>
+      <section class="extras">
+        <details>
+          <summary>보정 방법과 표본 수</summary>
+          <div class="explanation">
+            <p id="calibration"></p><p id="method"></p>
+            <p>예를 들어 박스 5개를 쓸 것으로 보고 여분까지 6개를 준비한 집에서 실제로 7개가 필요하면 부족 1건입니다. 여러 박스가 모자라도 집 한 곳은 한 건만 셉니다.</p>
+            <p>보정 자료에서 집별 최대 부족분을 구합니다. 목표 부족률을 넘지 않는 가장 작은 정수 여분을 품목과 규격별로 고릅니다. 보정 집이 목표의 역수보다 적으면 한 집의 차이가 너무 커서 계산을 보류합니다.</p>
+            <p>시험 자료는 여분을 고르는 데 쓰지 않습니다. 미측정이 하나라도 있는 집은 별도로 셉니다. 남는 수량과 절대 오차는 구도별 수치를 집 안에서 평균 낸 다음 집마다 같은 가중치를 줍니다.</p>
+            <p>95% 단측 신뢰상한은 집들이 같은 모집단에서 독립적으로 뽑혔다고 가정한 이항분포의 정확 신뢰한계입니다. 표본이 적으면 관측 부족률이 낮아도 실제 위험이 목표보다 클 수 있습니다.</p>
+            <p>집 전체의 상한은 전체 짐을 함께 포장한 기록으로 따로 구합니다. 품목별 여분을 더하지 않습니다. 여분은 빈 박스로 준비하며 차량이나 주문 수량에 자동으로 합산하지 않습니다.</p>
+          </div>
+        </details>
+        <details>
+          <summary>시험 기록 보기</summary>
+          <div class="scroll"><table id="records">
+            <thead><tr><th>집 ID</th><th>기준 수량</th><th>예상 범위</th><th>준비 범위</th><th>결과</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="muted small" id="recordCount"></p>
+        </details>
+      </section>
+    </div>
+    <details id="caseStudy">
+      <summary>책과 식기 포장 조건 비교</summary>
+      <p class="muted small">앱의 포장 계산에 가상의 치수와 무게를 넣어 봅니다. 이 사례는 위 부족률에 포함하지 않습니다. 내경과 한도는 실측 전 가정입니다.</p>
+      <div class="simulation">
+        <select id="caseItem" aria-label="시험 품목">
+          <option value="books">책</option><option value="dishes">포장한 식기</option>
+        </select>
+        <input type="range" id="caseCount" min="1" max="100" step="1" value="16" aria-label="시험 수량">
+        <output id="caseValue" for="caseCount"></output>
+      </div>
+      <p id="caseInfo" class="muted small"></p>
+      <table id="caseTable">
+        <thead><tr><th>박스 규격</th><th id="caseBase"></th><th id="caseOther"></th><th>차이</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="caseSpecs" class="muted small"></p>
+    </details>
+    <details class="help" id="help">
+      <summary>실측 CSV 작성 방법</summary>
+      <div class="explanation">
+        <p>같은 집, 같은 품목, 같은 규격을 한 번에 담고 촬영 구도마다 한 줄을 기록하세요. 첫 줄의 열 순서는 그대로 둡니다. 이름·주소·사진 대신 익명 ID를 사용하세요.</p>
+        <dl>
+          <dt>source</dt><dd>실측은 measured, 합성은 synthetic, 연습은 example입니다. 파일 하나에는 한 종류만 저장하세요.</dd>
+          <dt>split</dt><dd>학습용 train, 여분 결정용 calibration, 마지막 시험용 test로 나눕니다. 같은 집과 실물 세트는 한 구분에만 배정하세요.</dd>
+          <dt>home_id</dt><dd>집의 익명 코드입니다. 같은 집은 모든 규격과 구도에서 같은 코드를 씁니다.</dd>
+          <dt>set_ids</dt><dd>함께 담은 실물 세트 ID를 | 로 구분합니다. 예를 들어 S01|S02처럼 적습니다.</dd>
+          <dt>view_id</dt><dd>촬영 구도 ID입니다. 한 번만 찍으면 front로 적습니다. 모든 ID는 한글, 영문, 숫자로 시작하며 공백을 넣지 않습니다.</dd>
+          <dt>category</dt><dd>옷 clothes, 책 books, 식기 dishes, 집 전체 home 중 하나입니다. 혼합 상자는 집 전체에 한 번만 포함하세요.</dd>
+          <dt>box_type</dt><dd>단프라 5호는 DAN_PLASTIC_BOX_5, 우체국 5호는 BOX_5입니다.</dd>
+          <dt>actual_boxes</dt><dd>직접 담은 완성 박스 수입니다. 사용하지 않은 여분은 제외하세요.</dd>
+          <dt>expected_boxes</dt><dd>여분을 더하기 전 앱이 예측한 정수입니다. 미측정은 비워 두고, 실제로 0개를 예측했을 때만 0을 씁니다.</dd>
+          <dt>expected_amount</dt><dd>선택 열입니다. 마지막 열에 올림 전 분량을 소수 여섯 자리까지 넣으면 마지막 박스에 남은 공간을 활용하는 방법도 비교합니다. 미측정은 두 예측 열을 모두 비우세요.</dd>
+        </dl>
+        <p>보정과 시험에 같은 모델, 같은 내경·중량 제한과 포장 방법을 사용하세요. 책은 무게까지 재고, 식기는 완충재를 넣은 상태로 확인하세요. 비어 있는 선반이나 보이지 않는 내부는 별도 기록으로 남기세요.</p>
+        <button id="sampleDownload">연습용 CSV 받기</button>
+      </div>
+    </details>
+    <div class="bottom">
+      <span>기록은 이 기기에서만 처리합니다. 창을 닫으면 불러온 기록은 사라집니다.</span>
+      <button id="save">결과 저장</button>
+    </div>
+  </main>
+  <script type="module">/* APP */</script>
+</body>
+</html>

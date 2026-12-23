@@ -1,16 +1,13 @@
-import React, { forwardRef, useImperativeHandle, useState } from 'react';
-import { Modal, Platform, Pressable, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import type { SimulationFurniture, Space3DProps } from '../../types/simulation';
-import { RoundButton } from '../common/MobileUI';
-import Space3D from '../Space/Space3D';
+import { LoadPlan, Row, rowsFor } from './inventory';
+import PackingViewer from './PackingViewer';
+import TruckDiagram from './TruckDiagram';
 
 export interface PackingHandle {
-  highlight: (ids: Set<string>) => void;
+  show: (row: Row) => void;
 }
-
-const illustration = require('../../../assets/figma/04803a395923aa12.gif');
 
 function supports3D() {
   if (Platform.OS !== 'web') return true;
@@ -23,24 +20,20 @@ function supports3D() {
   }
 }
 
-interface PreviewProps {
-  entries: SimulationFurniture[];
-  packing?: Space3DProps['packing'];
-}
-
-export const PackingPreview = forwardRef<PackingHandle, PreviewProps>(function PackingPreview({ entries, packing }, ref) {
-  const { top, bottom } = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+export const PackingPreview = forwardRef<PackingHandle, { plan: LoadPlan }>(function PackingPreview({ plan }, ref) {
   const [expanded, setExpanded] = useState(false);
   const [available, setAvailable] = useState<boolean>();
-  const [highlight, setHighlight] = useState<Set<string> | null>(null);
+  const [selected, setSelected] = useState<Row | null>(null);
+  const rows = useMemo(() => rowsFor(plan.belongings, true), [plan]);
 
-  function open(ids: Set<string> | null) {
+  function open(row: Row | null) {
     if (available === undefined) setAvailable(supports3D());
-    setHighlight(ids);
+    setSelected(row);
     setExpanded(true);
   }
-  useImperativeHandle(ref, () => ({ highlight: open }));
+  useImperativeHandle(ref, () => ({ show: open }));
+  const { trucks } = plan.packing;
+  if (!trucks.length) return null;
 
   return (
     <>
@@ -50,30 +43,18 @@ export const PackingPreview = forwardRef<PackingHandle, PreviewProps>(function P
         style={styles.preview}
         onPress={() => open(null)}
       >
-        <Image source={illustration} style={StyleSheet.absoluteFill} />
         <Text style={styles.title}>예상 적재 모습</Text>
+        {trucks.length > 1 && <Text style={styles.caption}>첫 번째 트럭 · 전체 {trucks.length}대</Text>}
+        <View style={styles.diagram}>
+          <TruckDiagram truck={trucks[0]} entries={plan.cargo} />
+        </View>
         <View style={styles.expand}>
           <Image source={require('../../../assets/figma/70b1089bace216b1.svg')} style={{ width: 24, height: 24 }} />
         </View>
       </Pressable>
       {expanded && (
         <Modal animationType="slide" onRequestClose={() => setExpanded(false)}>
-          <View style={[styles.full, { paddingTop: top, paddingBottom: bottom }]}>
-            <View style={styles.header}>
-              <Text style={styles.title}>예상 적재 모습</Text>
-              <RoundButton label="닫기" icon="close" onPress={() => setExpanded(false)} />
-            </View>
-            <View style={styles.full}>
-              {available && entries.length ? (
-                <Space3D cameraDistanceMultiplier={Math.max(1, 0.85 * height / width)} furniture={entries} packing={packing} autoPlay highlightedFurnitureIds={highlight} />
-              ) : (
-                <>
-                  <Image source={illustration} style={styles.full} contentFit="contain" />
-                  <Text style={styles.hint}>실시간 3D를 표시할 수 없어 예시를 보여드려요.</Text>
-                </>
-              )}
-            </View>
-          </View>
+          <PackingViewer plan={plan} rows={rows} initial={selected} use3D={!!available} onClose={() => setExpanded(false)} />
         </Modal>
       )}
     </>
@@ -84,7 +65,6 @@ const styles = StyleSheet.create({
   preview: { width: '100%', aspectRatio: 1, borderRadius: 20, borderWidth: 1, borderColor: '#eee', overflow: 'hidden', padding: 15 },
   title: { fontSize: 20, fontFamily: 'Pretendard-SemiBold', lineHeight: 28, letterSpacing: -0.2, color: '#000' },
   expand: { position: 'absolute', right: 15, bottom: 15, backgroundColor: '#0000000D', width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
-  full: { flex: 1, backgroundColor: 'white' },
-  hint: { textAlign: 'center', fontFamily: 'Pretendard-Regular', fontSize: 15, padding: 16, color: '#666' },
+  caption: { fontFamily: 'Pretendard-Regular', fontSize: 14, lineHeight: 20, color: '#666' },
+  diagram: { flex: 1, width: '100%', paddingTop: 8 },
 });

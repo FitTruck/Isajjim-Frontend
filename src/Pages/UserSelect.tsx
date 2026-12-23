@@ -21,8 +21,9 @@ const previous: Record<Step, Step | undefined> = {
 
 export default function UserSelect({ navigation, route }: Props) {
   const { requestData, setRequestData } = useEstimate();
-  const { simulationTrucks, editStep, estimateId } = route.params ?? {};
+  const { editStep, estimateId } = route.params ?? {};
   const saved = estimateId && requestData?.estimateId === estimateId ? requestData : null;
+  const loadPlan = saved?.loadPlan;
   const [start, setStart] = useState<MoveLocation>(saved?.startLocation ?? emptyLocation);
   const [end, setEnd] = useState<MoveLocation>(saved?.endLocation ?? emptyLocation);
   const [date, setDate] = useState(saved?.movingDate ?? null);
@@ -32,8 +33,8 @@ export default function UserSelect({ navigation, route }: Props) {
 
   // The user may have completed the form while photo analysis was running.
   useEffect(() => {
-    if (resumeReview && simulationTrucks) navigation.replace('FinalEstimate', { simulationTrucks });
-  }, [resumeReview, navigation, simulationTrucks]);
+    if (resumeReview && loadPlan) navigation.replace('FinalEstimate', { estimateId });
+  }, [resumeReview, navigation, loadPlan, estimateId]);
 
   const arrival = step === 'arrival' || step === 'arrivalSearch';
   const searching = step === 'departureSearch' || step === 'arrivalSearch';
@@ -86,8 +87,8 @@ export default function UserSelect({ navigation, route }: Props) {
     } : current);
 
     // With no simulation yet, return to the existing analysis subscription.
-    if (!simulationTrucks) navigation.goBack();
-    else navigation.replace('FinalEstimate', { simulationTrucks });
+    if (!loadPlan) navigation.goBack();
+    else navigation.replace('FinalEstimate', { estimateId });
   };
 
   return (

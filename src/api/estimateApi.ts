@@ -1,15 +1,18 @@
 import api from './axiosInstance';
+import type { FurnitureEvidence } from '../types/observation';
 
 export interface FurnitureItem {
   furnitureId: number;
   label: string;
-  type: string;
+  fixedFixture?: boolean;
+  type?: string | null;
   quantity: number;
-  centerX: number;
-  centerY: number;
-  width: number;
-  height: number;
-  depth: number;
+  centerX?: number;
+  centerY?: number;
+  width?: number;
+  height?: number;
+  depth?: number;
+  evidence?: FurnitureEvidence;
 }
 
 export interface EstimateImage {

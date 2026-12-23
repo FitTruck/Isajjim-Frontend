@@ -2,99 +2,47 @@
  * TruckContainer 컴포넌트
  *
  * 트럭 프리셋 기반 적재함 렌더링
- * - 바닥면 (반투명)
- * - 벽면 (반투명)
+ * - 바닥면과 벽면 (안쪽이 카메라를 향할 때만 보인다)
  * - 와이어프레임 가이드라인
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
+import { TRUCK_COLORS } from './furnitureColors';
 
-interface TruckContainerProps {
-  truckType: TruckType;
-  color?: string;
-  opacity?: number;
-}
+const HALF_TURN = Math.PI / 2;
 
-const TruckContainer: React.FC<TruckContainerProps> = ({
-  truckType,
-  color = '#9CA3AF',
-  opacity = 0.15,
-}) => {
-  const dimensions = TRUCK_DIMENSIONS[truckType];
-  const { width, depth, height } = dimensions;
+const TruckContainer: React.FC<{ truckType: TruckType }> = ({ truckType }) => {
+  const { width, depth, height } = TRUCK_DIMENSIONS[truckType];
 
-  // 와이어프레임 지오메트리
-  const edgesGeometry = useMemo(() => {
-    const boxGeometry = new THREE.BoxGeometry(width, height, depth);
-    return new THREE.EdgesGeometry(boxGeometry);
+  const edges = useMemo(() => {
+    const box = new THREE.BoxGeometry(width, height, depth);
+    const lines = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return lines;
   }, [width, height, depth]);
+  useEffect(() => () => edges.dispose(), [edges]);
 
-  // 벽면 재질
-  const wallMaterial = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: color,
-      transparent: true,
-      opacity: opacity,
-      side: THREE.DoubleSide,
-    });
-  }, [color, opacity]);
-
-  // 바닥 재질 (약간 더 불투명)
-  const floorMaterial = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
-      color: color,
-      transparent: true,
-      opacity: opacity * 1.5,
-      side: THREE.DoubleSide,
-    });
-  }, [color, opacity]);
+  const panels: { position: [number, number, number]; rotation: [number, number, number]; size: [number, number]; color: string }[] = [
+    { position: [0, 0, 0], rotation: [-HALF_TURN, 0, 0], size: [width, depth], color: TRUCK_COLORS.floor },
+    { position: [0, height / 2, -depth / 2], rotation: [0, 0, 0], size: [width, height], color: TRUCK_COLORS.back },
+    { position: [-width / 2, height / 2, 0], rotation: [0, HALF_TURN, 0], size: [depth, height], color: TRUCK_COLORS.side },
+    { position: [width / 2, height / 2, 0], rotation: [0, -HALF_TURN, 0], size: [depth, height], color: TRUCK_COLORS.side },
+  ];
 
   return (
     <group>
-      {/* 와이어프레임 (박스 윤곽선) */}
-      <lineSegments
-        geometry={edgesGeometry}
-        position={[0, height / 2, 0]}
-      >
-        <lineBasicMaterial color={color} linewidth={2} />
+      <lineSegments geometry={edges} position={[0, height / 2, 0]}>
+        <lineBasicMaterial color={TRUCK_COLORS.front} toneMapped={false} />
       </lineSegments>
-
-      {/* 바닥면 */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.005, 0]}
-        material={floorMaterial}
-      >
-        <planeGeometry args={[width, depth]} />
-      </mesh>
-
-      {/* 뒤쪽 벽 (-Z) */}
-      <mesh
-        position={[0, height / 2, -depth / 2]}
-        material={wallMaterial}
-      >
-        <planeGeometry args={[width, height]} />
-      </mesh>
-
-      {/* 왼쪽 벽 (-X) */}
-      <mesh
-        rotation={[0, Math.PI / 2, 0]}
-        position={[-width / 2, height / 2, 0]}
-        material={wallMaterial}
-      >
-        <planeGeometry args={[depth, height]} />
-      </mesh>
-
-      {/* 오른쪽 벽 (+X) */}
-      <mesh
-        rotation={[0, -Math.PI / 2, 0]}
-        position={[width / 2, height / 2, 0]}
-        material={wallMaterial}
-      >
-        <planeGeometry args={[depth, height]} />
-      </mesh>
+      {panels.map(({ position, rotation, size, color }, i) => (
+        // 가장 먼저 그리고 깊이를 남기지 않아, 옆 트럭의 벽도 뒤에 있는 짐을 가리지 않는다.
+        <mesh key={i} position={position} rotation={rotation} renderOrder={-1}>
+          <planeGeometry args={size} />
+          <meshBasicMaterial color={color} toneMapped={false} depthWrite={false} />
+        </mesh>
+      ))}
     </group>
   );
 };

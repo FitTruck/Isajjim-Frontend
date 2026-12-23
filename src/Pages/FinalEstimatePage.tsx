@@ -7,8 +7,10 @@ import type { RootStackParamList } from '../types/navigation';
 import { LocationInfo, useEstimate } from '../context/EstimateContext';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
 import ImageViewerModal from '../components/common/ImageViewerModal';
-import { InventoryImage, rowsFor, truckLabel } from '../components/ResultPage/inventory';
+import { curtainNotice, InventoryImage, rowsFor, truckLabel } from '../components/ResultPage/inventory';
 import { PackingPreview } from '../components/ResultPage/PackingPreview';
+import TransportSummary from '../components/ResultPage/TransportSummary';
+import { BOX_SPECS } from '../packing/boxSpecs';
 import { canReview, estimateItems, locationPayload } from '../components/UserSelectPage/moveDetails';
 import api from '../api/axiosInstance';
 
@@ -93,26 +95,28 @@ function PhotoStrip({ images }: { images: InventoryImage[] }) {
 
 export default function FinalEstimatePage({ navigation, route }: Props) {
   const { requestData, setRequestData } = useEstimate();
-  const { simulationTrucks } = route.params;
-  const { estimateId, startLocation, endLocation, movingDate, movingTimes, boxQuantity } = requestData ?? {};
+  const draft = requestData?.estimateId === route.params?.estimateId ? requestData : null;
+  const { estimateId, startLocation, endLocation, movingDate, movingTimes, loadPlan } = draft ?? {};
   const [expanded, setExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
 
-  const images: InventoryImage[] = requestData?.analysisResult?.data?.images ?? [];
-  const entries = useMemo(() => images.flatMap(image => image.furnitureList ?? []).filter(item => item.quantity > 0), [images]);
+  const images: InventoryImage[] = draft?.analysisResult?.data.images ?? [];
+  const entries = loadPlan?.cargo ?? [];
+  const curtain = loadPlan && curtainNotice(loadPlan);
   const rows = useMemo(() => rowsFor(entries, true), [entries]);
-  const trucks = simulationTrucks.filter(truck => truck.type && truck.quantity > 0);
+  const trucks = loadPlan?.trucks ?? [];
+  const box = loadPlan?.box;
 
   const edit = (editStep: 'departure' | 'date') => {
     if (pending.current || !estimateId) return;
-    navigation.replace('UserSelect', { estimateId, simulationTrucks, editStep });
+    navigation.replace('UserSelect', { estimateId, editStep });
   };
 
   const confirm = async () => {
-    if (pending.current || !estimateId) return;
-    if (!canReview(requestData)) {
+    if (pending.current || !estimateId || !loadPlan?.ready) return;
+    if (!canReview(draft)) {
       setError('주소와 이사 희망 일정을 다시 확인해 주세요.');
       return;
     }
@@ -128,7 +132,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
         endLocation: locationPayload(endLocation),
       });
       if (details.data?.code && details.data.code !== 'OK') throw new Error('Estimate rejected');
-      const items = await api.patch(`${path}/items`, { items: estimateItems(trucks, boxQuantity) });
+      const items = await api.patch(`${path}/items`, { items: estimateItems(loadPlan) });
       if (items.data?.code && items.data.code !== 'OK') throw new Error('Items rejected');
       if (!navigation.isFocused()) return;
       setRequestData(prev => prev?.estimateId === estimateId ? null : prev);
@@ -169,16 +173,20 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
             </View>
           </View>
           <View style={styles.card}>
-            <CardHeader title="이삿짐 정보" onEdit={() => navigation.popTo('Result')} />
+            <CardHeader title="이삿짐" onEdit={() => navigation.popTo('Result')} />
             <View style={styles.lines}>
               <Text style={styles.sub}>예상 운반 차량</Text>
               <Text style={styles.value}>{trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join(' · ') || '업체 확인 필요'}</Text>
-              <Text style={styles.caption}>실제 필요한 차량은 이사업체에서 확인 후 결정해요</Text>
-              {!!boxQuantity && <Text style={styles.caption}>직접 추가한 짐은 우체국 5호 박스 {boxQuantity}개로 접수돼요.</Text>}
+              <Text style={styles.caption}>{curtain ?? '실제 필요한 차량은 이사업체에서 확인 후 결정해요'}</Text>
+              {loadPlan && <TransportSummary estimate={loadPlan} />}
+              {!!box?.quantity && <Text style={styles.value}>{BOX_SPECS[box.type].name} 박스 {box.quantity}개</Text>}
+              {!!loadPlan?.clothing.boxes.length && (
+                <Text style={styles.caption}>옷 포장 {loadPlan.clothing.boxes.length}개는 실측 전 추정치이며 무게는 확인되지 않았어요.</Text>
+              )}
             </View>
             <View style={styles.separator} />
             <View style={styles.row}>
-              <Text style={styles.sectionTitle}>이삿짐 정보</Text>
+              <Text style={styles.sectionTitle}>적재 목록</Text>
               <Text style={styles.note}>{rows.length}종 · {rows.reduce((total, item) => total + item.quantity, 0)}개</Text>
             </View>
             {(expanded ? rows : rows.slice(0, 4)).map(row => (
@@ -197,12 +205,12 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
                 style={[styles.chevron, expanded && styles.up]} />
             </Pressable>
           </View>
-          <PackingPreview entries={entries} />
+          {loadPlan && <PackingPreview plan={loadPlan} />}
         </ScrollView>
         <View style={styles.footer}>
           {!!error && <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>}
           <PrimaryButton label={submitting ? '견적 요청 중' : '견적 요청하기'} onPress={confirm}
-            disabled={submitting || !estimateId || !entries.length} />
+            disabled={submitting || !estimateId || !loadPlan?.ready} />
         </View>
       </View>
     </SafeAreaView>

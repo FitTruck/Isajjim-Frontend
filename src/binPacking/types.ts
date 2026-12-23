@@ -21,6 +21,8 @@ export interface TruckPreset {
  */
 export interface OBBItem {
   id: string;
+  stackable?: boolean; // false이면 이 짐 위에 다른 짐을 놓지 않는다.
+  floorOnly?: boolean; // true이면 트럭 바닥에만 놓는다.
   width: number; // X축 (cm)
   depth: number; // Z축 (cm)
   height: number; // Y축 (cm)
@@ -46,6 +48,7 @@ export enum Orientation {
  */
 export interface PlacedBox {
   itemId: string;
+  stackable?: boolean;
   x: number; // 중심 좌표
   y: number; // 바닥 좌표 (중심 아님)
   z: number; // 중심 좌표
