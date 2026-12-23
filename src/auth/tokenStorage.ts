@@ -1,32 +1,65 @@
 import { Platform } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
 const REDIRECT_PATH_KEY = 'redirectPath';
 const LAST_PROVIDER_KEY = 'lastProvider';
 
-// React Native(비웹) 환경용 메모리 폴백
+// 앱(비웹)은 값을 메모리에서 바로 읽는다.
+// 토큰은 기기 보안 저장소(iOS 키체인, Android 키스토어)에도 저장해 앱을 다시 켜도 로그인이 유지된다.
 const memoryStore: Record<string, string> = {};
+
+const SAVED_KEYS = [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY];
+let restored = false;
+
+// 앱을 켠 뒤 처음 쓸 때 한 번만 읽는다. 읽지 못하면 로그아웃 상태로 시작한다.
+function restore() {
+  if (restored) return;
+  restored = true;
+  try {
+    for (const key of SAVED_KEYS) {
+      const value = SecureStore.getItem(key);
+      if (value !== null) memoryStore[key] = value;
+    }
+  } catch {
+    console.warn('[Auth] 저장된 로그인 정보를 읽지 못함');
+  }
+}
+
+// 요청한 순서대로 저장한다. 늦게 끝난 이전 로그아웃이 새 로그인을 지우지 않게 한다.
+let writes: Promise<void> = Promise.resolve();
+
+function save(key: string, value: string | null) {
+  writes = writes
+    .then(() => value === null ? SecureStore.deleteItemAsync(key) : SecureStore.setItemAsync(key, value))
+    .catch(() => console.warn('[Auth] 로그인 정보 저장 실패'));
+}
 
 const store = {
   get: (key: string): string | null => {
     if (Platform.OS === 'web') {
       return localStorage.getItem(key);
     }
+    restore();
     return memoryStore[key] ?? null;
   },
   set: (key: string, value: string): void => {
     if (Platform.OS === 'web') {
       localStorage.setItem(key, value);
     } else {
+      restore();
       memoryStore[key] = value;
+      if (SAVED_KEYS.includes(key)) save(key, value);
     }
   },
   remove: (key: string): void => {
     if (Platform.OS === 'web') {
       localStorage.removeItem(key);
     } else {
+      restore();
       delete memoryStore[key];
+      if (SAVED_KEYS.includes(key)) save(key, null);
     }
   },
 };
