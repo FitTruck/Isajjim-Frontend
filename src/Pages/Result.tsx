@@ -55,7 +55,7 @@ export default function Result({ navigation }: Props) {
   const rows = rowsFor(grouped ? entries : views[current]?.furnitureList ?? [], grouped, true);
   const hasBoxes = entries.some(entry => entry.type === 'box');
   const renamed = entries.some(entry => entry.displayName);
-  const emptyNotice = emptyPhotoNotice(images);
+  const emptyNotice = emptyPhotoNotice(views);
 
   function onBack() {
     if (review) setReview(false);
