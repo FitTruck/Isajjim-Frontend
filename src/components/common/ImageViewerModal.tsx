@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   Modal, View, Text, TouchableOpacity, FlatList, Platform,
   useWindowDimensions, StyleSheet,
@@ -124,12 +124,31 @@ export default function ImageViewerModal({
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const listRef = useRef<FlatList>(null);
 
-  const handleZoomChange = useCallback((zoomed: boolean) => {
+  const handleZoomChange = useCallback((index: number, zoomed: boolean) => {
+    if (zoomed) setCurrentIndex(index);
     setScrollEnabled(!zoomed);
   }, []);
 
+  // 화면을 돌리면 사진 너비가 바뀌어 목록이 다른 사진으로 밀린다. 보던 사진에서 목록을 새로 연다. 확대는 풀린다.
+  const [opened, setOpened] = useState({ width, index: initialIndex });
+  if (opened.width !== width) {
+    setOpened({ width, index: currentIndex });
+    setScrollEnabled(true);
+  }
+
+  // 사진이 넘어가는 중에 확대하면 스크롤이 꺼지면서 웹 목록이 이전 사진으로 돌아간다. 확대한 사진에 맞춘다.
+  useLayoutEffect(() => {
+    if (!scrollEnabled) listRef.current?.scrollToOffset({ offset: currentIndex * width, animated: false });
+  }, [scrollEnabled, currentIndex, width]);
+
   const updateIndex = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+  };
+
+  // react-native-web은 onMomentumScrollEnd를 부르지 않아 스크롤할 때마다 번호를 갱신한다.
+  // 화면을 돌리는 중에는 목록 너비와 width가 잠깐 달라 번호를 잘못 계산하므로 건너뛴다.
+  const updateIndexOnWeb = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (Math.abs(e.nativeEvent.layoutMeasurement.width - width) < 1) updateIndex(e);
   };
 
   const data = Array.from({ length: count }, (_, i) => i);
@@ -146,20 +165,20 @@ export default function ImageViewerModal({
         )}
 
         <FlatList
+          key={opened.width}
           ref={listRef}
           data={data}
           horizontal
           pagingEnabled
           scrollEnabled={scrollEnabled}
           showsHorizontalScrollIndicator={false}
-          initialScrollIndex={initialIndex}
+          initialScrollIndex={opened.index}
           initialNumToRender={1}
           maxToRenderPerBatch={2}
           windowSize={3} // the current photo and one on each side
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={updateIndex}
-          // react-native-web은 onMomentumScrollEnd를 부르지 않는다.
-          onScroll={Platform.OS === 'web' ? updateIndex : undefined}
+          onScroll={Platform.OS === 'web' ? updateIndexOnWeb : undefined}
           keyExtractor={i => String(i)}
           renderItem={({ item: i }) => (
             <ZoomablePage
@@ -167,7 +186,7 @@ export default function ImageViewerModal({
               height={height}
               zoomed={!scrollEnabled}
               onSwipeDown={onClose}
-              onZoomChange={handleZoomChange}
+              onZoomChange={zoomed => handleZoomChange(i, zoomed)}
             >
               {renderImage(i, width, height)}
             </ZoomablePage>
