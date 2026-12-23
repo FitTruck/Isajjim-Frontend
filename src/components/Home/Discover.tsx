@@ -4,8 +4,6 @@ import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { brand, MobileHeader } from '../common/MobileUI';
 
-// The public partner directory and review feeds are not exposed by the API yet.
-// Keep design samples separate from contactable accounts and their user IDs.
 const listings = [
   { name: '한결익스프레스', logo: require('../../../assets/figma/d8fe33d9c64dca80.png') },
   { name: '대한포장이사', logo: require('../../../assets/figma/ecb44a9ad217bd48.png') },

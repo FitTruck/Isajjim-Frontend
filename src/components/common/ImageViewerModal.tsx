@@ -75,7 +75,6 @@ function ZoomablePage({ width, height, zoomed, children, onSwipeDown, onZoomChan
       }
     });
 
-  // 확대하지 않았을 때 한 손가락 가로 끌기는 받지 않고 FlatList에 넘겨 사진을 넘기게 한다.
   const dragDown = createPan().activeOffsetY(10).failOffsetX([-10, 10]);
   const dragAnywhere = createPan().minPointers(zoomed ? 1 : 2);
 
@@ -96,8 +95,6 @@ function ZoomablePage({ width, height, zoomed, children, onSwipeDown, onZoomChan
     ],
   }));
 
-  // 웹 기본값 none은 가로 스크롤까지 막아 사진을 넘길 수 없다.
-  // touchAction은 처음 붙을 때만 적용되므로 zoomed로 바꾸지 않는다. 확대 중에는 scrollEnabled가 꺼진 목록이 스크롤을 막는다.
   return (
     <GestureDetector gesture={composed} touchAction="pan-x">
       <Animated.View style={[{ width, height, justifyContent: 'center', alignItems: 'center' }, animatedStyle]}>
@@ -129,14 +126,12 @@ export default function ImageViewerModal({
     setScrollEnabled(!zoomed);
   }, []);
 
-  // 화면을 돌리면 사진 너비가 바뀌어 목록이 다른 사진으로 밀린다. 보던 사진에서 목록을 새로 연다. 확대는 풀린다.
   const [opened, setOpened] = useState({ width, index: initialIndex });
   if (opened.width !== width) {
     setOpened({ width, index: currentIndex });
     setScrollEnabled(true);
   }
 
-  // 사진이 넘어가는 중에 확대하면 스크롤이 꺼지면서 웹 목록이 이전 사진으로 돌아간다. 확대한 사진에 맞춘다.
   useLayoutEffect(() => {
     if (!scrollEnabled) listRef.current?.scrollToOffset({ offset: currentIndex * width, animated: false });
   }, [scrollEnabled, currentIndex, width]);
@@ -145,8 +140,6 @@ export default function ImageViewerModal({
     setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / width));
   };
 
-  // react-native-web은 onMomentumScrollEnd를 부르지 않아 스크롤할 때마다 번호를 갱신한다.
-  // 화면을 돌리는 중에는 목록 너비와 width가 잠깐 달라 번호를 잘못 계산하므로 건너뛴다.
   const updateIndexOnWeb = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (Math.abs(e.nativeEvent.layoutMeasurement.width - width) < 1) updateIndex(e);
   };
@@ -175,7 +168,7 @@ export default function ImageViewerModal({
           initialScrollIndex={opened.index}
           initialNumToRender={1}
           maxToRenderPerBatch={2}
-          windowSize={3} // the current photo and one on each side
+          windowSize={3}
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onMomentumScrollEnd={updateIndex}
           onScroll={Platform.OS === 'web' ? updateIndexOnWeb : undefined}

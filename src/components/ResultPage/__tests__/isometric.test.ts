@@ -3,7 +3,6 @@ import { packMultiTruck } from '../../../binPacking/packer';
 import { Bounds, boundsOf, paintOrder } from '../isometric';
 import { buildParts, SHAPES } from '../../Space/furnitureShapes';
 
-// 화면을 향하는 (1, 1, 1) 방향으로 나아가 다른 상자에 닿으면 그 상자가 앞에 있다.
 function covers(front: Bounds, x: number, y: number, z: number) {
   const near = Math.max(front.x0 - x, front.y0 - y, front.z0 - z);
   const far = Math.min(front.x1 - x, front.y1 - y, front.z1 - z);

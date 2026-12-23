@@ -2,8 +2,6 @@ import type { SizeMm } from './boxSpecs';
 
 export const CATEGORY_SIZE_VERSION = 1;
 
-// 견적용 가로·깊이·높이(mm). boxer-Isajjim/ai/pipeline/dimension_bounds.py에서
-// 각 품목의 long, short, height 범위 중간값을 사용한다. 실제 제품의 치수는 달라질 수 있다.
 const sizes = new Map<string, readonly [number, number, number]>([
   ['SOFA', [2200, 900, 850]],
   ['SOFA_BED', [1850, 950, 825]],
@@ -92,7 +90,6 @@ const sizes = new Map<string, readonly [number, number, number]>([
   ['WASHBASIN', [550, 450, 200]],
   ['FIREPLACE', [1150, 450, 1050]],
 
-  // 범위가 없는 품목의 임시 운반 치수. 침구는 접은 상태를 가정한다.
   ['TELEPHONE', [220, 180, 100]],
   ['CELLULAR_TELEPHONE', [160, 80, 12]],
   ['SCULPTURE', [350, 300, 600]],

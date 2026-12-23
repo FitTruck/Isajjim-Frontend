@@ -17,7 +17,6 @@ const api: AxiosInstance = axios.create({
   timeout: 10000,
 });
 
-// 요청 인터셉터: 모든 요청에 Authorization 헤더 추가
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = getAccessToken();
@@ -33,7 +32,6 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-// 개발용 로깅 인터셉터: API 호출 결과를 logcat(ReactNativeJS 태그)에서 확인 가능
 if (__DEV__) {
   api.interceptors.response.use(
     (response: AxiosResponse) => {
@@ -55,7 +53,6 @@ if (__DEV__) {
   );
 }
 
-// 응답 인터셉터: 401 발생 시 토큰 재발급 및 원래 요청 재시도
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error) => {

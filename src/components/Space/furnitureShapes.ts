@@ -1,4 +1,3 @@
-// 가구 모양을 네모난 부품으로 나눈다. 적재 그림(SVG)과 3D 화면이 같은 부품을 쓴다.
 export const SHAPES = [
   'block', 'carton', 'sofa', 'chair', 'table', 'bed', 'bunkBed', 'cabinet', 'drawers', 'shelf',
   'fridge', 'appliance', 'tv', 'plant', 'lamp', 'frame', 'piano',
@@ -39,11 +38,10 @@ interface Item { label: string; type?: string | null; transportChoice?: string }
 export function appearanceOf({ label, type, transportChoice }: Item): { shape: Shape; color: ColorGroup } {
   if (type === 'box') return { shape: 'carton', color: 'carton' };
   const found = appearances.get(label) ?? { shape: 'block', color: 'other' };
-  // 접거나 분해한 짐은 원래 가구 모양이 아니다.
   return transportChoice && transportChoice !== 'WHOLE' ? { shape: 'block', color: found.color } : found;
 }
 
-const CONTACT = 0.1; // 적재기의 좌표 오차(cm)
+const CONTACT = 0.1;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 
@@ -56,7 +54,6 @@ function legs(w: number, h: number, d: number, size: number) {
   return [0, w - x].flatMap(x0 => [0, d - z].map(z0 => part(x0, x0 + x, 0, h, z0, z0 + z)));
 }
 
-// 앞면 문이나 서랍. 손잡이까지 가구의 실제 깊이 안에 넣는다.
 function fronts(w: number, h: number, d: number, columns: number, rows: number) {
   const thick = Math.min(4, d * 0.12), panel = d - thick / 2;
   const gapX = w * 0.02, gapY = h * 0.02;
@@ -67,7 +64,6 @@ function fronts(w: number, h: number, d: number, columns: number, rows: number) 
       const x0 = gapX + c * cellW, x1 = x0 + cellW - gapX;
       const y0 = gapY + r * cellH, y1 = y0 + cellH - gapY;
       const width = x1 - x0, height = y1 - y0;
-      // 문은 세로 손잡이를 가운데로 모으고, 서랍은 가로 손잡이를 단다.
       const handle = rows > 1
         ? part(x0 + width * 0.38, x1 - width * 0.38, y0 + height * 0.55, y0 + height * 0.7, panel, d, 'detail')
         : c % 2 ? part(x0 + width * 0.08, x0 + width * 0.14, y0 + height * 0.4, y0 + height * 0.6, panel, d, 'detail')
@@ -170,7 +166,6 @@ const builders: Record<Shape, (w: number, h: number, d: number) => Part[]> = {
   },
 };
 
-// 적재기는 가구를 꽉 찬 상자로 본다. 위가 빈 가구에 짐을 올리면 그 높이까지 이불이나 포장재로 채워 그린다.
 const covers: Partial<Record<Shape, (w: number, h: number, d: number) => Part>> = {
   bed: (w, h, d) => part(Math.min(6, w * 0.05), w, h * 0.736, h, 0, d, 'soft'),
   bunkBed: (w, h, d) => {
@@ -185,7 +180,6 @@ const covers: Partial<Record<Shape, (w: number, h: number, d: number) => Part>> 
 const overlaps = (a: Bounds, b: Bounds) =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.z0 < b.z1 && b.z0 < a.z1;
 
-/** x는 긴 변, z는 뒤에서 앞, y는 바닥에서 위. 부품 전체가 주어진 크기를 정확히 채운다. */
 export function buildParts(shape: Shape, width: number, height: number, depth: number, loaded = false): Part[] {
   const parts = builders[shape](width, height, depth);
   const cover = loaded && covers[shape]?.(width, height, depth);
@@ -194,7 +188,6 @@ export function buildParts(shape: Shape, width: number, height: number, depth: n
 
 export interface Placement { x: number; y: number; z: number; width: number; height: number; depth: number }
 
-/** 바로 위에 다른 짐이 놓인 짐의 ID (cm). */
 export function loadedItems(placements: readonly (Placement & { itemId: string })[]): Set<string> {
   return new Set(placements.filter(below => placements.some(above =>
     Math.abs(below.y + below.height - above.y) < CONTACT
@@ -202,7 +195,6 @@ export function loadedItems(placements: readonly (Placement & { itemId: string }
     && Math.abs(below.z - above.z) < (below.depth + above.depth) / 2 - CONTACT)).map(item => item.itemId));
 }
 
-// 적재기의 x와 z는 중심, y는 바닥이다. 긴 변을 가구의 너비로 보고 앞면이 화면 쪽을 향하게 한다.
 export function placeParts(shape: Shape, { x, y, z, width, height, depth }: Placement, loaded = false): Part[] {
   const left = x - width / 2, back = z - depth / 2;
   const alongX = width >= depth;

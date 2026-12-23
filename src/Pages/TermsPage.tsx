@@ -57,7 +57,6 @@ export default function TermsPage() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.mainTitle}>이삿찜 이용자 서비스 이용약관</Text>
 
-        {/* ── 제1장 ── */}
         <Chapter title="제1장 총칙" />
 
         <Article title="제1조 (목적)" />
@@ -100,7 +99,6 @@ export default function TermsPage() {
 
         <Divider />
 
-        {/* ── 제2장 ── */}
         <Chapter title="제2장 제공 서비스 및 회원 관리" />
 
         <Article title="제6조 (서비스의 제공 및 변경)" />
@@ -192,7 +190,6 @@ export default function TermsPage() {
 
         <Divider />
 
-        {/* ── 제3장 ── */}
         <Chapter title="제3장 견적 및 계약" />
 
         <Article title="제12조 (AI 견적의 산출)" />
@@ -250,7 +247,6 @@ export default function TermsPage() {
 
         <Divider />
 
-        {/* ── 제4장 ── */}
         <Chapter title="제4장 이용자 관리 및 보호" />
 
         <Article title="제20조 (개인정보의 보호 및 사용)" />
@@ -305,7 +301,6 @@ export default function TermsPage() {
 
         <Divider />
 
-        {/* ── 제5장 ── */}
         <Chapter title="제5장 기타" />
 
         <Article title="제24조 (분쟁처리 및 분쟁조정)" />

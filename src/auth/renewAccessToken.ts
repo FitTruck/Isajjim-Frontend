@@ -12,7 +12,6 @@ export class SessionChangedError extends Error {
 let inFlight: { refreshToken: string; request: Promise<string> } | null = null;
 
 async function reissue(refreshToken: string): Promise<string> {
-  // Authorization 헤더 없이 refreshToken만 body로 전달
   const response = await axios.post(`${BACKEND_DOMAIN}/api/v1/users/reissue`, { refreshToken });
   const { accessToken, refreshToken: nextRefreshToken } = response.data.data;
   if (getRefreshToken() !== refreshToken) throw new SessionChangedError();
@@ -20,10 +19,6 @@ async function reissue(refreshToken: string): Promise<string> {
   return accessToken;
 }
 
-/**
- * Returns a token to use in place of one the server rejected.
- * HTTP and chat share one request so a refresh token is never sent twice.
- */
 export async function renewAccessToken(rejectedToken: string | null): Promise<string> {
   const accessToken = getAccessToken();
   const refreshToken = getRefreshToken();

@@ -53,7 +53,7 @@ describe('가구 모양', () => {
     const top = (loaded: boolean) => buildParts(shape, 200, 100, 100, loaded)
       .filter(p => p.y1 > 99.9).reduce((sum, p) => sum + (p.x1 - p.x0) * (p.z1 - p.z0), 0) / (200 * 100);
     expect(top(false)).toBeLessThan(0.7);
-    expect(top(true)).toBeGreaterThan(0.7); // 적재기의 지지 기준
+    expect(top(true)).toBeGreaterThan(0.7);
   });
 
   it('바로 위에 다른 짐이 놓인 짐만 찾는다', () => {

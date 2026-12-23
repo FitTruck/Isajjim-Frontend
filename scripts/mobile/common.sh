@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Run from the repository root. Each build workflow has its own counter.
 set -euo pipefail
 export NODE_ENV=production
 if [[ -z "${MOBILE_BUILD_NUMBER:-}" && -n "${GITHUB_RUN_NUMBER:-}" ]]; then

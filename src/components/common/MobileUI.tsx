@@ -81,12 +81,11 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   useFocusEffect(useCallback(() => {
     let active = true;
-    // Coming back keeps the last count until the new one arrives, so the badge does not blink.
     if (!isAuthenticated) setUnread(0);
     else {
       Promise.all([getRooms(), readHiddenRooms()]).then(([rooms, hidden]) => {
         if (active) setUnread(filterRooms(rooms, hidden).reduce((n, room) => n + (room.unreadCount || 0), 0));
-      }).catch(() => { /* Keep the inbox accessible if the count is unavailable. */ });
+      }).catch(() => { });
     }
     return () => { active = false; };
   }, [isAuthenticated]));

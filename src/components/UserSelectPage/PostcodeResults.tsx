@@ -52,7 +52,6 @@ function WebResults({ query, onSelect, onEmpty, onError }: Props) {
     const element = container.current;
     if (!element) return;
     let active = true;
-    // The widget identifies its host by location.protocol/host, so embed it in the page.
     const host = window as Window & { kakao?: { Postcode: Postcode } };
     const open = () => {
       const { kakao } = host;

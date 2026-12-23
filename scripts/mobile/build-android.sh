@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 source scripts/mobile/common.sh
-# Homebrew installs the JDK keg-only and keeps the SDK outside Android Studio.
 if [[ "$OSTYPE" == darwin* ]] && command -v brew >/dev/null; then
   prefix="$(brew --prefix)"
   jdk="$prefix/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
@@ -28,7 +27,6 @@ if [[ "$mode" == preview ]]; then
   signer="$sdk/build-tools/36.0.0/apksigner"
   [[ -x "$signer" ]] || { echo "Set ANDROID_HOME and install Android Build Tools 36.0.0" >&2; exit 1; }
   (cd android && ./gradlew --build-cache :app:assembleRelease)
-  # Standalone preview with a disposable signing key. No upload key or Metro needed.
   export PREVIEW_PASSWORD
   PREVIEW_PASSWORD="$(openssl rand -hex 24)"
   keytool -genkeypair -storepass:env PREVIEW_PASSWORD -keypass:env PREVIEW_PASSWORD \
@@ -39,7 +37,6 @@ if [[ "$mode" == preview ]]; then
   "$signer" verify "$output/isajjim.apk"
 else
   require_vars ANDROID_KEYSTORE_BASE64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
-  # Keep key material away from Gradle and JS bundling.
   (unset ANDROID_KEYSTORE_BASE64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
    cd android && ./gradlew --build-cache :app:bundleRelease)
   printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | openssl base64 -d -A > "$tmp/upload.jks"

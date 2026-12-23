@@ -16,7 +16,6 @@ if [[ "$mode" == preview ]]; then
   ditto -c -k --keepParent ios/build/DerivedData/Build/Products/Release-iphonesimulator/app.app \
     "$output/isajjim-simulator.zip"
 else
-  # The signing profile applies to the app target only, never to Pods.
   source scripts/mobile/ios-signing.sh
   "${build[@]}" -destination 'generic/platform=iOS' -archivePath "$tmp/app.xcarchive" \
     ISAJJIM_APS_ENVIRONMENT=production CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \

@@ -6,16 +6,16 @@ export interface SmallItem {
   sourceId: string | number;
   quantity: number;
   group: string;
-  sizeMm: SizeMm; // 한 개를 접거나 감싼 뒤의 치수
+  sizeMm: SizeMm;
   weightG: number;
   rotation?: 'any' | 'upright' | 'fixed';
 }
 
 export type PackingFailure = 'TOO_LARGE' | 'OVERWEIGHT' | 'UNMEASURED';
 interface Space extends SizeMm {
-  x: number; // 왼쪽에서 오른쪽
-  y: number; // 바닥에서 위
-  z: number; // 뒤에서 앞
+  x: number;
+  y: number;
+  z: number;
 }
 
 interface PackedBox {
@@ -44,7 +44,6 @@ function orientations({ sizeMm, rotation }: SmallItem): SizeMm[] {
   ];
 }
 
-// 빈 공간에 같은 크기의 짐이 가장 많이 들어가는 방향을 우선한다.
 function bestOrientation(sizes: SizeMm[], space: SizeMm) {
   let best: SizeMm | undefined;
   let most = 0;
@@ -69,7 +68,6 @@ function findSpace(boxes: OpenBox[], item: SmallItem, sizes: SizeMm[], maxWeight
   }
 }
 
-// 물건 오른쪽, 앞쪽, 위쪽을 겹치지 않게 분할한다. 위에는 받침이 있는 면적만 남긴다.
 function remaining(space: Space, { width, depth, height }: SizeMm): Space[] {
   return [
     { ...space, x: space.x + width, width: space.width - width },
@@ -82,7 +80,6 @@ function volume({ width, depth, height }: SizeMm) {
   return width * depth * height;
 }
 
-/** 같은 그룹의 짐을 큰 것부터 기존 박스의 빈 공간에 담는다. 원본 목록은 변경하지 않는다. */
 export function packSmallItems(items: readonly SmallItem[], { innerMm, maxWeightG }: BoxCapacity) {
   if (!measured(innerMm) || !Number.isFinite(maxWeightG) || maxWeightG <= 0) {
     throw new RangeError('박스 내경과 허용 중량은 양수여야 합니다.');

@@ -5,7 +5,6 @@ import { getAccessToken } from '../auth/tokenStorage';
 import api from '../api/axiosInstance';
 import { navigateTo } from '../auth/navigationRef';
 
-// Android 헤즈업(플로팅) 알림을 위해 HIGH importance 채널 생성
 if (Platform.OS === 'android') {
   Notifications.setNotificationChannelAsync('default', {
     name: '기본 알림',
@@ -16,7 +15,6 @@ if (Platform.OS === 'android') {
   });
 }
 
-// 알림 수신 시 배너 표시 설정
 Notifications.setNotificationHandler({
   handleNotification: async notification => {
     const prefs = await getPreferences();
@@ -33,7 +31,6 @@ Notifications.setNotificationHandler({
 
 let _token: string | null = null;
 
-// Keep logout and notification settings in the same order as device-token requests.
 let pending = Promise.resolve(true);
 let generation = 0;
 
@@ -43,7 +40,6 @@ function enqueue(operation: () => Promise<boolean>) {
 }
 
 export function unregisterFCMToken(): Promise<boolean> {
-  // Don't wait for a permission prompt or device-token lookup during logout.
   generation += 1;
   return enqueue(unregisterDevice);
 }
@@ -107,7 +103,6 @@ async function unregisterDevice(): Promise<boolean> {
   }
 }
 
-// 알림 탭 시 ChatRoom으로 딥링크
 export function setupNotificationTapHandler(): () => void {
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
     if (!getAccessToken()) return;

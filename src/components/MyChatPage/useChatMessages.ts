@@ -6,7 +6,7 @@ import { addMessage, addOlderPage, EMPTY_HISTORY, syncLatestPage } from './messa
 
 interface Options {
   roomId?: number;
-  targetId?: number; // roomId가 없으면 이 사용자와의 채팅방을 연다.
+  targetId?: number;
   enabled: boolean;
 }
 
@@ -37,9 +37,7 @@ export function useChatMessages({ roomId: initialId, targetId, enabled }: Option
         setHistory(prev => addMessage(prev, message));
         read();
       };
-      // 구독하기 전에 온 메시지는 서버가 다시 보내지 않으므로, 구독할 때마다(재연결 포함) 다시 조회한다.
       unsubscribe = chatSocket.subscribe('/sub/chat/rooms/' + id, receive, () => { sync().catch(fail); });
-      // 연결이 늦거나 안 되어도 지난 메시지는 먼저 보여준다.
       if (!chatSocket.connected) sync().catch(fail);
     };
 

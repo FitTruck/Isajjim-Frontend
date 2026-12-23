@@ -12,7 +12,6 @@ import { translateLabel } from '../../utils/Translator';
 
 export interface Entry extends Omit<SimulationFurniture, keyof SizeMm>, Partial<SizeMm> {
   evidence?: FurnitureEvidence;
-  // 서버가 최초 수량만 정한다. 이후에는 사용자가 저장한 수량이 우선한다.
   fixedFixture?: boolean;
   dimensionSource?: 'CATEGORY_DEFAULT';
   photoNumber?: number;
@@ -20,7 +19,6 @@ export interface Entry extends Omit<SimulationFurniture, keyof SizeMm>, Partial<
   centerY?: number;
   displayName?: string;
   transportChoice?: TransportChoice;
-  // 포장 특성이 있는 짐만 합포장한다. 사진의 가구 치수에서 무게를 추측하지 않는다.
   packing?: Pick<SmallItem, 'group' | 'weightG' | 'rotation'> & { sizeMm?: SizeMm };
 }
 
@@ -30,7 +28,6 @@ export interface InventoryImage {
   furnitureList: Entry[];
 }
 
-// 서버에서 이어 쓰는 견적에는 URL만 있고 원본 사진 치수는 없을 수 있다.
 export type PhotoSource = Pick<UploadedImage, 'localUri' | 'firebaseUri'>
   & Partial<Pick<UploadedImage, 'width' | 'height'>>;
 
@@ -44,7 +41,6 @@ export interface Row {
 
 export const entryName = (item: Entry) => item.displayName || translateLabel(item.label) || '이삿짐';
 
-// 편집 화면과 적재 계산에만 치수를 보완한다. 서버의 대표값과 관측 기록은 보존한다.
 function withEstimateSize(entry: Entry): Entry {
   if (entry.fixedFixture && entry.quantity === 0) return entry;
   if (entry.type === 'box' || entry.packing || entry.label === 'CLOTHING' || measured(entry)) return entry;
@@ -57,7 +53,6 @@ function withEstimateSize(entry: Entry): Entry {
     }
   }
 
-  // 이전 Boxer는 미측정 짐의 세 축을 모두 0으로 저장했다.
   const unmeasured = views.length
     ? views.some(view => view.measurementStatus === 'UNMEASURED')
     : [entry.width, entry.depth, entry.height].every(axis => axis == null || axis === 0);
@@ -72,10 +67,7 @@ function badgeColor(label: string) {
   return '#ac7f5e';
 }
 
-// When editing quantity, only combine interchangeable units. A summary can still
-// display the total number of sofas regardless of their sizes.
 function sameUnit(a: Entry, b: Entry) {
-  // 설치된 물건은 같은 규격이라도 가져갈 대상을 각각 선택할 수 있어야 한다.
   if (a.fixedFixture || b.fixedFixture) return false;
   if (a.label !== b.label || a.type !== b.type || a.dimensionSource !== b.dimensionSource) return false;
   if (a.type === 'box') return true;
@@ -149,11 +141,9 @@ export function truckEstimate(entries: readonly Entry[], type: BoxType = DEFAULT
       else unmeasured.push(entry);
     }
   }
-  // packed-box_n의 n은 boxes[n]의 원본 물건 목록에 대응한다.
   if (boxes.length) cargo.push(boxEntry('packed-box', type, boxes.length));
   if (clothing.boxes.length) cargo.push(boxEntry('clothing-box', type, clothing.boxes.length));
 
-  // 목록에는 원래 짐을 남기고 적재기에만 접거나 분해한 운반 단위를 cm로 보낸다.
   const transport = planTransport(cargo);
   const items = transport.units.map(({ id, sizeMm, stackable, floorOnly }) => ({
     id, stackable, floorOnly, width: sizeMm.width / 10, height: sizeMm.height / 10, depth: sizeMm.depth / 10,
@@ -163,7 +153,6 @@ export function truckEstimate(entries: readonly Entry[], type: BoxType = DEFAULT
   for (const truck of result.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
   return {
     box: { type, quantity: boxes.length + clothing.boxes.length + manualCount },
-    // 화면 목록은 상자에 담기 전의 원래 짐으로 보여준다.
     belongings: active,
     boxes, clothing, separate, cargo, unmeasured, transport,
     versions: { model: modelVersion ?? null, boxSpec: BOX_SPEC_VERSION, packing: PACKING_RULE_VERSION,
@@ -177,7 +166,6 @@ export function truckEstimate(entries: readonly Entry[], type: BoxType = DEFAULT
 
 export type LoadPlan = ReturnType<typeof truckEstimate>;
 
-// 접지 않고 싣는 커튼만 차량 높이와 비교한다.
 export function curtainNotice({ cargo, transport }: LoadPlan) {
   const hanging = new Set(cargo.filter(item => item.label === 'CURTAIN' && item.type !== 'box')
     .map(item => item.furnitureId));

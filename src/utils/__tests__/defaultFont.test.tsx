@@ -6,7 +6,6 @@ type Style = { fontFamily?: string; fontWeight?: string; fontSize?: number };
 
 const web = () => require('react-native-web/dist/cjs');
 
-// react-native처럼 getter로 컴포넌트를 내보내는 가짜 모듈
 const native = () => {
   const host = (tag: string) => ({ style, ref: _ref, ...props }: any) =>
     React.createElement(tag, { ...props, 'data-style': JSON.stringify(Object.assign({}, ...[style].flat(9))) });
@@ -82,7 +81,6 @@ describe('defaultFont in the app', () => {
 describe('defaultFont on the web', () => {
   let RN: any;
   beforeEach(() => { RN = load(web); });
-  // react-native-web은 StyleSheet.create로 만든 스타일을 클래스로 바꾼다.
   const fontClasses = (el: React.ReactElement) =>
     attr(renderToStaticMarkup(el), 'class').map(c => c.split(' ').filter(n => /^r-font(Family|Weight)-/.test(n)));
   const chosen = (fontFamily: string, fontWeight?: string) =>

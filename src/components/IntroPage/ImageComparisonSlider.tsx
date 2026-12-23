@@ -15,9 +15,9 @@ import { Video, ResizeMode } from 'expo-av';
 
 interface ImageComparisonSliderProps {
   beforeImage: ImageSourcePropType;
-  afterImage?: ImageSourcePropType; // Made optional if video is used
-  afterVideo?: any; // Asset for video
-  initialSlide?: number; // 0 to 1
+  afterImage?: ImageSourcePropType;
+  afterVideo?: any;
+  initialSlide?: number;
   height?: number | string;
   width?: number | string;
 }
@@ -73,8 +73,6 @@ export default function ImageComparisonSlider({
     () => x.value,
     (currentX, previousX) => {
       if (containerWidth === 0) return;
-      // Play if Video (>40% visible) -> x < 60% of width
-      // Trigger when crossing threshold from Right (>=) to Left (<)
       const threshold = containerWidth * 0.6;
       if (previousX !== null && previousX >= threshold && currentX < threshold) {
         runOnJS(triggerPlay)();
@@ -127,7 +125,6 @@ export default function ImageComparisonSlider({
         <GestureDetector gesture={composedGesture}>
           <Animated.View style={styles.imageWrapper}> 
 
-            {/* Background Image (After) */}
             <View style={styles.imageWrapper}>
               {afterVideo ? (
                 <Video
@@ -157,7 +154,6 @@ export default function ImageComparisonSlider({
 
             </View>
 
-            {/* Foreground Image (Before) - Masked by width */}
             <Animated.View style={[styles.frontImageWrapper, frontAnimatedStyle]}>
               <View style={{ width: containerWidth, height: '100%' }}> 
                 <Image source={beforeImage} style={styles.image} resizeMode="cover" />
@@ -171,7 +167,6 @@ export default function ImageComparisonSlider({
               </View>
             </Animated.View>
 
-            {/* 핸들 */}
             <Animated.View style={[styles.handleContainer, handleAnimatedStyle]}>
               <View style={styles.line} />
               <View style={styles.handleCircle}>
@@ -209,8 +204,8 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     overflow: 'hidden',
-    backgroundColor: 'white', // fallback
-    borderRightWidth: 1, // Optional visual border
+    backgroundColor: 'white',
+    borderRightWidth: 1,
     borderRightColor: 'white',
   },
   image: {
@@ -221,7 +216,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     bottom: 0,
-    left: -20, // Center the 40px wide handle on the line
+    left: -20,
     width: 40,
     alignItems: 'center',
     justifyContent: 'center',
@@ -248,7 +243,6 @@ const styles = StyleSheet.create({
     shadowRadius: 3.84,
     elevation: 5,
   },
-  // Labels
   beforeLabelContainer: {
     position: 'absolute',
     bottom: 36,

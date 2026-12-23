@@ -33,7 +33,6 @@ interface Props {
   pins?: Map<string, string>;
 }
 
-// 적재기의 cm 좌표를 그대로 투영한다. x와 z는 중심, y는 바닥이며 회전은 이미 반영돼 있다.
 export default function TruckDiagram({ truck, entries, highlight, pins }: Props) {
   const { width: w, depth: d, height: h } = TRUCK_PRESETS[truck.type];
   const cargo = useMemo(() => {

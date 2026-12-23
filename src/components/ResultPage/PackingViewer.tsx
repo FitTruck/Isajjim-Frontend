@@ -35,11 +35,9 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
     const row = rows.find(r => idOf(r) === selected);
     return row ? highlightFor(row, plan) : null;
   }, [rows, selected, plan]);
-  // 그림에 없는 짐을 눌렀을 때는 나머지를 흐리지 않는다.
   const itemIds = highlight?.itemIds.size ? highlight.itemIds : null;
   const { trucks } = plan.packing;
 
-  // 결과 화면에서 물건을 눌러 들어오면 그 줄이 보이는 곳부터 시작한다.
   function showInitialRow() {
     if (positioned.current) return;
     positioned.current = true;
@@ -121,5 +119,5 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   reset: { color: brand },
   hint: { fontFamily: 'Pretendard-Regular', fontSize: 13, lineHeight: 18, color: '#666', textAlign: 'center' },
-  list: { flexGrow: 1, flexShrink: 1, flexBasis: 0 }, // 웹의 ScrollView는 flex 한 값만으로 비율이 바뀌지 않는다
+  list: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
 });

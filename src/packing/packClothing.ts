@@ -7,8 +7,6 @@ interface Bundle {
   prediction: ClothingAmount;
 }
 
-// Model output is the number of closed boxes plus the height fraction of the last one.
-// Keep these estimates separate from measured, weight-constrained solid objects.
 export function packClothing(bundles: readonly Bundle[], type: BoxType) {
   const boxes: { sourceId: Bundle['sourceId']; fraction: number }[][] = [];
   const missing = new Set<Bundle['sourceId']>();
@@ -23,7 +21,6 @@ export function packClothing(bundles: readonly Bundle[], type: BoxType) {
       continue;
     }
     models.add(prediction.model);
-    // Use millionths, matching AI serialization. Avoid an extra box for 0.1 + 0.2 + 0.7.
     const end = amount + Math.round(perBundle * 1e6) * quantity;
     while (amount < end) {
       const index = Math.floor(amount / 1e6);

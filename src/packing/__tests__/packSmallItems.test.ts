@@ -2,7 +2,6 @@ import { describe, expect, it } from '@jest/globals';
 import { packSmallItems, SmallItem } from '../packSmallItems';
 import { BOX_SPECS, BOX_TYPES } from '../boxSpecs';
 
-// 시험 전용 규격. 완충재와 추가 여유 공간이 없는 내경이며 단위는 mm, g이다.
 const a = { innerMm: { width: 500, depth: 200, height: 100 }, maxWeightG: 3000 };
 const b = { innerMm: { width: 250, depth: 200, height: 100 }, maxWeightG: 3000 };
 const pair: SmallItem = {
@@ -29,7 +28,6 @@ describe('집 전체 소형 짐 포장', () => {
     { type, height: 150, limit: type === 'DAN_PLASTIC_BOX_5' ? 3 : 2 },
     { type, height: 180, limit: type === 'DAN_PLASTIC_BOX_5' ? 2 : 1 },
   ]))('$type에서 식기와 완충재 높이 $height mm로 세워 1~40묶음을 계산한다', ({ type, height, limit }) => {
-    // 15cm는 두 층, 18cm는 한 층이다. 3kg씩이므로 하중상 최대 3묶음까지 들어간다.
     const spec = BOX_SPECS[type];
     const dishes: SmallItem = {
       sourceId: 'plates', group: 'dishes', quantity: 1, rotation: 'upright',

@@ -53,7 +53,6 @@ const EstimateContext = createContext<EstimateContextType | undefined>(undefined
 export const EstimateProvider = ({ children }: { children: ReactNode }) => {
   const [requestData, setRequestData] = useState<RequestData | null>(null);
 
-  // Expiry can be triggered by the request interceptor outside the React tree.
   useEffect(() => subscribeUserChange(() => setRequestData(null)), []);
 
   return (

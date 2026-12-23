@@ -1,4 +1,3 @@
-// This runs in the same offline ES module as evaluation.ts. Imported CSV is never evaluated.
 const el = id => document.getElementById(id);
 const pct = n => (n * 100).toFixed(1) + '%';
 const units = n => n === null ? '—' : n + '개';
@@ -261,7 +260,6 @@ function drawBoxes(used, reserve) {
   const svg = el('boxes');
   svg.replaceChildren();
   if (used === null || reserve === null) return;
-  // A small isometric stack for an illustrative household. Preserve the exact total in text.
   const total = used + reserve;
   const visible = Math.min(12, total);
   const positions = [[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]];

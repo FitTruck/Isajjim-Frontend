@@ -57,7 +57,6 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
         openTab(navigation, 'estimate');
         return;
       }
-      // The list API already returns the full analysis and image URLs.
       setRequestData({
         estimateId: latest.estimateId, analysisResult: {data: latest},
         startLocation: latest.startLocation, endLocation: latest.endLocation,
@@ -110,7 +109,7 @@ export default function MobileHome() {
   const [state, setState] = useState<'ready' | 'loading' | 'error'>('ready');
   const [attempt, setAttempt] = useState(0);
   const hasDraft = !!requestData?.analysisResult;
-  const loadedFor = useRef<number | null>(undefined); // user whose estimate is on screen
+  const loadedFor = useRef<number | null>(undefined);
 
   useFocusEffect(useCallback(() => {
     if (!isAuthenticated || hasDraft) {
@@ -121,7 +120,6 @@ export default function MobileHome() {
     }
     let active = true;
     const user = getMyUserId();
-    // Coming back keeps the last answer on screen while the new one loads.
     const keep = loadedFor.current === user;
     if (!keep) setState('loading');
     getEstimates().then(data => {

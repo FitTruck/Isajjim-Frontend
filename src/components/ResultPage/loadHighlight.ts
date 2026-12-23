@@ -8,13 +8,11 @@ export interface Highlight {
   message: string;
 }
 
-// 받침이 있으면 '은', 없거나 한글이 아니면 '는'을 붙인다.
 function topic(name: string) {
   const code = name.charCodeAt(name.length - 1) - 0xac00;
   return name + (code >= 0 && code < 11172 && code % 28 ? '은' : '는');
 }
 
-/** 목록에서 누른 짐이 그림의 어느 상자나 가구인지 찾는다. */
 export function highlightFor(
   row: Row, { boxes, clothing, transport, packing }: Pick<LoadPlan, 'boxes' | 'clothing' | 'transport' | 'packing'>,
 ): Highlight {
@@ -22,7 +20,6 @@ export function highlightFor(
   const placed = new Set(packing.trucks.flatMap(truck => truck.placements.map(item => item.itemId)));
   const holds = (contents: readonly { sourceId: string | number }[]) => contents.some(c => sources.has(String(c.sourceId)));
 
-  // truckEstimate가 붙인 ID와 같다. 옷 상자의 번호는 다른 상자 다음부터 이어진다.
   const packed = [
     ...boxes.map((box, n) => ({ id: `packed-box_${n}`, contents: box.contents })),
     ...clothing.boxes.map((contents, n) => ({ id: `clothing-box_${n}`, contents })),

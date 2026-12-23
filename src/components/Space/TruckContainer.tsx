@@ -1,11 +1,3 @@
-/**
- * TruckContainer 컴포넌트
- *
- * 트럭 프리셋 기반 적재함 렌더링
- * - 바닥면과 벽면 (안쪽이 카메라를 향할 때만 보인다)
- * - 와이어프레임 가이드라인
- */
-
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
@@ -37,7 +29,6 @@ const TruckContainer: React.FC<{ truckType: TruckType }> = ({ truckType }) => {
         <lineBasicMaterial color={TRUCK_COLORS.front} toneMapped={false} />
       </lineSegments>
       {panels.map(({ position, rotation, size, color }, i) => (
-        // 가장 먼저 그리고 깊이를 남기지 않아, 옆 트럭의 벽도 뒤에 있는 짐을 가리지 않는다.
         <mesh key={i} position={position} rotation={rotation} renderOrder={-1}>
           <planeGeometry args={size} />
           <meshBasicMaterial color={color} toneMapped={false} depthWrite={false} />

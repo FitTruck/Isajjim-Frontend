@@ -81,12 +81,10 @@ export default function PartnerSearchPage() {
     <View style={styles.container}>
       <SafeAreaView edges={['top']} />
 
-      {/* 헤더 */}
       <View style={styles.navBar}>
         <Text style={styles.navTitle}>파트너 찾기 · 예시 업체</Text>
       </View>
 
-      {/* 목록 */}
       <FlatList
         data={MOCK_PARTNERS}
         keyExtractor={item => String(item.id)}

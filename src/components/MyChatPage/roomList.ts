@@ -3,8 +3,6 @@ import { getPdfLink } from './conversation';
 import { ChatRoom } from '../../types/chat';
 import { getMyUserId } from '../../auth/tokenStorage';
 
-// The room API has no delete endpoint. Keep the last visible timestamp only,
-// so a new message brings the conversation back on this device.
 export type HiddenRooms = Record<number, string>;
 const key = () => 'hiddenRooms:' + (getMyUserId() ?? 'guest');
 
