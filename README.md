@@ -6,7 +6,7 @@ AI 기반 이사 견적 산출 서비스 프론트엔드입니다. 사용자가 
 
 - 이삿짐 사진 업로드 및 AI 가구 인식
 - [단프라 5호·우체국 5호 포장 계산과 접수 검증](docs/box-packing.md)
-- 3D 적재 시뮬레이션 (Point Cloud 렌더링)
+- 3D 적재 시뮬레이션
 - 멀티트럭 자동 최적화 (Bin Packing 알고리즘)
 - 실시간 견적 산출
 
@@ -75,7 +75,7 @@ npx expo run:android
 ┌─────────────────────────────────────────────────────────────────────┐
 │                      AI 서버 응답                                    │
 │  - 가구 인식 결과 (label, type, quantity)                            │
-│  - 절대 크기 PLY 파일 URL (ply_url)                                  │
+│  - 가구 치수 (width, depth, height)                                  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -94,7 +94,7 @@ npx expo run:android
 │                  │                                                  │
 │    ┌─────────────┼─────────────┐                                    │
 │    ▼             ▼             ▼                                    │
-│ TruckContainer  FurniturePoints  Controls                          │
+│ TruckContainer  FurnitureModel   Controls                          │
 │ (트럭 적재함)    (가구 렌더링)     (카메라)                            │
 └─────────────────────────────────────────────────────────────────────┘
                    │
@@ -114,7 +114,7 @@ npx expo run:android
 ```
 Backend JSON Response
          │
-         │  { furnitureList: [{ ply_url, label, ... }] }
+         │  { furnitureList: [{ label, width, depth, height, ... }] }
          ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │  1. 가구 박스 생성 (Space3D.tsx)                                     │
@@ -135,7 +135,7 @@ Backend JSON Response
 ┌─────────────────────────────────────────────────────────────────────┐
 │  3. 3D 렌더링 (Space3D.tsx)                                         │
 │     - Three.js + @react-three/fiber                                 │
-│     - 트럭 컨테이너 + 가구 Point Cloud 렌더링                         │
+│     - 트럭 컨테이너 + 가구 모델 렌더링                                │
 │     - 순차 애니메이션 (떨어지는 효과)                                  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -157,14 +157,14 @@ Backend JSON Response
             "label": "BED",
             "type": "SINGLE_BED",
             "quantity": 1,
-            "ply_url": "https://storage.googleapis.com/.../1_BED.ply"
+            "width": 2000, "depth": 1000, "height": 500
           },
           {
             "furnitureId": 2,
             "label": "SOFA",
             "type": "THREE_SEATER_SOFA",
             "quantity": 1,
-            "ply_url": "https://storage.googleapis.com/.../2_SOFA.ply"
+            "width": 2200, "depth": 900, "height": 850
           }
         ]
       }
@@ -186,9 +186,7 @@ Backend JSON Response
 |------|------|------|
 | `furnitureId` | 가구 식별자 | 필수 |
 | `label` | 가구 라벨 | UI 표시용 |
-| `ply_url` | PLY 파일 URL | **시뮬레이션 핵심** |
-
-> **Note**: `width`, `depth`, `height`, `volume` 필드는 사용되지 않습니다. PLY 파일의 바운딩박스를 직접 사용합니다.
+| `width`, `depth`, `height` | 가구 치수 (mm) | 적재 계산과 렌더링에 사용 |
 
 ---
 
@@ -207,7 +205,6 @@ Backend JSON Response
 ```
 Isajjim-Frontend/
 ├── App.tsx                          # 앱 진입점 및 라우터 설정
-├── cors_server.py                   # 로컬 PLY 서버 (테스트용)
 │
 ├── src/
 │   ├── Pages/                       # 화면 컴포넌트
@@ -223,14 +220,14 @@ Isajjim-Frontend/
 │   │   │   └── Header.tsx
 │   │   │
 │   │   ├── MainPage/                # Main 페이지 컴포넌트
-│   │   │   └── NextBtn1.tsx         # 이미지 업로드 → 백엔드 전송
+│   │   │   └── estimatePhotos.ts    # 이미지 업로드 → 견적 요청 → SSE 수신
 │   │   │
 │   │   ├── UserSelectPage/          # UserSelect 페이지 컴포넌트
-│   │   │   └── NextBtn2.tsx         # SSE 연결 → 결과 수신
+│   │   │   └── LocationForm.tsx     # 출발지·도착지 입력
 │   │   │
 │   │   ├── ResultPage/              # Result 페이지 컴포넌트
-│   │   │   ├── ResultCard.tsx
-│   │   │   └── UploadCard.tsx
+│   │   │   ├── InventoryList.tsx    # 짐 목록 확인·수정
+│   │   │   └── PackingPreview.tsx   # 예상 적재 모습
 │   │   │
 │   │   └── Space/                   # 3D 시뮬레이션 컴포넌트
 │   │       ├── Space3D.tsx          # 메인 3D 컴포넌트
@@ -243,20 +240,15 @@ Isajjim-Frontend/
 │   │   │   └── packMultiTruck()     # 멀티트럭 자동 최적화
 │   │   ├── types.ts                 # 타입 정의
 │   │   ├── constants.ts             # 트럭 프리셋
-│   │   ├── support.ts               # 지지/충돌 검사
-│   │   └── assets/                  # 테스트용 PLY 파일
-│   │       └── aligned/             # 정렬된 PLY 파일
+│   │   └── support.ts               # 지지/충돌 검사
 │   │
 │   ├── types/
 │   │   ├── navigation.ts            # 네비게이션 타입
 │   │   └── simulation.ts            # 시뮬레이션 타입
 │   │
-│   ├── styles/
-│   │   └── commonStyles.ts          # 공통 스타일
-│   │
 │   └── utils/
 │       ├── Server.ts                # 백엔드/Firebase 설정
-│       └── translate.ts             # 번역 유틸리티
+│       └── Translator.ts            # 번역 유틸리티
 │
 └── assets/                          # 정적 리소스 (이미지 등)
 ```
@@ -279,7 +271,7 @@ interface Space3DProps {
 ```
 
 **주요 로직:**
-1. PLY 로드 → 바운딩박스 크기 추출
+1. 가구 치수(mm) → 가구별 모양과 색 결정
 2. `packMultiTruck()` 호출 → 최적 트럭 배치 계산
 3. Three.js로 3D 렌더링 + 순차 애니메이션
 
@@ -306,13 +298,10 @@ Bin Packing 알고리즘 구현입니다.
 ### 시뮬레이션 테스트 페이지
 
 ```bash
-# 1. PLY 서버 실행 (테스트용)
-python3 cors_server.py
-
-# 2. Expo 실행
+# 1. Expo 실행
 npx expo start --web --port 8081
 
-# 3. 브라우저에서 접속
+# 2. 브라우저에서 접속
 http://localhost:8081/simulation-test
 ```
 
@@ -342,7 +331,7 @@ http://localhost:8081/simulation-test
 
 | 소스 | 단위 | 변환 |
 |------|------|------|
-| PLY 파일 | m | 그대로 사용 |
+| 백엔드 가구 치수 | mm | ÷10 → cm |
 | binPacking | cm | ÷100 → m |
 | Three.js | m | 그대로 사용 |
 

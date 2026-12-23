@@ -1,5 +1,5 @@
 import api from './axiosInstance';
-import { ChatRoom, ChatMessage, ChatMessagePageResponse, PresignedUrlItem } from '../types/chat';
+import { ChatRoom, ChatMessagePageResponse, PresignedUrlItem } from '../types/chat';
 
 export const createOrGetRoom = async (targetId: number): Promise<ChatRoom> => {
   const res = await api.post('/api/v1/chat/rooms', { targetId });

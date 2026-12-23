@@ -186,9 +186,7 @@ function RequestDetailModal({ visible, onClose, data }: RequestDetailModalProps)
             </View>
 
             {/* AI 요약 (영수증 하단 느낌) */}
-            <View style={styles.receiptFooterDivider}>
-              
-            </View>
+            <View style={styles.receiptFooterDivider} />
             
             <View style={styles.aiSection}>
               <View style={styles.aiHeader}>
@@ -236,7 +234,7 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     width: '90%',
-    maxWidth: 500, // 모달 너비 증가
+    maxWidth: 500,
     maxHeight: '85%',
     backgroundColor: '#fff',
     borderRadius: 4,
@@ -254,13 +252,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 18, // 패딩 증가
+    paddingVertical: 18,
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
     position: 'relative',
   },
   headerTitle: {
-    fontSize: 22, // 20 -> 22
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#333',
   },
@@ -280,13 +278,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sectionTitle: {
-    fontSize: 20, // 18 -> 20
+    fontSize: 20,
     fontWeight: '600',
     color: '#333',
     marginBottom: 16,
   },
   dateValue: {
-    fontSize: 24, // 22 -> 24
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#333',
   },
@@ -295,19 +293,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center', 
     marginBottom: 8,
-  },
-  label: {
-    fontSize: 16, 
-    color: '#555',
-    minWidth: 70, 
-  },
-  value: {
-    fontSize: 16,
-    color: '#333',
-    fontWeight: '500',
-    textAlign: 'right',
-    flex: 1,
-    marginLeft: 16,
   },
   divider: {
     height: 1,
@@ -320,20 +305,20 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   itemName: {
-    fontSize: 16, // 16 -> 17
+    fontSize: 16,
     color: '#888',
   },
   itemQuantity: {
-    fontSize: 19, // 16 -> 17
+    fontSize: 19,
     color: '#333',
     fontWeight: '600',
   },
   truckType: {
-    fontSize: 17, // 16 -> 17
+    fontSize: 17,
     color: '#333',
   },
   truckQuantity: {
-    fontSize: 17, // 16 -> 17
+    fontSize: 17,
     fontWeight: '500',
     color: '#333',
   },
@@ -343,18 +328,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   receiptFooterDivider: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    overflow: 'hidden',
-    marginTop: 24,
-    marginBottom: 24,
-  },
-  footerDashLine: {
-    width: '100%',
-    height: 1,
-    borderBottomWidth: 1,
-    borderBottomColor: '#ccc',
-    borderStyle: 'dashed',
+    marginVertical: 24,
   },
   aiSection: {
     backgroundColor: '#FFF8F0',
@@ -370,12 +344,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   aiTitle: {
-    fontSize: 18, // 16 -> 18
+    fontSize: 18,
     fontWeight: 'bold',
     color: '#EA6500',
   },
   aiContent: {
-    fontSize: 16, // 15 -> 16
+    fontSize: 16,
     color: '#555',
     lineHeight: 24,
   },
@@ -384,12 +358,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   receiptLabel: {
-    fontSize: 16, // 15 -> 16
+    fontSize: 16,
     color: '#888',
     marginBottom: 6,
   },
   receiptValue: {
-    fontSize: 19, // 17 -> 19
+    fontSize: 19,
     color: '#333',
     fontWeight: '600',
   },
@@ -412,15 +386,14 @@ const styles = StyleSheet.create({
   pairItemRight: {
     flex: 1,
     paddingLeft: 8,
-    // alignItems: 'flex-end' 제거하여 좌측 정렬로 변경
   },
   pairLabel: {
-    fontSize: 15, // 14 -> 15
+    fontSize: 15,
     color: '#999',
     marginBottom: 4,
   },
   pairValue: {
-    fontSize: 18, // 16 -> 18
+    fontSize: 18,
     color: '#333',
     fontWeight: '600',
   },

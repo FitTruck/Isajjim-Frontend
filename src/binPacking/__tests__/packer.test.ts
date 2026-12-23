@@ -9,18 +9,10 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import {
-  optimizeOBB,
-  packMultiTruck,
-  checkSupport,
-  checkOverlap,
-  checkBoundary,
-  calculate2DOverlap,
-  TRUCK_PRESETS,
-  OBBItem,
-  PlacedBox,
-  Orientation,
-} from '../index';
+import { optimizeOBB, packMultiTruck } from '../packer';
+import { checkSupport, checkOverlap, checkBoundary, calculate2DOverlap } from '../support';
+import { TRUCK_PRESETS } from '../constants';
+import { OBBItem, PlacedBox, Orientation } from '../types';
 
 describe('Support Functions', () => {
   describe('calculate2DOverlap', () => {
