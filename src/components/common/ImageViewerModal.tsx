@@ -12,12 +12,13 @@ import { X } from 'lucide-react-native';
 interface ZoomablePageProps {
   width: number;
   height: number;
+  zoomed: boolean;
   children: React.ReactNode;
   onSwipeDown: () => void;
   onZoomChange: (zoomed: boolean) => void;
 }
 
-function ZoomablePage({ width, height, children, onSwipeDown, onZoomChange }: ZoomablePageProps) {
+function ZoomablePage({ width, height, zoomed, children, onSwipeDown, onZoomChange }: ZoomablePageProps) {
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
   const translateX = useSharedValue(0);
@@ -49,7 +50,7 @@ function ZoomablePage({ width, height, children, onSwipeDown, onZoomChange }: Zo
       }
     });
 
-  const pan = Gesture.Pan()
+  const createPan = () => Gesture.Pan()
     .onUpdate(e => {
       if (scale.value <= 1) {
         if (e.translationY > 0) translateY.value = e.translationY;
@@ -73,6 +74,10 @@ function ZoomablePage({ width, height, children, onSwipeDown, onZoomChange }: Zo
       }
     });
 
+  // 확대하지 않았을 때 한 손가락 가로 끌기는 받지 않고 FlatList에 넘겨 사진을 넘기게 한다.
+  const dragDown = createPan().activeOffsetY(10).failOffsetX([-10, 10]);
+  const dragAnywhere = createPan().minPointers(zoomed ? 1 : 2);
+
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
@@ -80,7 +85,7 @@ function ZoomablePage({ width, height, children, onSwipeDown, onZoomChange }: Zo
       runOnJS(onZoomChange)(false);
     });
 
-  const composed = Gesture.Simultaneous(pinch, Gesture.Race(doubleTap, pan));
+  const composed = Gesture.Simultaneous(pinch, Gesture.Race(doubleTap, dragDown, dragAnywhere));
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
@@ -148,6 +153,7 @@ export default function ImageViewerModal({
             <ZoomablePage
               width={width}
               height={height}
+              zoomed={!scrollEnabled}
               onSwipeDown={onClose}
               onZoomChange={handleZoomChange}
             >
