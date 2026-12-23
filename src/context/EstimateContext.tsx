@@ -20,8 +20,6 @@ export interface LocationInfo {
 export interface Item {
   name: string;
   quantity: number;
-  category?: string;
-  itemType?: string;
 }
 
 export interface TruckInfo {

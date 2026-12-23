@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions, ScrollView, Platform } from 'react-native';
-import { commonStyles } from '../styles/commonStyles';
 import Header from '../components/common/Header';
 import MyTouch from '../components/common/MyTouch';
 import ImageComparisonSlider from '../components/IntroPage/ImageComparisonSlider';
@@ -45,7 +44,7 @@ export default function Main() {
   return (
     <View style={styles.container}>
       <Header />
-      <ScrollView contentContainerStyle={commonStyles.scrollContent}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.contentWrapper}>
           <View style={styles.textSection}>
             {textContent}
@@ -63,6 +62,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'white',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingTop: 65, // 헤더 높이만큼 여백 추가
+    alignItems: 'center',
   },
 
   // ── Desktop ──────────────────────────────────────────

@@ -13,7 +13,6 @@ export interface SimulationFurniture {
   width: number;      // mm
   depth: number;      // mm
   height: number;     // mm
-  volume?: number;    // m³ (optional)
   transportChoice?: string; // 접거나 분해해 싣는 방법
 }
 

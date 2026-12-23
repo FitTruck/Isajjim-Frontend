@@ -20,7 +20,7 @@ export default function Header() {
       isMobile && styles.mobileHeader,
       { paddingTop: insets.top, height: baseHeight + insets.top },
     ]}>
-      <View style={[styles.headerContent, isMobile && styles.mobileHeaderContent]}>
+      <View style={styles.headerContent}>
         <MyTouch
           style={styles.logoContainer}
           onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
@@ -61,7 +61,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  mobileHeaderContent: {},
   logoContainer: {
     height: '100%',
     flexDirection: 'row',

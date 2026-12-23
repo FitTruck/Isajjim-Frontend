@@ -12,7 +12,7 @@ import { Package, Truck, RefreshCw, ClipboardList, X, ChevronRight, Calendar, Ma
 import { Image, ImageLoadEventData } from 'expo-image';
 import { RootStackParamList } from '../types/navigation';
 import { getMyUserId } from '../auth/tokenStorage';
-import BottomTabBar, { TabKey } from '../components/common/BottomTabBar';
+import BottomTabBar from '../components/common/BottomTabBar';
 import { openTab } from '../components/common/openTab';
 import ImageViewerModal from '../components/common/ImageViewerModal';
 import { releaseOriginals } from '../components/common/releaseOriginals';
@@ -58,8 +58,8 @@ function totalFurnitureCount(estimate: EstimateData): number {
 }
 
 // ── 가구 목록 평탄화 (중복 합산) ──────────────────────────
-function mergeFurniture(estimate: EstimateData): Array<{ name: string; type: string; quantity: number }> {
-  const map = new Map<string, { name: string; type: string; quantity: number }>();
+function mergeFurniture(estimate: EstimateData): Array<{ name: string; quantity: number }> {
+  const map = new Map<string, { name: string; quantity: number }>();
   for (const img of estimate.images) {
     for (const f of img.furnitureList) {
       if (f.quantity <= 0) continue;
@@ -68,7 +68,7 @@ function mergeFurniture(estimate: EstimateData): Array<{ name: string; type: str
       if (map.has(key)) {
         map.get(key)!.quantity += f.quantity;
       } else {
-        map.set(key, { name, type: f.type ?? '', quantity: f.quantity });
+        map.set(key, { name, quantity: f.quantity });
       }
     }
   }
@@ -418,8 +418,6 @@ export default function MyEstimate({ navigation }: Props) {
     if (isFocused) load();
   }, [isFocused, load]);
 
-  const handleTabPress = (tab: TabKey) => openTab(navigation, tab);
-
   const renderBody = () => {
     if (isLoading) return <ActivityIndicator color="#F36845" style={page.loader} />;
 
@@ -475,7 +473,7 @@ export default function MyEstimate({ navigation }: Props) {
         {renderBody()}
       </ScrollView>
 
-      {isMobile && !selected && <BottomTabBar activeTab="estimate" onTabPress={handleTabPress} />}
+      {isMobile && !selected && <BottomTabBar activeTab="estimate" onTabPress={tab => openTab(navigation, tab)} />}
 
       {selected && (
         <DetailModal estimate={selected.estimate} displayIndex={selected.displayIndex} onClose={() => setSelected(null)} />
