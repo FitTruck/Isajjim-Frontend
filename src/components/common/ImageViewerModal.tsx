@@ -1,7 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
-  Modal, View, Text, TouchableOpacity, FlatList,
+  Modal, View, Text, TouchableOpacity, FlatList, Platform,
   useWindowDimensions, StyleSheet,
+  type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -95,8 +96,10 @@ function ZoomablePage({ width, height, zoomed, children, onSwipeDown, onZoomChan
     ],
   }));
 
+  // 웹 기본값 none은 가로 스크롤까지 막아 사진을 넘길 수 없다.
+  // touchAction은 처음 붙을 때만 적용되므로 zoomed로 바꾸지 않는다. 확대 중에는 scrollEnabled가 꺼진 목록이 스크롤을 막는다.
   return (
-    <GestureDetector gesture={composed}>
+    <GestureDetector gesture={composed} touchAction="pan-x">
       <Animated.View style={[{ width, height, justifyContent: 'center', alignItems: 'center' }, animatedStyle]}>
         {children}
       </Animated.View>
@@ -125,6 +128,10 @@ export default function ImageViewerModal({
     setScrollEnabled(!zoomed);
   }, []);
 
+  const updateIndex = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+  };
+
   const data = Array.from({ length: count }, (_, i) => i);
 
   return (
@@ -150,7 +157,9 @@ export default function ImageViewerModal({
           maxToRenderPerBatch={2}
           windowSize={3} // the current photo and one on each side
           getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-          onMomentumScrollEnd={e => setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
+          onMomentumScrollEnd={updateIndex}
+          // react-native-web은 onMomentumScrollEnd를 부르지 않는다.
+          onScroll={Platform.OS === 'web' ? updateIndex : undefined}
           keyExtractor={i => String(i)}
           renderItem={({ item: i }) => (
             <ZoomablePage
