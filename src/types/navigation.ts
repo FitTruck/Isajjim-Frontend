@@ -26,9 +26,6 @@ export type RootStackParamList = {
   PartnerSearch: undefined;
   PartnerSelect: undefined;
   PartnerApplication: { serviceType: '소형 이사' | '가정 이사' } | undefined;
-  PartnerCredits: undefined;
-  ChargeSuccess: undefined;
-  ChargeFail: undefined;
   Settings: undefined;
   PersonalInfo: undefined;
   NotificationSettings: undefined;

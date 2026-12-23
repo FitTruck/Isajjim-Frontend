@@ -34,7 +34,7 @@ export default function AuthCallbackPage({route, navigation}: Props) {
       : destination;
     switch (target) {
       case 'Upload': case 'MyEstimate': case 'MyChat': case 'PartnerSelect':
-      case 'PartnerApplication': case 'PartnerCredits': case 'Settings':
+      case 'PartnerApplication': case 'Settings':
       case 'PersonalInfo': case 'NotificationSettings': case 'PartnerSearch':
         navigation.reset({index: 1, routes: [{name: 'Main'}, {name: target}]});
         break;
