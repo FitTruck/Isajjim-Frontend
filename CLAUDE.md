@@ -30,7 +30,7 @@ npx jest src/binPacking/__tests__/packer.test.ts
 EXPO_PUBLIC_BACKEND_DOMAIN=http://localhost:8080
 
 # .env.production (프로덕션)
-EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
+EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
 ```
 
 `EXPO_PUBLIC_` 접두사로 클라이언트 코드에서 접근 가능. `src/api/axiosInstance.ts`에서 baseURL로 사용.
@@ -74,7 +74,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
 
 ### Key Integrations
 
-- **Backend API**: `EXPO_PUBLIC_BACKEND_DOMAIN` (기본값: `https://isajjim-backend-1079420824591.asia-northeast3.run.app`)
+- **Backend API**: `EXPO_PUBLIC_BACKEND_DOMAIN` (기본값: `https://isajjim-api.kro.kr`)
   - 견적 요청: `POST /api/v1/estimates`
   - 견적 조회: `GET /api/v1/estimates/{id}`
   - Presigned URL 발급: `POST /api/v1/presigned-url`
