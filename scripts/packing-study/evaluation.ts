@@ -28,7 +28,6 @@ interface Home {
   split: StudyRow['split'];
 }
 
-// 한 칸에는 식별자나 정수만 들어간다. 스프레드시트의 셀 따옴표는 허용하고, 수식과 여러 줄은 거부한다.
 export function parseStudy(csv: string): StudyRow[] {
   const lines = csv.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
   const cells = (line: string) => line.split(',').map(v => v.trim().replace(/^"([^"]*)"$/, '$1').trim());
@@ -100,7 +99,6 @@ export function parseStudy(csv: string): StudyRow[] {
 
 export type Target = 1 | 5 | 10;
 
-// 시험 결과를 설명하는 비교다. 이 결과로 보정 수치나 주문 수량을 변경하지 않는다.
 export function lowestObserved<T extends { meanReserve: number; shortRate: number }>(choices: T[], target: Target) {
   let lowest: T | null = null;
   for (const option of choices) {
@@ -110,7 +108,6 @@ export function lowestObserved<T extends { meanReserve: number; shortRate: numbe
   return lowest;
 }
 
-// 합성 자료를 한 화면에 넣기 전에 학습·보정 기록과 시험 집 분리를 파일 사이에서도 확인한다.
 export function checkCohorts(cohorts: StudyRow[][]) {
   const homes = new Map<string, number>();
   const sets = new Map<string, number>();
@@ -131,21 +128,17 @@ export function checkCohorts(cohorts: StudyRow[][]) {
   });
 }
 
-// 보정 집에서 목표 이하로 부족한 최소 정수 여분. 1건의 차이도 목표보다 크면 산출을 보류한다.
 export function reserveFor(scores: readonly number[], target: Target): number | null {
   if (scores.length * target < 100) return null;
   const allowed = Math.floor(scores.length * target / 100);
   return Math.max(0, [...scores].sort((a, b) => b - a)[allowed]);
 }
 
-// 비교용 단측 순서통계량. 보정 표본 바깥의 순위는 계산하지 않는다.
 export function correctedReserve(scores: readonly number[], target: Target): number | null {
   const k = Math.ceil((scores.length + 1) * (100 - target) / 100);
   return k > scores.length ? null : Math.max(0, [...scores].sort((a, b) => a - b)[k - 1]);
 }
 
-// P(Binomial(n,p) ≤ short) = 0.05를 만족하는 단측 Clopper–Pearson 상한.
-// 이항계수를 로그로 구하고 가장 큰 항부터 더해 큰 n에서의 언더플로를 피한다.
 export function upper95(short: number, n: number) {
   if (short === n) return 1;
   if (!short) return -Math.expm1(Math.log(0.05) / n);
@@ -178,7 +171,6 @@ function score(homes: Home[], reserve: number) {
     const gap = shortage(home) - reserve;
     if (gap > 0) short++;
     worstShortage = Math.max(worstShortage, gap);
-    // 구도가 많은 집이 더 큰 가중치를 갖지 않도록 집 안에서 먼저 평균을 낸다.
     for (const expected of home.expected) {
       const diff = expected + reserve - home.actual;
       const weight = 1 / home.expected.length;
@@ -204,14 +196,12 @@ type Rule = { reserve: number } | { bufferMicro: number } | { ratioMicro: number
 const scale = 1_000_000n;
 const squared = scale * scale;
 
-// 화면 예시와 시험 통계에서 같은 계산을 쓴다. 입력 분량은 백만분의 1박스 단위다.
 export function prepareBoxes(amount: number, rule: Rule) {
   if ('reserve' in rule) return Math.ceil(amount / 1e6) + rule.reserve;
   if ('ratioMicro' in rule) {
     const multiplier = scale + BigInt(rule.ratioMicro);
     return Number((BigInt(amount) * multiplier + squared - 1n) / squared);
   }
-  // 별도 합성 확인 시험에서만 쓰는 보조 후보. 앱이나 실측 보정에 적용하지 않는다.
   const margin = 'bufferMicro' in rule ? rule.bufferMicro
     : amount <= 2e6 ? 650000 : amount <= 3e6 ? 950000 : 1250000;
   return Math.ceil((amount + margin) / 1e6);
@@ -234,20 +224,17 @@ function scoreAmounts(test: Home[], rule: Rule) {
   };
 }
 
-// 두 방법 모두 집 안에서 가장 적게 예측한 구도를 기준으로 보정한다.
 function compareAmounts(calibration: Home[], test: Home[], target: Target) {
   const empty = { rounding: null, proportional: null };
   if (!test.length || [...calibration, ...test].some(h => h.amounts.length !== h.expected.length)) return empty;
   const minima = calibration.map(h => ({
     actual: h.actual, amount: h.amounts.reduce((a, b) => Math.min(a, b)),
   }));
-  // ceil(분량 + 여유분) ≥ 기준 수량이 되려면 바로 아래 정수보다 커야 한다.
   const gaps = minima.map(({ actual, amount }) => (actual - 1) * 1e6 + 1 - amount);
   const bufferMicro = reserveFor(gaps, target);
   if (bufferMicro === null) return empty;
   const rounding = { bufferMicro, ...scoreAmounts(test, { bufferMicro }) };
 
-  // 비례 보정은 큰 짐의 부족에 대비해 한 집을 더한 순위를 쓴다. 곱셈도 정수로 처리한다.
   const ratios = minima.map(({ actual, amount }) => {
     if (!actual) return 0;
     if (!amount) return Infinity;

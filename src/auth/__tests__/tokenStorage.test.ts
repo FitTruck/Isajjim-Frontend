@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
-// Stands in for the iOS Keychain / Android Keystore: it outlives the app, and each write takes time.
 const mockKeychain = {
   saved: new Map<string, string>(),
   delay: { set: 0, delete: 0 },
@@ -32,7 +31,6 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
-// Restarting the app clears everything in JS memory; only the keychain survives.
 function launchApp(): typeof import('../tokenStorage') {
   jest.resetModules();
   return require('../tokenStorage');

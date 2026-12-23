@@ -25,7 +25,6 @@ describe('signOut', () => {
   const old = jwt(1);
   const fresh = jwt(2);
 
-  // Accept only the given token, as the backend does after the old one expires.
   function serve(valid: string) {
     ctx.api.defaults.adapter = async (config: any) => {
       sent.push(`${config.method} ${config.url} ${config.headers.Authorization}`);

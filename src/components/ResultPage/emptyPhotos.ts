@@ -1,9 +1,5 @@
 import { InventoryImage } from './inventory';
 
-/**
- * A photo the AI could not read comes back like an empty room, with no belongings.
- * Tell the user which photos those are so nothing is left out of the estimate unnoticed.
- */
 export function emptyPhotoNotice(images: InventoryImage[]): string | null {
   const empty = images.flatMap((image, index) => image.furnitureList?.length ? [] : [index + 1]);
   if (!empty.length) return null;

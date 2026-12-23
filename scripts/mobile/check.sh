@@ -2,7 +2,6 @@
 set -euo pipefail
 for script in scripts/mobile/*.sh; do bash -n "$script"; done
 
-# Exercise the actual dispatch checks without signing, network traffic or a store account.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 export GITHUB_OUTPUT="$tmp/output" GITHUB_STEP_SUMMARY="$tmp/summary"

@@ -1,6 +1,5 @@
 export const furnitureTranslations: { [key: string]: string } = {
   "CLOTHING":      "옷 묶음",
-  // 소파/의자류
   "SOFA":          "소파",
   "SOFA_BED":      "소파베드",
   "LOVESEAT":      "2인용소파",
@@ -19,20 +18,17 @@ export const furnitureTranslations: { [key: string]: string } = {
   "OTTOMAN":       "오토만",
   "BENCH":         "벤치",
 
-  // 침대/매트리스류
   "BED":      "침대",
   "BUNK_BED": "이층침대",
   "CRIB":     "유아침대",
   "MATTRESS": "매트리스",
 
-  // 테이블/책상류
   "TABLE":         "테이블",
   "DINING_TABLE":  "식탁",
   "COFFEE_TABLE":  "커피테이블",
   "KITCHEN_TABLE": "주방테이블",
   "DESK":          "책상",
 
-  // 수납/선반류
   "BOOKCASE":     "책장",
   "CUPBOARD":     "찬장",
   "WARDROBE":     "장롱/옷장",
@@ -44,11 +40,9 @@ export const furnitureTranslations: { [key: string]: string } = {
   "LOCKER":       "사물함",
   "SHELF":        "선반",
 
-  // 기타 가구
   "PIANO":     "피아노",
   "HEADBOARD": "침대헤드",
 
-  // 주방/생활가전
   "REFRIGERATOR":     "냉장고",
   "MICROWAVE_OVEN":   "전자레인지",
   "OVEN":             "오븐",
@@ -70,7 +64,6 @@ export const furnitureTranslations: { [key: string]: string } = {
   "KETTLE":           "주전자",
   "TEAKETTLE":        "주전자",
 
-  // 전자기기
   "TELEVISION_SET":          "TV",
   "TV":                      "TV",
   "COMPUTER_MONITOR":        "모니터",
@@ -82,13 +75,11 @@ export const furnitureTranslations: { [key: string]: string } = {
   "TELEPHONE":               "전화기",
   "CELLULAR_TELEPHONE":      "휴대폰",
 
-  // 조명
   "LAMP":       "조명",
   "TABLE_LAMP": "스탠드조명",
   "CHANDELIER": "샹들리에",
   "LANTERN":    "랜턴",
 
-  // 인테리어/소품
   "MIRROR":     "거울",
   "PAINTING":   "그림/액자",
   "POSTER":     "포스터",
@@ -101,7 +92,6 @@ export const furnitureTranslations: { [key: string]: string } = {
   "PLANT":      "식물",
   "TREE":       "나무",
 
-  // 침구류
   "PILLOW":    "베개",
   "CUSHION":   "쿠션",
   "BLANKET":   "담요",
@@ -109,14 +99,12 @@ export const furnitureTranslations: { [key: string]: string } = {
   "QUILT":     "이불",
   "CURTAIN":   "커튼",
 
-  // 욕실
   "BATHTUB":      "욕조",
   "TOILET":       "변기",
   "SINK":         "싱크대",
   "KITCHEN_SINK": "주방싱크대",
   "WASHBASIN":    "세면대",
 
-  // 기타
   "FIREPLACE": "벽난로",
 };
 

@@ -10,7 +10,6 @@ interface Props {
   onShowReceipt: () => void;
 }
 
-// Local illustration for sample quotes only. These are not server messages or purchases.
 export default function SamplePaymentCards({ company, price, onShowReceipt }: Props) {
   const [showReceipt, setShowReceipt] = useState(false);
   const [details, setDetails] = useState(false);

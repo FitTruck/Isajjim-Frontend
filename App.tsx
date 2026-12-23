@@ -1,4 +1,4 @@
-import './src/utils/defaultFont'; // 다른 import보다 먼저 실행되어야 한다.
+import './src/utils/defaultFont';
 import { getStateFromPath as parsePath, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EstimateProvider } from './src/context/EstimateContext';
@@ -14,7 +14,6 @@ import { getAccessToken } from './src/auth/tokenStorage';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-// 각 화면 컴포넌트 import
 import UploadScreen from './src/Pages/MainScreen';
 import UserSelect from './src/Pages/UserSelect';
 import Result from './src/Pages/Result';
@@ -41,7 +40,6 @@ import EstimateOffersPage from './src/Pages/EstimateOffersPage';
 import TermsPage from './src/Pages/TermsPage';
 import PrivacyPolicyPage from './src/Pages/PrivacyPolicyPage';
 
-// 각 화면의 매개변수 타입들을 정의하고 있는 타입 import
 import { RootStackParamList } from './src/types/navigation';
 
 const PRETENDARD_FONTS = {
@@ -56,11 +54,6 @@ const PRETENDARD_FONTS = {
   'Pretendard-Black':      require('./assets/fonts/Pretendard-Black.otf'),
 };
 
-// createNativeStackNavigator: 네비게이션 엔진을 생성하는 함수임.
-// 두 가지 컴포넌트를 갖고 있다.
-// 1. Stack.Navigator: 네비게이션의 전체적인 설정을 담당하는 부분
-// 2. Stack.Screen: 각 스크린을 정의하는 자식 컴포넌트다.
-// <RootStackParamList>: 각 화면으로 이동할 때 어떤 데이터를 전달하는지 명시해놓았다. 이 설정이 없다면 화면 전환시에 데이터가 없어도 오류 감지를 못한다. 즉, 화면 전환시에 필요한 데이터를 명시함으로써 데이터가 없다면 오류를 내도록 의도한 것이다.
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
@@ -68,7 +61,6 @@ export default function App() {
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    // 로그인 상태일 때만 FCM 토큰 등록
     if (getAccessToken()) registerFCMToken();
     const cleanup = setupNotificationTapHandler();
     return cleanup;
@@ -76,18 +68,15 @@ export default function App() {
 
 
   if (!fontsLoaded && !fontError) {
-    // 초기값이 없으면 네이티브 측정이 올 때까지 빈 화면이 된다 (iOS 시뮬레이터에서 그대로 멈추는 현상 확인).
     return <SafeAreaProvider initialMetrics={initialWindowMetrics}><StatusBar style="dark" /><SplashLogo /></SafeAreaProvider>;
   }
 
-  // 얘가 있어야 뒤로가기가 됨.
   const linking: LinkingOptions<RootStackParamList> = {
     prefixes: ['http://localhost:8081', 'isajjim://', 'https://isajjim.kro.kr'],
     getStateFromPath(path, options) {
       return parsePath(Platform.OS === 'web' ? stripWebCallbackQuery(path) : path, options);
     },
     config: {
-      // 주소에 뜨는 경로
       screens: {
         Main: '',
         Upload: 'upload',
@@ -104,11 +93,9 @@ export default function App() {
         SimulationTest: 'simulation-test',
         Terms: 'terms',
         PrivacyPolicy: 'privacy-policy',
-        // 인증 관련 경로
         Login: 'login',
         AuthCallback: 'oauth2/callback',
         AuthFailed: 'auth/failed',
-        // 파트너 크레딧 충전(TossPayments) 결과 리다이렉트 경로
         PartnerCredits: 'partner/credits',
         ChargeSuccess: 'partner/credits/charge/success',
         ChargeFail: 'partner/credits/charge/fail',
@@ -117,24 +104,20 @@ export default function App() {
   };
 
   return (
-    // NavigationContainer: 앱의 네비게이션 트리를 관리하는 최상위 컴포넌트
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <StatusBar style="dark" />
     <AuthProvider>
       <EstimateProvider>
         <NavigationContainer linking={linking} ref={navigationRef}>
-          {/* Stack.Navigator: 각 화면을 스택처럼 쌓아 관리 */}
           <Stack.Navigator
-            initialRouteName="Splash" // 첫 화면의 name
+            initialRouteName="Splash"
             screenOptions={{
-              headerShown: false, // 헤더 숨김
+              headerShown: false,
               contentStyle: { backgroundColor: 'white' },
               title: '이삿찜'
             }}
           >
-            {/* Stack.Screen: 각 화면을 정의. 각각의 component에는 컴포넌트 명을 써야함 */}
-            {/* name은 MainScreen이나 UserSelect에서 부를 때 파라미터와 일치해야함 */}
             <Stack.Screen name="Splash" component={SplashPage} />
             <Stack.Screen name="Main" component={Main} />
             <Stack.Screen name="Upload" component={UploadScreen} />
@@ -157,7 +140,6 @@ export default function App() {
             <Stack.Screen name="Settings" component={SettingsPage} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoPage} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsPage} />
-            {/* 인증 화면 */}
             <Stack.Screen name="Login" component={LoginPage} />
             <Stack.Screen name="AuthCallback" component={AuthCallbackPage} />
             <Stack.Screen name="AuthFailed" component={AuthFailedPage} />

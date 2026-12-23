@@ -1,7 +1,6 @@
 import type { LocationInfo, RequestData } from '../../context/EstimateContext';
 import type { LoadPlan } from '../ResultPage/inventory';
 
-// Preserve the details that are more specific than the API's floor enum when editing a draft.
 export interface MoveLocation extends LocationInfo {
   alternateAddress?: string;
   floorNumber?: string;

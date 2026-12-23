@@ -31,7 +31,6 @@ export default function UserSelect({ navigation, route }: Props) {
   const [step, setStep] = useState<Step>(editStep || 'departureSearch');
   const [resumeReview] = useState(() => !editStep && canReview(saved));
 
-  // The user may have completed the form while photo analysis was running.
   useEffect(() => {
     if (resumeReview && loadPlan) navigation.replace('FinalEstimate', { estimateId });
   }, [resumeReview, navigation, loadPlan, estimateId]);
@@ -86,7 +85,6 @@ export default function UserSelect({ navigation, route }: Props) {
       startLocation: clean(start), endLocation: clean(end), movingDate: date, movingTimes: times,
     } : current);
 
-    // With no simulation yet, return to the existing analysis subscription.
     if (!loadPlan) navigation.goBack();
     else navigation.replace('FinalEstimate', { estimateId });
   };

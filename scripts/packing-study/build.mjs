@@ -1,4 +1,3 @@
-// Assemble a local, self-contained browser tool. No server or runtime packages.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +30,6 @@ const example = read('example.csv');
 parseStudy(example);
 const script = [
   compiled,
-  // These two app modules have only type imports. Keep the demo and the app on the same packing rules.
   compile('../../src/packing/boxSpecs.ts'),
   compile('../../src/packing/packSmallItems.ts'),
   'const experiments = ' + JSON.stringify(experiments).replaceAll('<', '\\u003c') + ';',

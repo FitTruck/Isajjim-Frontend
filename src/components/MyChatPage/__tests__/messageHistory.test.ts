@@ -5,7 +5,6 @@ import { addMessage, addOlderPage, EMPTY_HISTORY, syncLatestPage } from '../mess
 const message = (messageId: number): ChatMessage => ({
   messageId, roomId: 1, senderId: 1, content: String(messageId), type: 'TEXT', createdAt: '2026-01-01T00:00:00',
 });
-// 서버는 최신 메시지부터 준다.
 const page = (newest: number, oldest: number, hasNext = false, number = 0) => ({
   messages: Array.from({ length: newest - oldest + 1 }, (_, i) => message(newest - i)), hasNext, page: number, size: 30,
 });

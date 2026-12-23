@@ -1,15 +1,14 @@
-// 각 화면으로 변동할 때의 매개변수들을 정의
 export type RootStackParamList = {
   Splash: undefined;
 
-  Upload: undefined; // 업로드 페이지
+  Upload: undefined;
   UserSelect: {
     estimateId: number;
     editStep?: 'departure' | 'date';
   };
   Result: undefined;
-  MyEstimate: undefined; // MyEstimate로 이동할 때는 매개변수 없음
-  MyChat: undefined; // MyChat으로 이동할 때는 매개변수 없음
+  MyEstimate: undefined;
+  MyChat: undefined;
   EstimateOffers: undefined;
   ChatRoom: {
     roomId?: number;
@@ -22,18 +21,17 @@ export type RootStackParamList = {
   FinalEstimate: { estimateId: number };
   Terms: undefined;
   PrivacyPolicy: undefined;
-  SimulationTest: undefined; // 시뮬레이션 테스트 페이지
-  Main: undefined; // 메인 페이지
+  SimulationTest: undefined;
+  Main: undefined;
   PartnerSearch: undefined;
   PartnerSelect: undefined;
   PartnerApplication: { serviceType: '소형 이사' | '가정 이사' } | undefined;
   PartnerCredits: undefined;
-  ChargeSuccess: undefined; // 웹 전용 진입 경로 — 파라미터는 window.location.search에서 파싱
+  ChargeSuccess: undefined;
   ChargeFail: undefined;
   Settings: undefined;
   PersonalInfo: undefined;
   NotificationSettings: undefined;
-  // 인증 관련 화면
   Login: undefined;
   AuthCallback: { accessToken?: string; refreshToken?: string };
   AuthFailed: undefined;

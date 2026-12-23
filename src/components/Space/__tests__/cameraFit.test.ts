@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { TRUCK_DIMENSIONS } from '../../../types/simulation';
 import { CAMERA_FOV, fitCamera } from '../cameraFit';
 
-// 실제 three.js 카메라로 모서리를 투영해 화면 안에 있는지 확인한다.
 function projected(size: [number, number, number], aspect: number) {
   const center = new THREE.Vector3(3, size[1] / 2, 0);
   const camera = new THREE.PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 1000);

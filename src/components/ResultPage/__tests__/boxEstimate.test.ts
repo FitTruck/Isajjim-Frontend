@@ -8,7 +8,6 @@ const sofa: Entry = {
   width: 2000, depth: 900, height: 850,
 };
 
-// 접은 뒤 한 묶음의 부피가 단프라 실험 내경의 0.4배다. 사진별로 올림하지 않는다.
 const clothes: Entry = {
   furnitureId: 12, label: '옷', type: 'clothes', quantity: 1,
   width: 270, depth: 390, height: 272, packing: { group: 'clothes', weightG: 1800 },

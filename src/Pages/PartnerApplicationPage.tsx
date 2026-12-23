@@ -378,7 +378,6 @@ export default function PartnerApplicationPage({ route }: NativeStackScreenProps
     );
   }
 
-  // phase === 'form'
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {renderNavBar(
@@ -538,7 +537,6 @@ const styles = StyleSheet.create({
   retryBtnText: { fontSize: 13, fontWeight: '600', color: '#F36845' },
   scrollContent: { padding: 16, paddingBottom: 32, gap: 16 },
 
-  // Status view
   statusBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     alignSelf: 'flex-start',
@@ -580,7 +578,6 @@ const styles = StyleSheet.create({
   actionBtnDanger: { borderWidth: 2, borderColor: '#E5E5EA' },
   actionBtnDangerText: { fontSize: 14, fontWeight: '600', color: '#949494' },
 
-  // Form
   fieldGroup: { gap: 8 },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: '#423E3E' },
   required: { color: '#F36845' },
@@ -609,7 +606,6 @@ const styles = StyleSheet.create({
   submitBtnDisabled: { opacity: 0.5 },
   submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
-  // Cancel confirm modal (shared style with SettingsPage dialogs)
   overlay: {
     flex: 1, backgroundColor: 'rgba(31,32,36,0.6)',
     justifyContent: 'center', alignItems: 'center',

@@ -53,7 +53,6 @@ export default function MainScreen({ navigation }: Props) {
     }
   }
 
-  // Keep drag and drop available to web users as well as the system picker.
   useEffect(() => {
     if (Platform.OS !== 'web' || !focused || stage === 'analysis') return;
     const element = container.current as unknown as HTMLElement;
@@ -88,7 +87,6 @@ export default function MainScreen({ navigation }: Props) {
     try {
       const created = await submitPhotos(selected, controller.signal, setCompleted);
       if (controller.signal.aborted) return;
-      // Resubmitting after a failed analysis keeps the addresses entered while waiting.
       setRequestData(prev => prev && !prev.analysisResult ? { ...prev, ...created } : created);
       setStage('analysis');
     } catch {
@@ -104,7 +102,6 @@ export default function MainScreen({ navigation }: Props) {
     setRequestData(prev => prev ? { ...prev, ...patch } : prev);
   }, [setRequestData]);
 
-  // A customer may be entering their addresses when the analysis completes.
   useEffect(() => {
     if (focused && stage === 'analysis' && requestData?.analysisResult) {
       setStage('gallery');

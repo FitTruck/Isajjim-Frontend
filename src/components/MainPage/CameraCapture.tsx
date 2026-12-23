@@ -38,7 +38,6 @@ export default function CameraCapture({ photos, onCapture, onReview, onPick, onE
   async function allowCamera() {
     try {
       if (settings) return await Linking.openSettings();
-      // Browsers display the permission prompt when the video stream starts.
       if (Platform.OS === 'web') setWebRequested(true);
       else setPermission(await Camera.requestCameraPermissionsAsync());
       setFailed(false);

@@ -1,4 +1,3 @@
-// fetch resolves even when storage rejects the file, so the status must be checked here.
 export async function uploadFile(
   presignedUrl: string,
   localUri: string,

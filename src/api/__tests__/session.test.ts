@@ -22,7 +22,6 @@ function setup() {
 
 const reissued = (accessToken: string, refreshToken: string) => ({ data: { data: { accessToken, refreshToken } } });
 
-// Accept only the given token, as the backend does after the old one expires.
 function serve(ctx: ReturnType<typeof setup>, valid: string) {
   const sent: string[] = [];
   ctx.api.defaults.adapter = async (config: any) => {

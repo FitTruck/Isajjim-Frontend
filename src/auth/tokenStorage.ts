@@ -6,14 +6,11 @@ const REFRESH_TOKEN_KEY = 'refreshToken';
 const REDIRECT_PATH_KEY = 'redirectPath';
 const LAST_PROVIDER_KEY = 'lastProvider';
 
-// 앱(비웹)은 값을 메모리에서 바로 읽는다.
-// 토큰은 기기 보안 저장소(iOS 키체인, Android 키스토어)에도 저장해 앱을 다시 켜도 로그인이 유지된다.
 const memoryStore: Record<string, string> = {};
 
 const SAVED_KEYS = [ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY];
 let restored = false;
 
-// 앱을 켠 뒤 처음 쓸 때 한 번만 읽는다. 읽지 못하면 로그아웃 상태로 시작한다.
 function restore() {
   if (restored) return;
   restored = true;
@@ -27,7 +24,6 @@ function restore() {
   }
 }
 
-// 요청한 순서대로 저장한다. 늦게 끝난 이전 로그아웃이 새 로그인을 지우지 않게 한다.
 let writes: Promise<void> = Promise.resolve();
 
 function save(key: string, value: string | null) {
@@ -93,7 +89,6 @@ export const clearRedirectPath = (): void => store.remove(REDIRECT_PATH_KEY);
 export const setLastProvider = (provider: string): void => store.set(LAST_PROVIDER_KEY, provider);
 export const getLastProvider = (): string | null => store.get(LAST_PROVIDER_KEY);
 
-// Token renewal keeps the same user; login, logout and account switches do not.
 export function subscribeUserChange(listener: () => void) {
   let owner = getMyUserId();
   return subscribeSession(() => {
@@ -104,7 +99,6 @@ export function subscribeUserChange(listener: () => void) {
   });
 }
 
-// JWT payload 파싱으로 현재 로그인 유저 ID 추출 (sub 클레임)
 export const getMyUserId = (token = getAccessToken()): number | null => {
   if (!token) return null;
   try {

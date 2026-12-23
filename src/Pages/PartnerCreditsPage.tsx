@@ -80,7 +80,6 @@ export default function PartnerCreditsPage() {
       setPage(next);
       setHasNext(next + 1 < res.totalPages);
     } catch {
-      // 다음 페이지 로드 실패는 조용히 무시 (아래로 스크롤 시 재시도 가능)
     } finally {
       setIsLoadingMore(false);
     }
@@ -94,7 +93,6 @@ export default function PartnerCreditsPage() {
       setPage(0);
       setHasNext(1 < txRes.totalPages);
     } catch {
-      // 내역 갱신 실패는 조용히 무시
     }
   };
 

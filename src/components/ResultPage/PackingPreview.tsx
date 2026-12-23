@@ -42,7 +42,6 @@ export const PackingPreview = forwardRef<PackingHandle, { plan: LoadPlan }>(func
 
   return (
     <>
-      {/* 넘김 버튼은 상자 버튼 안에 넣지 않고 위에 겹친다. 버튼 안의 버튼은 웹에서 눌림이 섞인다. */}
       <View style={styles.preview}>
         <Pressable
           accessibilityRole="button"

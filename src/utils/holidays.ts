@@ -1,6 +1,5 @@
 import KoreanLunarCalendar from 'korean-lunar-calendar';
 
-// 음력 날짜 → 양력 날짜 변환
 function lunarToSolar(year: number, month: number, day: number): { month: number; day: number } {
   const cal = new KoreanLunarCalendar();
   cal.setLunarDate(year, month, day, false);
@@ -8,7 +7,6 @@ function lunarToSolar(year: number, month: number, day: number): { month: number
   return { month: solar.month, day: solar.day };
 }
 
-// 특정 연도의 대한민국 공휴일 반환 (Map<'MM-DD', string>)
 export function getKoreanHolidays(year: number): Map<string, string> {
   const holidays = new Map<string, string>();
 
@@ -17,7 +15,6 @@ export function getKoreanHolidays(year: number): Map<string, string> {
     holidays.set(key, name);
   };
 
-  // 고정 공휴일
   add(1, 1, '신정');
   add(3, 1, '삼일절');
   add(5, 5, '어린이날');
@@ -27,7 +24,6 @@ export function getKoreanHolidays(year: number): Map<string, string> {
   add(10, 9, '한글날');
   add(12, 25, '성탄절');
 
-  // 음력 기반 공휴일
   const seollal = lunarToSolar(year, 1, 1);
   add(seollal.month - 1 === 0 ? 12 : seollal.month - 1,
     seollal.day === 1 ? new Date(year, seollal.month - 1, 0).getDate() : seollal.day - 1,

@@ -6,7 +6,7 @@ import { colorsFor, DIMMED_OPACITY } from './furnitureColors';
 import { buildModel } from './furnitureGeometry';
 import type { ColorGroup, Shape } from './furnitureShapes';
 
-const DROP_HEIGHT = 1.5; // m
+const DROP_HEIGHT = 1.5;
 const DROP_MS = 270;
 
 function easeOutBack(t: number): number {
@@ -19,7 +19,7 @@ interface FurnitureModelProps {
   shape: Shape;
   color: ColorGroup;
   placement: PlacedBox;
-  loaded: boolean; // 위에 다른 짐이 놓였는지
+  loaded: boolean;
   visible: boolean;
   lit: boolean;
   dimmed: boolean;
@@ -31,7 +31,6 @@ export default function FurnitureModel({ shape, color, placement, loaded, visibl
   const redraw = useThree(state => state.invalidate);
   const { width, height, depth } = placement;
   const colors = colorsFor(color, lit);
-  // 적재 결과에 수평 회전과 접기·분해 치수가 이미 반영되어 있다 (cm → m).
   const { faces, edges } = useMemo(
     () => buildModel(shape, width, height, depth, loaded, colors), [shape, width, height, depth, loaded, colors],
   );
@@ -71,7 +70,6 @@ export default function FurnitureModel({ shape, color, placement, loaded, visibl
   return (
     <group ref={groupRef} position-x={placement.x / 100} position-z={placement.z / 100}>
       <mesh geometry={faces}>
-        {/* 면을 조금 뒤로 밀어 같은 자리에 있는 외곽선이 묻히지 않게 한다. */}
         <meshBasicMaterial key={`faces-${dimmed}`} {...fade} vertexColors polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
       </mesh>
       <lineSegments geometry={edges}>

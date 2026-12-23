@@ -125,7 +125,6 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
     setError('');
     try {
       const path = `/api/v1/estimates/${estimateId}`;
-      // EstimateUpdateRequest takes a calendar date. The preferred slots remain in the local draft.
       const details = await api.patch(path, {
         date: movingDate,
         startLocation: locationPayload(startLocation),

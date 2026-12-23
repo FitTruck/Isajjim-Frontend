@@ -6,7 +6,6 @@ export type Colors = Readonly<Record<Tone, Faces> & { line: string }>;
 export const DIMMED_OPACITY = 0.18;
 export const TRUCK_COLORS = { floor: '#EAF0F6', side: '#F4F7FA', back: '#EDF2F7', line: '#BAC9D6', front: '#8FA3B8' };
 
-// Figma '강조 색 규칙' 메모의 값. 누르기 전에는 모든 가구가 같은 회청색이다.
 export const BASE_COLORS: Colors = {
   main: ['#F3F6F9', '#DCE4EC', '#C9D4DF'],
   soft: ['#FFFFFF', '#EDF2F6', '#DFE7EE'],
@@ -21,7 +20,6 @@ const picked: Record<Exclude<ColorGroup, 'carton' | 'plant'>, Colors> = {
   appliance: { main: ['#8C99A6', '#6B7986', '#55626E'], soft: cream, detail: ['#4A5661', '#3B4650', '#2F3942'], line: '#434E59' },
   other: { main: ['#A8C3D9', '#7FA3C0', '#658AA8'], soft: cream, detail: ['#5D83A1', '#4C708D', '#3D5E79'], line: '#4F748F' },
 };
-// 박스와 화분은 누르기 전에도 제 색으로 그린다.
 const always = {
   carton: { main: ['#F1E4D3', '#E3CFB4', '#D3BA99'], soft: cream, detail: ['#FBF4EA', '#F3E8D8', '#E8D9C3'], line: '#B79D7B' },
   plant: { main: ['#E6D9CF', '#D9C7B9', '#CBB5A4'], soft: cream, detail: ['#E3EFE7', '#C6DCCD', '#B2CDBB'], line: '#93B3A0' },

@@ -2,7 +2,6 @@ import { getMyUserId, subscribeUserChange } from '../../auth/tokenStorage';
 import type { ChatMessage } from '../../types/chat';
 import type { ConversationMessage } from './conversation';
 
-// Failures can arrive after the chat room is closed, so they are kept outside the screen.
 const EMPTY: ConversationMessage[] = [];
 const listeners = new Set<() => void>();
 let rooms: ReadonlyMap<number, ConversationMessage[]> = new Map();

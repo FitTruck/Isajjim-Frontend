@@ -1,7 +1,5 @@
 name: Auto Author Assign
 
-# pull_request_target 트리거는 이 조직에서 시작 단계에 실패하므로 pull_request를 쓴다.
-# 포크에서 온 PR은 쓰기 권한이 없어 건너뛴다.
 on:
   issues:
     types: [ opened, reopened ]

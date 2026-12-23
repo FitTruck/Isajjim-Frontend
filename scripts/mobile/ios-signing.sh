@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Sourced by build-ios.sh on a macOS runner.
 umask 077
 tmp="$(mktemp -d)"
 keychain="$tmp/signing.keychain-db"

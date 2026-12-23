@@ -27,7 +27,6 @@ export async function submitPhotos(
   const urls = signed.data.data.urls;
   if (urls.length !== photos.length) throw new Error('Missing signed URL');
 
-  // Avoid decoding every full-resolution photo in memory at once.
   const images = new Array<UploadedImage>(photos.length);
   let current = 0;
   let sent = 0;
@@ -67,7 +66,6 @@ export function watchAnalysis(
   let timer = setTimeout(checkStatus, 180_000);
   let lastCompleted = -1;
 
-  // Older servers only send terminal events. A progress event never finalizes the estimate.
   function reportProgress(update: unknown) {
     if (!onProgress || query.signal.aborted || !update || typeof update !== 'object'
       || !('total' in update) || !('completed' in update)) return;
@@ -102,8 +100,6 @@ export function watchAnalysis(
     disconnect();
   }
 
-  // An event or disconnect only tells us to check the existing estimate. Do
-  // not treat an elapsed client timer as a failed job or submit a second one.
   function checkStatus() {
     if (controller.signal.aborted) return;
     clearTimeout(timer);

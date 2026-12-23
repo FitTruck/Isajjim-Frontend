@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { ScrollView, StyleSheet, View, Pressable, useWindowDimensions } from 'react-native';
 
-// Full-width photos use several MB each, so only the ones about to be seen stay in memory.
 const NEARBY = 2;
 
 interface Props {
@@ -15,7 +14,7 @@ export default function PhotoPager({ count, onChange, fullHeight = false, render
   const { width } = useWindowDimensions();
   const [frame, setFrame] = useState(Math.min(width, 560));
   const [active, setActive] = useState(0);
-  const [target, setTarget] = useState(-1); // photo jumped to with a dot
+  const [target, setTarget] = useState(-1);
   const scroll = useRef<ScrollView>(null);
   const photoWidth = Math.max(frame - 32, 1);
   const stride = photoWidth + 8;

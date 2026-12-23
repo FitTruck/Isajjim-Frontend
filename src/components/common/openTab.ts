@@ -6,7 +6,6 @@ const routes = {
   home: 'Main', partner: 'PartnerSearch', estimate: 'MyEstimate', chat: 'MyChat', settings: 'Settings',
 } as const satisfies Record<TabKey, keyof RootStackParamList>;
 
-// Without pop, every tab press stacks another copy of the screen and none of them is released.
 export function openTab(
   navigation: Pick<NativeStackNavigationProp<RootStackParamList>, 'navigate'>,
   tab: TabKey,

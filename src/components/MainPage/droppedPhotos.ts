@@ -9,7 +9,6 @@ function measure(uri: string) {
   });
 }
 
-// Blob URLs, like the system picker uses, leave the files on disk instead of copying them into strings.
 export async function readDroppedPhotos(files: File[]): Promise<UploadedImage[]> {
   const uris = files.map(file => URL.createObjectURL(file));
   try {

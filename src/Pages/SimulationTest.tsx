@@ -1,18 +1,10 @@
-/**
- * 시뮬레이션 테스트 페이지
- *
- * 테스트용 데이터로 3D 적재 시뮬레이션 확인
- */
-
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Space3D from '../components/Space/Space3D';
 import { SimulationFurniture, TruckType } from '../types/simulation';
 
-// 모든 테스트용 가구 데이터 (19개, 단위: mm)
 const ALL_FURNITURE: SimulationFurniture[] = [
-  // BED 타입들
   { furnitureId: 1, label: 'BED', type: 'SINGLE_BED', quantity: 1, width: 2000, depth: 1000, height: 500 },
   { furnitureId: 2, label: 'BED', type: 'SINGLE_BED', quantity: 1, width: 2000, depth: 1000, height: 500 },
   { furnitureId: 3, label: 'BED', type: 'SINGLE_BED', quantity: 1, width: 2000, depth: 1000, height: 500 },
@@ -21,28 +13,20 @@ const ALL_FURNITURE: SimulationFurniture[] = [
   { furnitureId: 6, label: 'BED', type: 'SINGLE_BED', quantity: 1, width: 2000, depth: 1000, height: 500 },
   { furnitureId: 7, label: 'BED', type: 'SINGLE_BED', quantity: 1, width: 2000, depth: 1000, height: 500 },
   { furnitureId: 8, label: 'BED', type: 'SINGLE_BED', quantity: 1, width: 2000, depth: 1000, height: 500 },
-  // SOFA 타입들
   { furnitureId: 9,  label: 'SOFA', type: 'THREE_SEATER_SOFA', quantity: 1, width: 2200, depth: 900, height: 850 },
   { furnitureId: 10, label: 'SOFA', type: 'THREE_SEATER_SOFA', quantity: 1, width: 2200, depth: 900, height: 850 },
-  // NIGHTSTAND
   { furnitureId: 11, label: 'NIGHTSTAND', type: 'NIGHTSTAND', quantity: 1, width: 500, depth: 400, height: 550 },
   { furnitureId: 12, label: 'NIGHTSTAND', type: 'NIGHTSTAND', quantity: 1, width: 500, depth: 400, height: 550 },
-  // COFFEE_TABLE
   { furnitureId: 13, label: 'COFFEE_TABLE', type: 'COFFEE_TABLE', quantity: 1, width: 1200, depth: 600, height: 450 },
   { furnitureId: 14, label: 'COFFEE_TABLE', type: 'COFFEE_TABLE', quantity: 1, width: 1200, depth: 600, height: 450 },
-  // CABINET
   { furnitureId: 15, label: 'CABINET', type: 'CABINET', quantity: 1, width: 800, depth: 450, height: 1800 },
-  // CHAIR_STOOL
   { furnitureId: 16, label: 'CHAIR', type: 'CHAIR_STOOL', quantity: 1, width: 450, depth: 450, height: 850 },
-  // MONITOR_TV
   { furnitureId: 17, label: 'TV', type: 'MONITOR_TV', quantity: 1, width: 1200, depth: 100, height: 700 },
-  // POTTED_PLANT
   { furnitureId: 18, label: 'PLANT', type: 'POTTED_PLANT', quantity: 1, width: 400, depth: 400, height: 600 },
   { furnitureId: 19, label: 'PLANT', type: 'POTTED_PLANT', quantity: 1, width: 400, depth: 400, height: 600 },
 ];
 
 export default function SimulationTest() {
-  // 'auto'면 멀티트럭 자동 최적화, 그 외는 고정 트럭
   const [truckMode, setTruckMode] = useState<'auto' | TruckType>('auto');
   const [furnitureCount, setFurnitureCount] = useState(ALL_FURNITURE.length);
   const insets = useSafeAreaInsets();
@@ -51,19 +35,15 @@ export default function SimulationTest() {
 
   return (
     <View style={styles.container}>
-      {/* 헤더 */}
       <View style={[styles.header, { paddingTop: 15 + insets.top }]}>
         <Text style={styles.title}>3D 적재 시뮬레이션 테스트</Text>
         <Text style={styles.subtitle}>총 {ALL_FURNITURE.length}개 가구</Text>
       </View>
 
-      {/* 컨트롤 패널 */}
       <View style={styles.controlPanel}>
-        {/* 트럭 타입 선택 */}
         <View style={styles.controlGroup}>
           <Text style={styles.controlLabel}>트럭:</Text>
           <View style={styles.buttonGroup}>
-            {/* 자동 최적화 버튼 */}
             <TouchableOpacity
               style={[
                 styles.typeButton,
@@ -102,7 +82,6 @@ export default function SimulationTest() {
           </View>
         </View>
 
-        {/* 가구 개수 조절 */}
         <View style={styles.controlGroup}>
           <Text style={styles.controlLabel}>가구: {furnitureCount}개</Text>
           <View style={styles.buttonGroup}>
@@ -128,7 +107,6 @@ export default function SimulationTest() {
         </View>
       </View>
 
-      {/* 가구 목록 */}
       <ScrollView horizontal style={styles.furnitureListContainer}>
         <View style={styles.furnitureList}>
           {activeFurniture.map((f, i) => (
@@ -142,7 +120,6 @@ export default function SimulationTest() {
         </View>
       </ScrollView>
 
-      {/* 3D 뷰어 */}
       <View style={styles.viewer}>
         <Space3D
           furniture={activeFurniture}

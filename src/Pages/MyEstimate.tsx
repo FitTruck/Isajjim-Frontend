@@ -25,7 +25,6 @@ import { entriesByPhoto } from '../components/ResultPage/observations';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyEstimate'>;
 
-// ── 상태 설정 ─────────────────────────────────────────────
 const STATUS_CONFIG: Record<
   ReturnType<typeof mapAiStatus>,
   { label: string; color: string; bg: string }
@@ -38,7 +37,6 @@ const STATUS_CONFIG: Record<
   cancelled: { label: '취소됨',       color: '#ADADAD', bg: '#F5F5F5' },
 };
 
-// ── 날짜 포맷 ─────────────────────────────────────────────
 function formatDate(iso?: string): string {
   if (!iso) return '날짜 없음';
   const d = new Date(iso);
@@ -49,7 +47,6 @@ function formatDate(iso?: string): string {
   return `${y}.${m}.${day}`;
 }
 
-// ── 가구 총 개수 ──────────────────────────────────────────
 function totalFurnitureCount(estimate: EstimateData): number {
   return estimate.images.reduce(
     (sum, img) => sum + img.furnitureList.reduce((s, f) => s + f.quantity, 0),
@@ -57,7 +54,6 @@ function totalFurnitureCount(estimate: EstimateData): number {
   );
 }
 
-// ── 가구 목록 평탄화 (중복 합산) ──────────────────────────
 function mergeFurniture(estimate: EstimateData): Array<{ name: string; quantity: number }> {
   const map = new Map<string, { name: string; quantity: number }>();
   for (const img of estimate.images) {
@@ -75,7 +71,6 @@ function mergeFurniture(estimate: EstimateData): Array<{ name: string; quantity:
   return Array.from(map.values());
 }
 
-// ── 가구 위치 마커 오버레이 이미지 ────────────────────────
 const COLOR_PALETTE = [
   '#EF4444', '#3B82F6', '#22C55E', '#F97316', '#A855F7',
   '#14B8A6', '#EC4899', '#06B6D4', '#EAB308', '#84CC16',
@@ -157,7 +152,6 @@ function AnnotatedImage({
 }
 
 
-// ── 상세 모달 ─────────────────────────────────────────────
 function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateData; displayIndex: number; onClose: () => void }) {
   const status = mapAiStatus(estimate.aiStatus);
   const cfg = STATUS_CONFIG[status];
@@ -174,10 +168,8 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
         <Pressable style={modal.backdrop} onPress={onClose} />
 
         <View style={[modal.sheet, { height: screenHeight * 0.85, paddingBottom: Math.max(insets.bottom, 16) }]}>
-          {/* 핸들 */}
           <View style={modal.handle} />
 
-          {/* 헤더 */}
           <View style={modal.header}>
             <View>
               {status !== 'completed' && (
@@ -194,7 +186,6 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
           </View>
 
           <ScrollView style={modal.scroll} showsVerticalScrollIndicator={false}>
-            {/* 생성일 · 이사 정보 */}
             <View style={modal.section}>
               <View style={modal.infoRow}>
                 <View style={modal.infoLabelWrap}>
@@ -238,7 +229,6 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
               )}
             </View>
 
-            {/* 이미지 */}
             {allImages.length > 0 && (
               <View style={modal.section}>
                 <Text style={modal.sectionTitle}>업로드 사진</Text>
@@ -252,7 +242,6 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
               </View>
             )}
 
-            {/* 가구 목록 */}
             <View style={modal.section}>
               <Text style={modal.sectionTitle}>견적에 포함된 짐 ({totalFurnitureCount(estimate)}개)</Text>
               {furniture.length === 0 ? (
@@ -267,7 +256,6 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
               )}
             </View>
 
-            {/* 트럭 */}
             <View style={[modal.section, { marginBottom: 32 }]}>
               <Text style={modal.sectionTitle}>배정 트럭</Text>
               {trucks.length === 0 ? (
@@ -301,7 +289,6 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
   );
 }
 
-// ── 견적 카드 ─────────────────────────────────────────────
 function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateData; displayIndex: number; onPress: () => void }) {
   const status = mapAiStatus(estimate.aiStatus);
   const cfg = STATUS_CONFIG[status];
@@ -310,7 +297,6 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
 
   return (
     <TouchableOpacity style={card.container} onPress={onPress} activeOpacity={0.75}>
-      {/* 상단: 상태 배지 + 견적 번호 */}
       <View style={card.header}>
         {status !== 'completed' ? (
           <View style={[card.badge, { backgroundColor: cfg.bg }]}>
@@ -323,7 +309,6 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
         <ChevronRight size={16} color="#E8E8E8" />
       </View>
 
-      {/* 본문: 썸네일 + 정보 */}
       <View style={card.body}>
         {thumbnail ? (
           <Image source={{ uri: thumbnail }} style={card.thumbnail} contentFit="cover" cachePolicy="memory-disk" enforceEarlyResizing />
@@ -334,10 +319,8 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
         )}
 
         <View style={card.info}>
-          {/* 견적 번호 */}
           <Text style={card.estimateId}>견적 #{displayIndex}</Text>
 
-          {/* 이사 희망일 */}
           {estimate.preferredMovingDate ? (
             <View style={card.row}>
               <Calendar size={13} color="#949494" />
@@ -345,7 +328,6 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
             </View>
           ) : null}
 
-          {/* 출발지 */}
           {estimate.startLocation?.address ? (
             <View style={card.row}>
               <MapPin size={13} color="#949494" />
@@ -353,7 +335,6 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
             </View>
           ) : null}
 
-          {/* 도착지 */}
           {estimate.endLocation?.address ? (
             <View style={card.row}>
               <MapPin size={13} color="#F36845" />
@@ -361,13 +342,11 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
             </View>
           ) : null}
 
-          {/* 가구 개수 */}
           <View style={card.row}>
             <Package size={13} color="#949494" />
             <Text style={card.metaText}>가구 {count}개</Text>
           </View>
 
-          {/* 트럭 */}
           {estimate.items.filter(i => i.category === 'TRUCK').map((t, idx) => (
             <View key={idx} style={card.row}>
               <Truck size={13} color="#949494" />
@@ -380,7 +359,6 @@ function EstimateCard({ estimate, displayIndex, onPress }: { estimate: EstimateD
   );
 }
 
-// ── 메인 페이지 ──────────────────────────────────────────
 export default function MyEstimate({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
@@ -393,10 +371,9 @@ export default function MyEstimate({ navigation }: Props) {
   const [hasError, setHasError] = useState(false);
   const [selected, setSelected] = useState<{ estimate: EstimateData; displayIndex: number } | null>(null);
 
-  const loadedFor = useRef<number | null>(undefined); // user whose estimates are on screen
+  const loadedFor = useRef<number | null>(undefined);
   const load = useCallback(async (refresh = false) => {
     const user = getMyUserId();
-    // Coming back keeps the list and its scroll position while the new one loads.
     const keep = loadedFor.current === user;
     if (refresh) setIsRefreshing(true);
     else if (!keep) setIsLoading(true);
@@ -482,7 +459,6 @@ export default function MyEstimate({ navigation }: Props) {
   );
 }
 
-// ── 카드 스타일 ───────────────────────────────────────────
 const card = StyleSheet.create({
   container: {
     backgroundColor: '#fff',
@@ -539,7 +515,6 @@ const card = StyleSheet.create({
 });
 
 
-// ── 모달 스타일 ───────────────────────────────────────────
 const modal = StyleSheet.create({
   overlay: {
     flex: 1,
@@ -661,7 +636,6 @@ const modal = StyleSheet.create({
   },
 });
 
-// ── 페이지 스타일 ─────────────────────────────────────────
 const page = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FAF5F0' },
   header: {

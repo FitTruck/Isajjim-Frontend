@@ -68,7 +68,6 @@ export default function AuthCallbackPage({route, navigation}: Props) {
   }, []);
 
   const agree = async (options: {privacy: boolean; marketing: boolean}) => {
-    // The server records a single agreement. Optional preferences are scoped to this device.
     await postAgreeTerms(access);
     const userId = getMyUserId(access);
     const preferences = await getPreferences(userId);

@@ -31,7 +31,6 @@ const LocationInfoSection = React.memo(({ title, info }: { title: string, info?:
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
       
-      {/* 주소 (독립) */}
       <View style={styles.receiptRow}>
         <Text style={styles.receiptLabel}>주소</Text>
         <Text style={styles.receiptValue}>
@@ -41,9 +40,6 @@ const LocationInfoSection = React.memo(({ title, info }: { title: string, info?:
 
       <View style={styles.dashedLine} />
 
-      {/* 2열 배치 (영수증 스타일: 한 줄에 2개 항목) */}
-      
-      {/* 1. 건물 유형 | 평수 */}
       <View style={styles.pairRow}>
         <View style={styles.pairItem}>
           <Text style={styles.pairLabel}>건물 유형</Text>
@@ -55,7 +51,6 @@ const LocationInfoSection = React.memo(({ title, info }: { title: string, info?:
         </View>
       </View>
 
-      {/* 2. 방 구조 | 층수 */}
       <View style={styles.pairRow}>
         <View style={styles.pairItem}>
           <Text style={styles.pairLabel}>방 구조</Text>
@@ -67,7 +62,6 @@ const LocationInfoSection = React.memo(({ title, info }: { title: string, info?:
         </View>
       </View>
 
-      {/* 3. 엘리베이터 | 주차 */}
       <View style={styles.pairRow}>
         <View style={styles.pairItem}>
           <Text style={styles.pairLabel}>엘리베이터</Text>
@@ -79,7 +73,6 @@ const LocationInfoSection = React.memo(({ title, info }: { title: string, info?:
         </View>
       </View>
 
-      {/* 4. 사다리차 | 1층 계단 */}
       <View style={styles.pairRow}>
         <View style={styles.pairItem}>
           <Text style={styles.pairLabel}>사다리차</Text>
@@ -91,7 +84,6 @@ const LocationInfoSection = React.memo(({ title, info }: { title: string, info?:
         </View>
       </View>
 
-      {/* 5. 복층 (단독) */}
       <View style={styles.pairRow}>
         <View style={styles.pairItem}>
           <Text style={styles.pairLabel}>복층</Text>
@@ -114,7 +106,6 @@ function RequestDetailModal({ visible, onClose, data }: RequestDetailModalProps)
     >
       <View style={styles.overlay}>
         <View style={styles.modalContainer}>
-          {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>내 요청사항</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
@@ -123,7 +114,6 @@ function RequestDetailModal({ visible, onClose, data }: RequestDetailModalProps)
           </View>
 
           <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
-            {/* 이사 일시 */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>이사 예정일</Text>
               <Text style={styles.dateValue}>{data.movingDate || '-'}</Text>
@@ -131,17 +121,14 @@ function RequestDetailModal({ visible, onClose, data }: RequestDetailModalProps)
 
             <View style={styles.divider} />
 
-            {/* 출발지 정보 */}
             <LocationInfoSection title="출발지 정보" info={data.startLocation} />
 
             <View style={styles.divider} />
 
-            {/* 도착지 정보 */}
             <LocationInfoSection title="도착지 정보" info={data.endLocation} />
 
             <View style={styles.divider} />
 
-            {/* 짐 목록 */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>분석된 이삿짐 목록</Text>
               {data.items && data.items.length > 0 ? (
@@ -172,7 +159,6 @@ function RequestDetailModal({ visible, onClose, data }: RequestDetailModalProps)
 
             <View style={styles.divider} />
 
-            {/* 트럭 정보 */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>추천 차량</Text>
               {data.truckInfo ? (
@@ -185,7 +171,6 @@ function RequestDetailModal({ visible, onClose, data }: RequestDetailModalProps)
               )}
             </View>
 
-            {/* AI 요약 (영수증 하단 느낌) */}
             <View style={styles.receiptFooterDivider} />
             
             <View style={styles.aiSection}>
@@ -353,7 +338,6 @@ const styles = StyleSheet.create({
     color: '#555',
     lineHeight: 24,
   },
-  // 영수증 스타일 (Receipt Style)
   receiptRow: {
     marginBottom: 16,
   },

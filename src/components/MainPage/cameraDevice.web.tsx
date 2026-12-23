@@ -1,7 +1,5 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
-// The Expo camera web implementation loads an unrelated QR script from a CDN.
-// Use the browser's own camera and never send the preview off-device.
 export type CameraType = 'front' | 'back';
 export type PermissionResponse = { granted: boolean; canAskAgain: boolean };
 

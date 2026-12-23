@@ -33,7 +33,6 @@ import SamplePaymentCards from '../components/MyChatPage/SamplePaymentCards';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatRoom'>;
 
-// 목록 아래 여백까지는 마지막 메시지를 보고 있는 것으로 친다.
 const LATEST_THRESHOLD = 24;
 
 export default function ChatRoom(props: Props) {
@@ -68,17 +67,15 @@ function Conversation({ route, navigation }: Props) {
     if (!isFocused) setSending(false);
     return () => { upload.current?.abort(); };
   }, [isFocused]);
-  const scrollPending = useRef(true); // 다음에 목록이 바뀌면 마지막 메시지로 간다.
-  const fromEnd = useRef(0); // 지금 보는 곳에서 목록 끝까지의 거리
+  const scrollPending = useRef(true);
+  const fromEnd = useRef(0);
   const unsent = useSyncExternalStore(subscribeUnsent, () => getUnsent(roomId), () => getUnsent(roomId));
   const groups = useMemo(() => groupMessages([...sampleMessages, ...messages, ...unsent]), [sampleMessages, messages, unsent]);
   const latestId = messages.at(-1)?.messageId;
-  // 목록을 새로 그리거나 새 메시지가 오면 마지막 메시지로 간다. 바로 아래 effect보다 먼저 실행되어야 한다.
   React.useLayoutEffect(() => {
     scrollPending.current = true;
     fromEnd.current = 0;
   }, [status, latestId]);
-  // react-native-web에는 maintainVisibleContentPosition이 없어, 이전 메시지가 위에 붙으면 보던 위치로 직접 맞춘다.
   React.useLayoutEffect(() => {
     if (Platform.OS !== 'web' || scrollPending.current || fromEnd.current < LATEST_THRESHOLD) return;
     const node: HTMLElement | undefined = list.current?.getScrollableNode();
@@ -194,9 +191,7 @@ function Conversation({ route, navigation }: Props) {
             contentContainerStyle={styles.history} showsVerticalScrollIndicator={false}
             onStartReachedThreshold={0.1} onStartReached={loadMore}
             maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-            // 첫 페이지를 나누어 그리면 열 때 목록이 여러 번 움직인다. 웹은 위치를 맞추려면 모두 그려져 있어야 한다.
             initialNumToRender={Platform.OS === 'web' ? groups.length : MESSAGE_PAGE_SIZE + unsent.length}
-            // 기본값(50ms)이면 웹에서 fromEnd가 늦어 위치가 어긋나고 이전 메시지를 한 번 더 불러온다.
             scrollEventThrottle={Platform.OS === 'web' ? 1 : undefined}
             onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
               fromEnd.current = contentSize.height - layoutMeasurement.height - contentOffset.y;
@@ -204,7 +199,6 @@ function Conversation({ route, navigation }: Props) {
             onContentSizeChange={() => {
               if (!scrollPending.current && fromEnd.current >= LATEST_THRESHOLD) return;
               scrollPending.current = false;
-              // FlatList의 scrollToEnd는 아직 재지 않은 메시지의 높이를 어림해 끝에 못 미친다.
               (list.current?.getNativeScrollRef() as ScrollView | null)?.scrollToEnd({ animated: false });
             }}
             ListHeaderComponent={isLoadingMore ? <ActivityIndicator color="#FF480E" />

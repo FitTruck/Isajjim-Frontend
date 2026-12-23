@@ -19,7 +19,6 @@ const HEIGHT = 24;
 const GAP = 4;
 const STEP = HEIGHT + GAP;
 
-// Keep compact badges within two steps of the actual observation.
 const offsets = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0],
   [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-2, 0], [2, 0]];
 
@@ -37,7 +36,6 @@ export function photoMarkers(
   if (!sourceWidth || !sourceHeight || width <= 0 || height <= 0) return marks;
   const scale = Math.min(width / sourceWidth, height / sourceHeight);
   const isSelected = (row: Row) => row.entries[0].furnitureId === selected;
-  // Reserve the selected label's original position before placing nearby numbers.
   const ordered = selected === null ? rows : [...rows].sort((a, b) => +isSelected(b) - +isSelected(a));
   for (const row of ordered) {
     const { centerX, centerY } = row.entries[0];
@@ -61,7 +59,6 @@ export function photoMarkers(
         continue;
       }
     }
-    // In a very dense area keep the number anchored. The list can still select it.
     let badge = candidate(false);
     for (const [dx, dy] of offsets) {
       const next = candidate(false, dx, dy);

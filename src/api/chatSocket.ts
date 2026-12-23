@@ -25,7 +25,6 @@ class ChatSocketManager {
   private connectToken: string | null = null;
 
   constructor() {
-    // Never deliver one user's queued messages through the next user's session.
     subscribeUserChange(() => this.disconnect());
   }
 
@@ -35,7 +34,6 @@ class ChatSocketManager {
         const WS = WebSocket as any;
         return new WS(WS_URL, [], { headers: { 'User-Agent': 'IsajjimApp/1.0' } });
       },
-      // Runs before every attempt, so reconnects use a token renewed in the meantime.
       beforeConnect: (client) => {
         this.connectToken = getAccessToken();
         client.connectHeaders = { Authorization: `Bearer ${this.connectToken}` };
@@ -43,10 +41,9 @@ class ChatSocketManager {
       reconnectDelay: 3000,
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
-      debug: () => {}, // Never log frames with credentials or private messages.
+      debug: () => {},
       onConnect: () => {
         console.log('[WS] CONNECTED ✓');
-        // 모든 구독 재등록 (최초 연결 + 재연결 모두 처리)
         this.subs.forEach((_, id) => this.doSubscribe(id));
         this.flushQueue();
         this.disconnectIfIdle();
@@ -60,7 +57,6 @@ class ChatSocketManager {
       onWebSocketError: (evt) => console.error('[WS] WebSocket ERROR:', evt),
       onDisconnect: () => {
         console.warn('[WS] DISCONNECTED → 3초 후 재연결 시도');
-        // stompSub 참조 초기화 (재연결 시 onConnect에서 새로 등록됨)
         this.subs.forEach((sub, id) => {
           this.subs.set(id, { ...sub, stompSub: undefined });
         });
@@ -93,8 +89,6 @@ class ChatSocketManager {
     return this.client?.connected ?? false;
   }
 
-  // destination: '/sub/chat/rooms/{roomId}' 또는 '/sub/user/{userId}'
-  // onSubscribed: 처음 구독했을 때와 재연결로 다시 구독했을 때마다 부른다.
   subscribe(destination: string, handler: Handler, onSubscribed?: () => void): () => void {
     const id = `sub-${this.counter++}`;
     this.subs.set(id, { destination, handler, onSubscribed });
@@ -131,8 +125,6 @@ class ChatSocketManager {
       const item = { roomId, content, type };
       this.sendQueue.push(item);
       this.ensureConnected();
-      // Only retry messages that have not been published. Remove them
-      // from the reconnect queue before offering a manual retry.
       setTimeout(() => {
         if (!this.sendQueue.includes(item)) return;
         this.sendQueue = this.sendQueue.filter(queued => queued !== item);
@@ -144,7 +136,6 @@ class ChatSocketManager {
     this.doPublish(roomId, content, type);
   }
 
-  // A message sent just before leaving the room still needs the connection.
   private disconnectIfIdle(): void {
     if (this.subs.size === 0 && this.sendQueue.length === 0) this.disconnect();
   }
@@ -153,7 +144,6 @@ class ChatSocketManager {
     console.log('[WS] disconnect');
     this.subs.forEach(sub => sub.stompSub?.unsubscribe());
     this.subs.clear();
-    // reconnectDelay 무력화 후 종료 (의도적 disconnect는 재연결 안 함)
     if (this.client) {
       this.client.reconnectDelay = 0;
       this.client.deactivate();

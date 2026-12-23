@@ -65,11 +65,10 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingTop: 65, // 헤더 높이만큼 여백 추가
+    paddingTop: 65,
     alignItems: 'center',
   },
 
-  // ── Desktop ──────────────────────────────────────────
   contentWrapper: {
     flexDirection: 'row',
     flex: 1,
@@ -102,7 +101,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  // ── Typography ───────────────────────────────────────
   title: {
     fontSize: 64,
     fontWeight: '600',
@@ -120,7 +118,6 @@ const styles = StyleSheet.create({
     textAlign: 'left',
   },
 
-  // ── Button ───────────────────────────────────────────
   startButton: {
     height: 48,
     backgroundColor: '#F36845',

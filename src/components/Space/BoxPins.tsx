@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export interface Pin {
   id: string;
   label: string;
-  position: [number, number, number]; // m
+  position: [number, number, number];
 }
 
 const OFFSCREEN = -9999;
@@ -18,7 +18,6 @@ export function usePinPositions(pins: readonly Pin[]) {
 }
 type Positions = ReturnType<typeof usePinPositions>;
 
-// Canvas 안에서 상자 윗면의 화면 좌표를 구한다. 웹과 앱 모두 같은 방식으로 이름표를 겹쳐 그린다.
 export function PinTracker({ pins, positions }: { pins: readonly Pin[]; positions: Positions }) {
   const { camera, size } = useThree();
   const point = useRef(new THREE.Vector3());

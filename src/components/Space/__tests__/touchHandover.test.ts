@@ -5,7 +5,6 @@ import { releaseTouches } from '../touchHandover';
 
 type Listener = (event: any) => void;
 
-// @react-three/fiber가 네이티브에서 쓰는 가짜 canvas와 같은 동작
 function fakeCanvas() {
   const listeners = new Map<string, Listener[]>();
   const canvas: any = {
@@ -37,7 +36,6 @@ describe('두 손가락 확대 뒤의 회전', () => {
     touch('pointerup', id, 250);
   };
 
-  // 첫 손가락이 닿은 뒤 확대가 터치를 가져가 pointerup이 오지 않는다. 다음 터치의 번호는 같을 수도 다를 수도 있다.
   it.each([0, 1])('손가락 번호가 %i이어도 카메라가 깨지지 않고 한 손가락 회전만 한다', nextId => {
     const { camera, canvas, controls, touch } = setUp();
     touch('pointerdown', 0, 100);

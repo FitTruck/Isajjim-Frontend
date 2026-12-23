@@ -40,7 +40,6 @@ export function BrandMark({ variant = 'large' }: {variant?: keyof typeof marks})
   );
 }
 
-// Keep the same outlines at both sizes without scaling a low-resolution bitmap.
 export function Wordmark({large = false}: {large?: boolean}) {
   return (
     <Svg width={large ? 92 : 55} height={large ? 40 : 24} viewBox="0 0 92 40" fill="#000" accessible={large} accessibilityLabel="이사찜">

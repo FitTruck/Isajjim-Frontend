@@ -12,7 +12,6 @@ interface Props {
   onVoiceHelp: () => void;
 }
 
-// The draft lives here so that typing does not render the whole conversation again.
 export default function MessageComposer({
   enabled, isSendingImages, paddingBottom, onSend, onPickImages, onVoiceHelp,
 }: Props) {
