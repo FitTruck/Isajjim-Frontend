@@ -9,6 +9,7 @@ import { getRooms } from '../../api/chatApi';
 import { useAuth } from '../../context/AuthContext';
 import { setRedirectPath } from '../../auth/tokenStorage';
 import type { RootStackParamList } from '../../types/navigation';
+import { openTab } from './openTab';
 
 export const brand = '#FF480E';
 const glass = ['#fff', '#eee', '#f6f6f6', '#fff'] as const;
@@ -80,8 +81,9 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   useFocusEffect(useCallback(() => {
     let active = true;
-    setUnread(0);
-    if (isAuthenticated) {
+    // Coming back keeps the last count until the new one arrives, so the badge does not blink.
+    if (!isAuthenticated) setUnread(0);
+    else {
       Promise.all([getRooms(), readHiddenRooms()]).then(([rooms, hidden]) => {
         if (active) setUnread(filterRooms(rooms, hidden).reduce((n, room) => n + (room.unreadCount || 0), 0));
       }).catch(() => { /* Keep the inbox accessible if the count is unavailable. */ });
@@ -89,7 +91,7 @@ export function NotificationBell() {
     return () => { active = false; };
   }, [isAuthenticated]));
   const open = () => {
-    if (isAuthenticated) navigation.navigate('MyChat');
+    if (isAuthenticated) openTab(navigation, 'chat');
     else {
       setRedirectPath('MyChat');
       navigation.navigate('Login');

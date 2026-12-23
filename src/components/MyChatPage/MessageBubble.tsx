@@ -44,7 +44,7 @@ export default function MessageBubble({ group, mine, preview, retry, onError }: 
               <TouchableOpacity key={index} accessibilityRole="imagebutton" accessibilityLabel="사진 크게 보기"
                 onPress={() => preview(uri)}>
                 <Image source={{ uri }} style={{ width: photos.length === 3 && !index ? size : cell, height: cell }}
-                  contentFit="cover" cachePolicy="memory-disk" />
+                  contentFit="cover" cachePolicy="memory-disk" enforceEarlyResizing />
               </TouchableOpacity>
             ))}
           </View>

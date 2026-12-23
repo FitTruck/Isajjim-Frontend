@@ -1,6 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { ScrollView, StyleSheet, View, Pressable, useWindowDimensions } from 'react-native';
 
+// Full-width photos use several MB each, so only the ones about to be seen stay in memory.
+const NEARBY = 2;
+
 interface Props {
   count: number;
   onChange?: (index: number) => void;
@@ -12,6 +15,7 @@ export default function PhotoPager({ count, onChange, fullHeight = false, render
   const { width } = useWindowDimensions();
   const [frame, setFrame] = useState(Math.min(width, 560));
   const [active, setActive] = useState(0);
+  const [target, setTarget] = useState(-1); // photo jumped to with a dot
   const scroll = useRef<ScrollView>(null);
   const photoWidth = Math.max(frame - 32, 1);
   const stride = photoWidth + 8;
@@ -38,7 +42,7 @@ export default function PhotoPager({ count, onChange, fullHeight = false, render
       >
         {Array.from({ length: count }, (_, i) => (
           <View key={i} style={[styles.photo, { width: photoWidth }, !fullHeight && { height: photoWidth * 4 / 3 }]}>
-            {renderPhoto(i, photoWidth)}
+            {(Math.abs(i - active) <= NEARBY || i === target) && renderPhoto(i, photoWidth)}
           </View>
         ))}
       </ScrollView>
@@ -50,7 +54,10 @@ export default function PhotoPager({ count, onChange, fullHeight = false, render
             accessibilityState={{ selected: active === i }}
             accessibilityLabel={`사진 ${i + 1}`}
             hitSlop={3}
-            onPress={() => scroll.current?.scrollTo({ x: stride * i })}
+            onPress={() => {
+              setTarget(i);
+              scroll.current?.scrollTo({ x: stride * i });
+            }}
             style={[styles.dot, active === i && styles.active]}
           />
         ))}

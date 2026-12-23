@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform,
-  StyleSheet, Text, TextInput, TouchableOpacity, View,
+  StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowUp, Download } from 'lucide-react-native';
+import { Download } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -26,6 +26,7 @@ import { ConversationMessage, groupMessages, MessageGroup } from '../components/
 import { addUnsent, getUnsent, removeUnsent, subscribeUnsent } from '../components/MyChatPage/unsentMessages';
 import ChatAvatar from '../components/MyChatPage/ChatAvatar';
 import MessageBubble from '../components/MyChatPage/MessageBubble';
+import MessageComposer from '../components/MyChatPage/MessageComposer';
 import MoveSummary from '../components/MyChatPage/MoveSummary';
 import SamplePaymentCards from '../components/MyChatPage/SamplePaymentCards';
 
@@ -53,7 +54,6 @@ function Conversation({ route, navigation }: Props) {
     messageId: -1, roomId: -1, senderId: -1, content: mockInitialMessage,
     type: 'TEXT', createdAt: new Date().toISOString(),
   }] : []);
-  const [inputText, setInputText] = useState('');
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(sample ? 'loaded' : 'loading');
   const [revision, setRevision] = useState(0);
   const [isSending, setSending] = useState(false);
@@ -273,32 +273,11 @@ function Conversation({ route, navigation }: Props) {
             <Text style={[styles.name, { textAlign: 'center' }]}>예시 대화 · 메시지를 보낼 수 없어요</Text>
           </View>
         ) : (
-          <View style={[styles.inputBar, { paddingBottom: 12 + (keyboard ? 0 : insets.bottom) }]}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 보내기" disabled={!ready || isSending}
-              style={styles.add} onPress={sendImages}>
-              {isSending ? <ActivityIndicator color="#FF480E" /> : (
-                <Image source={require('../../assets/figma/20618733bb0ca94c.svg')} style={{ width: 24, height: 24 }} />
-              )}
-            </TouchableOpacity>
-            <View style={styles.field}>
-              <TextInput
-                style={styles.input} value={inputText} editable={ready} onChangeText={setInputText}
-                accessibilityLabel="메시지 입력" placeholder="메시지 입력" placeholderTextColor="#888"
-                selectionColor="#FF480E" multiline numberOfLines={Platform.OS === 'web' ? 1 : undefined} maxLength={2000}
-              />
-              {inputText.trim() ? (
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="메시지 보내기" style={styles.send}
-                  disabled={!ready} onPress={() => { send(inputText.trim(), 'TEXT'); setInputText(''); }}>
-                  <ArrowUp size={22} color="#FFF" />
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="음성 입력 안내" style={styles.mic}
-                  onPress={() => setNotice('메시지 입력란을 누른 후 기기의 키보드에서 음성 입력을 선택해 주세요.')}>
-                  <Image source={require('../../assets/figma/5f59d59766e52f2d.svg')} style={{ width: 24, height: 24 }} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
+          <MessageComposer
+            enabled={ready} isSendingImages={isSending} paddingBottom={12 + (keyboard ? 0 : insets.bottom)}
+            onSend={text => send(text, 'TEXT')} onPickImages={sendImages}
+            onVoiceHelp={() => setNotice('메시지 입력란을 누른 후 기기의 키보드에서 음성 입력을 선택해 주세요.')}
+          />
         )}
       </KeyboardAvoidingView>
 
@@ -343,15 +322,6 @@ const styles = StyleSheet.create({
   history: { paddingHorizontal: 16, paddingTop: 118, paddingBottom: 16, gap: 20 },
   error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
   errorText: { fontFamily: 'Pretendard-SemiBold', fontSize: 20, lineHeight: 28 },
-  inputBar: { padding: 12, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  add: { ...glass, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  field: { ...glass, flex: 1, flexDirection: 'row', alignItems: 'flex-end', minHeight: 44 },
-  input: {
-    flex: 1, paddingLeft: 16, paddingRight: 8, paddingVertical: 10, minHeight: 44, maxHeight: 120,
-    fontSize: 17, fontFamily: 'Pretendard-Regular', lineHeight: 24, letterSpacing: -0.17,
-  },
-  mic: { padding: 10 },
-  send: { margin: 5, width: 34, height: 34, borderRadius: 17, backgroundColor: '#FF480E', alignItems: 'center', justifyContent: 'center' },
   previewSave: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24 },
   saveText: { color: '#FFF', fontSize: 14, fontFamily: 'Pretendard-SemiBold' },
 });

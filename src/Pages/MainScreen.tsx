@@ -12,6 +12,7 @@ import CameraCapture from '../components/MainPage/CameraCapture';
 import PhotoSelector, { PhotoHeader } from '../components/MainPage/PhotoSelector';
 import AnalysisProgress, { UploadProgress } from '../components/MainPage/AnalysisProgress';
 import { submitPhotos } from '../components/MainPage/estimatePhotos';
+import { readDroppedPhotos } from '../components/MainPage/droppedPhotos';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
 type Stage = 'camera' | 'gallery' | 'review' | 'analysis';
@@ -62,21 +63,7 @@ export default function MainScreen({ navigation }: Props) {
       const files = Array.from(event.dataTransfer?.files ?? []).filter(f => f.type.startsWith('image/'));
       if (!files.length || upload.current) return;
       try {
-        const images = await Promise.all(files.map(file => new Promise<UploadedImage>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = reject;
-          reader.onload = () => {
-            const image = new window.Image();
-            image.onerror = reject;
-            image.onload = () => resolve({
-              fileName: file.name, mimeType: file.type, localUri: image.src,
-              width: image.width, height: image.height,
-            });
-            image.src = String(reader.result);
-          };
-          reader.readAsDataURL(file);
-        })));
-        addPhotos(images);
+        addPhotos(await readDroppedPhotos(files));
         setStage('gallery');
       } catch {
         setError('사진을 불러오지 못했어요. 파일을 확인해 주세요.');

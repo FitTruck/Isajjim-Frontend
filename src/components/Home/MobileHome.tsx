@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,10 +8,11 @@ import { Image } from 'expo-image';
 import { RootStackParamList } from '../../types/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useEstimate } from '../../context/EstimateContext';
-import { setRedirectPath } from '../../auth/tokenStorage';
+import { getMyUserId, setRedirectPath } from '../../auth/tokenStorage';
 import { EstimateData, formatTruckType, getEstimates } from '../../api/estimateApi';
 import { Brand } from '../common/Brand';
 import BottomTabBar, { TabKey } from '../common/BottomTabBar';
+import { openTab } from '../common/openTab';
 import { brand, NotificationBell, PrimaryButton, useStartEstimate } from '../common/MobileUI';
 import Discover from './Discover';
 
@@ -53,7 +54,7 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
   const resume = () => {
     if (!draft && latest) {
       if (submitted || !latest.images?.length) {
-        navigation.navigate('MyEstimate');
+        openTab(navigation, 'estimate');
         return;
       }
       // The list API already returns the full analysis and image URLs.
@@ -109,22 +110,28 @@ export default function MobileHome() {
   const [state, setState] = useState<'ready' | 'loading' | 'error'>('ready');
   const [attempt, setAttempt] = useState(0);
   const hasDraft = !!requestData?.analysisResult;
+  const loadedFor = useRef<number | null>(undefined); // user whose estimate is on screen
 
   useFocusEffect(useCallback(() => {
     if (!isAuthenticated || hasDraft) {
+      loadedFor.current = undefined;
       setLatest(undefined);
       setState('ready');
       return;
     }
     let active = true;
-    setState('loading');
+    const user = getMyUserId();
+    // Coming back keeps the last answer on screen while the new one loads.
+    const keep = loadedFor.current === user;
+    if (!keep) setState('loading');
     getEstimates().then(data => {
       if (!active) return;
       const completed = data.filter(item => item.aiStatus === 'COMPLETED')
         .sort((a, b) => (b.createdDate ?? '').localeCompare(a.createdDate ?? '') || b.estimateId - a.estimateId);
+      loadedFor.current = user;
       setLatest(completed[0]);
       setState('ready');
-    }).catch(() => { if (active) setState('error'); });
+    }).catch(() => { if (active && !keep) setState('error'); });
     return () => { active = false; };
   }, [isAuthenticated, hasDraft, attempt]));
 
@@ -132,9 +139,7 @@ export default function MobileHome() {
     if (!isAuthenticated && (tab === 'estimate' || tab === 'chat')) {
       setRedirectPath(tab === 'estimate' ? 'MyEstimate' : 'MyChat');
       navigation.navigate('Login');
-    } else if (tab === 'chat') navigation.navigate('MyChat');
-    else if (tab === 'settings') navigation.navigate('Settings');
-    else if (tab === 'estimate') navigation.navigate('MyEstimate');
+    } else openTab(navigation, tab);
   };
 
   return (
