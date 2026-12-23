@@ -20,9 +20,7 @@ npx expo start --web --port 8081   # 특정 포트로 웹 실행
 # Bin Packing 알고리즘 단위 테스트
 npx jest src/binPacking/__tests__/packer.test.ts
 
-# 시뮬레이션 로컬 테스트
-python3 cors_server.py             # 로컬 PLY 서버 실행 (포트 8082, CORS 허용)
-# 브라우저에서 http://localhost:8081/simulation-test 접속
+# 시뮬레이션 테스트: 웹 실행 후 http://localhost:8081/simulation-test 접속
 ```
 
 ## Environment Variables
@@ -130,7 +128,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
 - `prevTrucksRef`로 이전 상태 비교, `scheduleNextRef`로 순환 의존성 방지
 
 ### Coordinate System
-- **PLY 파일**: 미터(m) 단위, AI 서버가 절대 크기로 제공
+- **백엔드 가구 치수**: 밀리미터(mm) 단위
 - **binPacking**: 센티미터(cm) 단위
 - **Three.js**: 미터(m) 단위 (binPacking 결과 ÷100 변환)
 
@@ -142,9 +140,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://api.isajjim.kro.kr
 - `label`: UI 표시용 라벨 (예: `"BED"`, `"SOFA"`)
 - `type`: 가구 타입 (예: `"SINGLE_BED"`, `"THREE_SEATER_SOFA"`)
 - `quantity`: 수량
-- `ply_url`: PLY 파일 URL (AI 서버 제공, `'BOX_PLACEHOLDER'` 가능)
-
-**중요**: `width`, `depth`, `height`, `volume` 필드는 무시됨. PLY 파일의 바운딩박스를 직접 사용.
+- `width`, `depth`, `height`: 가구 치수 (mm)
 
 ### Truck Types
 트럭 사양 (`TRUCK_DIMENSIONS` in `src/types/simulation.ts`):
@@ -164,7 +160,7 @@ npx jest src/binPacking/__tests__/packer.test.ts
 
 ### Simulation Test Page
 `SimulationTest.tsx` - 3D 시뮬레이션 단독 테스트:
-- 로컬 PLY 파일 사용 (`src/binPacking/assets/aligned/`)
+- 파일에 적힌 테스트 가구 치수 사용
 - 트럭 타입 선택 (자동/1ton/2.5ton/5ton)
 - 가구 개수 조절 (1~19개)
 

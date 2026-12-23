@@ -104,6 +104,5 @@ export interface MultiTruckResult {
  */
 export interface PackingOptions {
   supportRatio?: number; // 지지 비율 (기본 0.7 = 70%)
-  allowTilt?: boolean; // 6방향 회전 허용 (기본 false)
   cornerFirst?: boolean; // 코너 우선 배치 (기본 true)
 }
