@@ -1,3 +1,4 @@
+import './src/utils/defaultFont'; // 다른 import보다 먼저 실행되어야 한다.
 import { getStateFromPath as parsePath, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EstimateProvider } from './src/context/EstimateContext';
@@ -6,7 +7,7 @@ import { navigationRef } from './src/auth/navigationRef';
 import { stripWebCallbackQuery } from './src/auth/webCallback';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { Text, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { useEffect } from 'react';
 import { registerFCMToken, setupNotificationTapHandler } from './src/utils/fcm';
 import { getAccessToken } from './src/auth/tokenStorage';
@@ -55,39 +56,6 @@ const PRETENDARD_FONTS = {
   'Pretendard-Black':      require('./assets/fonts/Pretendard-Black.otf'),
 };
 
-const PRETENDARD_WEIGHT_MAP = [
-  { weight: 100, src: require('./assets/fonts/Pretendard-Thin.otf') },
-  { weight: 200, src: require('./assets/fonts/Pretendard-ExtraLight.otf') },
-  { weight: 300, src: require('./assets/fonts/Pretendard-Light.otf') },
-  { weight: 400, src: require('./assets/fonts/Pretendard-Regular.otf') },
-  { weight: 500, src: require('./assets/fonts/Pretendard-Medium.otf') },
-  { weight: 600, src: require('./assets/fonts/Pretendard-SemiBold.otf') },
-  { weight: 700, src: require('./assets/fonts/Pretendard-Bold.otf') },
-  { weight: 800, src: require('./assets/fonts/Pretendard-ExtraBold.otf') },
-  { weight: 900, src: require('./assets/fonts/Pretendard-Black.otf') },
-];
-
-function injectPretendardCSS() {
-  if (typeof document === 'undefined') return;
-  if (document.getElementById('pretendard-css')) return;
-  let css = '';
-  for (const { weight, src } of PRETENDARD_WEIGHT_MAP) {
-    if (typeof src === 'string') {
-      css += `@font-face{font-family:'Pretendard';font-weight:${weight};src:url('${src}') format('opentype');}\n`;
-    }
-  }
-  if (!css) return;
-  const el = document.createElement('style');
-  el.id = 'pretendard-css';
-  el.textContent = css;
-  document.head.appendChild(el);
-}
-
-if (!(Text as any).defaultProps) (Text as any).defaultProps = {};
-(Text as any).defaultProps.style = {
-  fontFamily: Platform.OS === 'web' ? 'Pretendard' : 'Pretendard-Regular',
-};
-
 // createNativeStackNavigator: 네비게이션 엔진을 생성하는 함수임.
 // 두 가지 컴포넌트를 갖고 있다.
 // 1. Stack.Navigator: 네비게이션의 전체적인 설정을 담당하는 부분
@@ -97,10 +65,6 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(PRETENDARD_FONTS);
-
-  useEffect(() => {
-    if (fontsLoaded && Platform.OS === 'web') injectPretendardCSS();
-  }, [fontsLoaded]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
