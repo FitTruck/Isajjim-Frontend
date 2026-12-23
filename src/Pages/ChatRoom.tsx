@@ -14,8 +14,8 @@ import * as MediaLibrary from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { ScrollView } from 'react-native';
 import { RootStackParamList } from '../types/navigation';
-import { ChatMessage, ChatRoomTarget } from '../types/chat';
-import { createOrGetRoom, getMessages, markRead, getChatPresignedUrls, MESSAGE_PAGE_SIZE } from '../api/chatApi';
+import { ChatMessage } from '../types/chat';
+import { getChatPresignedUrls, MESSAGE_PAGE_SIZE } from '../api/chatApi';
 import { chatSocket } from '../api/chatSocket';
 import { uploadFile } from '../api/uploadFile';
 import { getMyUserId } from '../auth/tokenStorage';
@@ -24,6 +24,7 @@ import { RoundButton } from '../components/common/MobileUI';
 import { ActionSheet } from '../components/common/AccountUI';
 import { ConversationMessage, groupMessages, MessageGroup } from '../components/MyChatPage/conversation';
 import { addUnsent, getUnsent, removeUnsent, subscribeUnsent } from '../components/MyChatPage/unsentMessages';
+import { useChatMessages } from '../components/MyChatPage/useChatMessages';
 import ChatAvatar from '../components/MyChatPage/ChatAvatar';
 import MessageBubble from '../components/MyChatPage/MessageBubble';
 import MessageComposer from '../components/MyChatPage/MessageComposer';
@@ -48,18 +49,16 @@ function Conversation({ route, navigation }: Props) {
   const insets = useSafeAreaInsets();
   const myUserId = getMyUserId();
   const isFocused = useIsFocused();
-  const [target, setTarget] = useState<ChatRoomTarget>({ name: targetName, profileImageUrl: targetProfileImageUrl });
-  const [roomId, setRoomId] = useState(initialId);
-  const [messages, setMessages] = useState<ConversationMessage[]>(() => sample ? [{
+  const chat = useChatMessages({ roomId: initialId, targetId, enabled: isFocused && !sample });
+  const { roomId, messages, isLoadingMore } = chat;
+  const target = chat.target ?? { name: targetName, profileImageUrl: targetProfileImageUrl };
+  const status = sample ? 'loaded' : chat.status;
+  const [sampleMessages] = useState<ConversationMessage[]>(() => sample ? [{
     messageId: -1, roomId: -1, senderId: -1, content: mockInitialMessage,
     type: 'TEXT', createdAt: new Date().toISOString(),
   }] : []);
-  const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(sample ? 'loaded' : 'loading');
-  const [revision, setRevision] = useState(0);
   const [isSending, setSending] = useState(false);
   const [previewUri, setPreviewUri] = useState<string>();
-  const [nextPage, setNextPage] = useState<number>();
-  const [isLoadingMore, setLoadingMore] = useState(false);
   const [more, setMore] = useState(false);
   const [notice, setNotice] = useState('');
   const [keyboard, setKeyboard] = useState(false);
@@ -72,7 +71,13 @@ function Conversation({ route, navigation }: Props) {
   const scrollPending = useRef(true); // 다음에 목록이 바뀌면 마지막 메시지로 간다.
   const fromEnd = useRef(0); // 지금 보는 곳에서 목록 끝까지의 거리
   const unsent = useSyncExternalStore(subscribeUnsent, () => getUnsent(roomId), () => getUnsent(roomId));
-  const groups = useMemo(() => groupMessages([...messages, ...unsent]), [messages, unsent]);
+  const groups = useMemo(() => groupMessages([...sampleMessages, ...messages, ...unsent]), [sampleMessages, messages, unsent]);
+  const latestId = messages.at(-1)?.messageId;
+  // 목록을 새로 그리거나 새 메시지가 오면 마지막 메시지로 간다. 바로 아래 effect보다 먼저 실행되어야 한다.
+  React.useLayoutEffect(() => {
+    scrollPending.current = true;
+    fromEnd.current = 0;
+  }, [status, latestId]);
   // react-native-web에는 maintainVisibleContentPosition이 없어, 이전 메시지가 위에 붙으면 보던 위치로 직접 맞춘다.
   React.useLayoutEffect(() => {
     if (Platform.OS !== 'web' || scrollPending.current || fromEnd.current < LATEST_THRESHOLD) return;
@@ -90,59 +95,13 @@ function Conversation({ route, navigation }: Props) {
     return () => { show.remove(); hide.remove(); };
   }, [isFocused]);
 
-  useEffect(() => {
-    if (!isFocused || sample) return;
-    let active = true;
-    let unsubscribe: (() => void) | undefined;
-    const init = async () => {
-      setStatus('loading');
-      let id = initialId;
-      if (!id && targetId) {
-        const room = await createOrGetRoom(targetId);
-        if (!active) return;
-        id = room.roomId;
-        setTarget(room.target);
-      }
-      if (!id) throw new Error('Missing chat room');
-      const currentId = id;
-      setRoomId(currentId);
-      const data = await getMessages(currentId, 0);
-      if (!active) return;
-      setMessages([...data.messages].reverse());
-      setNextPage(data.hasNext ? 1 : undefined);
-      scrollPending.current = true;
-      fromEnd.current = 0;
-      setStatus('loaded');
-      const read = () => markRead(currentId).catch(() => {});
-      unsubscribe = chatSocket.subscribe('/sub/chat/rooms/' + currentId, (msg: ChatMessage) => {
-        if (!active) return;
-        scrollPending.current = true;
-        setMessages(prev => prev.some(m => m.messageId === msg.messageId) ? prev : [...prev, msg]);
-        read();
-      });
-      read();
-    };
-    init().catch(() => { if (active) setStatus('error'); });
-    return () => { active = false; unsubscribe?.(); };
-  }, [initialId, targetId, sample, revision, isFocused]);
-
   const loadMore = async () => {
-    if (sample || !roomId || isLoadingMore || nextPage == null) return;
-    if (fromEnd.current < LATEST_THRESHOLD) return;
+    if (!chat.hasMore || isLoadingMore || fromEnd.current < LATEST_THRESHOLD) return;
     scrollPending.current = false;
-    setLoadingMore(true);
     try {
-      const data = await getMessages(roomId, nextPage);
-      setMessages(prev => {
-        const existing = new Set(prev.map(m => m.messageId));
-        const older = [...data.messages].reverse().filter(m => !existing.has(m.messageId));
-        return [...older, ...prev];
-      });
-      setNextPage(data.hasNext ? nextPage + 1 : undefined);
+      await chat.loadMore();
     } catch {
       setNotice('이전 메시지를 불러오지 못했어요.');
-    } finally {
-      setLoadingMore(false);
     }
   };
 
@@ -220,7 +179,7 @@ function Conversation({ route, navigation }: Props) {
         {status === 'loading' ? <ActivityIndicator style={styles.flex} color="#FF480E" /> : status === 'error' ? (
           <View style={styles.error}>
             <Text style={styles.errorText}>채팅방을 불러오지 못했어요</Text>
-            <TouchableOpacity accessibilityRole="button" style={styles.tag} onPress={() => setRevision(n => n + 1)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.tag} onPress={chat.retry}>
               <Text style={styles.name}>다시 시도</Text>
             </TouchableOpacity>
           </View>

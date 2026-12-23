@@ -10,10 +10,16 @@ const SEND_TIMEOUT_MS = 8000;
 
 type Handler = (body: any) => void;
 
+interface Subscription {
+  destination: string;
+  handler: Handler;
+  onSubscribed?: () => void;
+  stompSub?: StompSubscription;
+}
+
 class ChatSocketManager {
   private client: Client | null = null;
-  // subId → { destination, stompSub, handler }
-  private subs = new Map<string, { destination: string; handler: Handler; stompSub?: StompSubscription }>();
+  private subs = new Map<string, Subscription>();
   private sendQueue: { roomId: number; content: string; type: 'TEXT' | 'IMAGE' }[] = [];
   private counter = 0;
   private connectToken: string | null = null;
@@ -41,9 +47,7 @@ class ChatSocketManager {
       onConnect: () => {
         console.log('[WS] CONNECTED ✓');
         // 모든 구독 재등록 (최초 연결 + 재연결 모두 처리)
-        this.subs.forEach((sub, id) => {
-          this.doSubscribe(id, sub.destination, sub.handler);
-        });
+        this.subs.forEach((_, id) => this.doSubscribe(id));
         this.flushQueue();
         this.disconnectIfIdle();
       },
@@ -73,24 +77,30 @@ class ChatSocketManager {
     console.log('[WS] activate()');
   }
 
-  private doSubscribe(id: string, destination: string, handler: Handler): void {
-    if (!this.client?.connected) return;
-    console.log('[WS] SUBSCRIBE →', destination);
-    const stompSub = this.client.subscribe(destination, (frame: IMessage) => {
-      try { handler(JSON.parse(frame.body)); }
+  private doSubscribe(id: string): void {
+    const sub = this.subs.get(id);
+    if (!sub || !this.client?.connected) return;
+    console.log('[WS] SUBSCRIBE →', sub.destination);
+    const stompSub = this.client.subscribe(sub.destination, (frame: IMessage) => {
+      try { sub.handler(JSON.parse(frame.body)); }
       catch (e) { console.error('[WS] 파싱 오류:', e); }
     });
-    const existing = this.subs.get(id);
-    if (existing) this.subs.set(id, { ...existing, stompSub });
+    this.subs.set(id, { ...sub, stompSub });
+    sub.onSubscribed?.();
+  }
+
+  get connected(): boolean {
+    return this.client?.connected ?? false;
   }
 
   // destination: '/sub/chat/rooms/{roomId}' 또는 '/sub/user/{userId}'
-  subscribe(destination: string, handler: Handler): () => void {
+  // onSubscribed: 처음 구독했을 때와 재연결로 다시 구독했을 때마다 부른다.
+  subscribe(destination: string, handler: Handler, onSubscribed?: () => void): () => void {
     const id = `sub-${this.counter++}`;
-    this.subs.set(id, { destination, handler });
+    this.subs.set(id, { destination, handler, onSubscribed });
 
-    if (this.client?.connected) {
-      this.doSubscribe(id, destination, handler);
+    if (this.connected) {
+      this.doSubscribe(id);
     } else {
       this.ensureConnected();
     }
