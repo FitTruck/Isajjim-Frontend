@@ -86,7 +86,7 @@ function PhotoStrip({ images }: { images: InventoryImage[] }) {
       {current != null && (
         <ImageViewerModal
           visible initialIndex={current} count={sources.length} onClose={() => setCurrent(null)}
-          renderImage={(i, width, height) => <Image source={{ uri: sources[i] }} style={{ width, height }} contentFit="contain" />}
+          renderImage={(i, width, height) => <Image source={{ uri: sources[i] }} accessible accessibilityLabel={`사진 ${i + 1}`} style={{ width, height }} contentFit="contain" />}
         />
       )}
     </>

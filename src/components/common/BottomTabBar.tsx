@@ -38,8 +38,8 @@ export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) 
   return (
     <View pointerEvents="box-none" style={[styles.bar, {bottom: Math.max(bottom, 16)}]}>
       {liquidGlass
-        ? <GlassView colorScheme="light" style={styles.tabs}>{items}</GlassView>
-        : <BlurView tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
+        ? <GlassView accessibilityRole="tabbar" colorScheme="light" style={styles.tabs}>{items}</GlassView>
+        : <BlurView accessibilityRole="tabbar" tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
       <Pressable accessibilityRole="button" accessibilityLabel="이삿짐 촬영" onPress={startEstimate}
         style={({pressed}) => [styles.scan, pressed && {opacity: 0.8}]}>
         <Image source={require('../../../assets/figma/2719e668297488eb.svg')} style={{width: 32, height: 32}} />

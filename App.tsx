@@ -1,4 +1,5 @@
 import './src/utils/defaultFont';
+import './src/utils/decorativeImages';
 import { getStateFromPath as parsePath, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EstimateProvider } from './src/context/EstimateContext';
