@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { getPreferences, shouldNotify } from './notificationPreferences';
 import { getAccessToken } from '../auth/tokenStorage';
 import api from '../api/axiosInstance';
-import { navigateTo } from '../auth/navigationRef';
+import { openChatRoom } from '../auth/navigationRef';
 
 if (Platform.OS === 'android') {
   Notifications.setNotificationChannelAsync('default', {
@@ -103,17 +103,25 @@ async function unregisterDevice(): Promise<boolean> {
   }
 }
 
+let handledResponse: string | null = null;
+
+function openTappedChat({ notification }: Notifications.NotificationResponse) {
+  Notifications.clearLastNotificationResponse();
+  const { identifier, content } = notification.request;
+  const key = `${identifier}:${notification.date}`;
+  if (key === handledResponse) return;
+  handledResponse = key;
+  if (!getAccessToken()) return;
+  const roomId = Number(content.data?.roomId);
+  if (Number.isSafeInteger(roomId) && roomId > 0) {
+    openChatRoom({ roomId, targetName: content.title ?? '채팅' });
+  }
+}
+
 export function setupNotificationTapHandler(): () => void {
-  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-    if (!getAccessToken()) return;
-    const roomId = Number(response.notification.request.content.data?.roomId);
-    const title = response.notification.request.content.title ?? '채팅';
-    if (Number.isSafeInteger(roomId) && roomId > 0) {
-      navigateTo('ChatRoom', {
-        roomId,
-        targetName: title,
-      });
-    }
-  });
+  const sub = Notifications.addNotificationResponseReceivedListener(openTappedChat);
+  // 앱을 켠 알림은 리스너를 등록하기 전에 도착해 이벤트로 오지 않는다.
+  const launchResponse = Notifications.getLastNotificationResponse();
+  if (launchResponse) openTappedChat(launchResponse);
   return () => sub.remove();
 }
