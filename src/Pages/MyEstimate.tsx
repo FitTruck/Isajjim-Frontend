@@ -12,8 +12,6 @@ import { Package, Truck, RefreshCw, ClipboardList, X, ChevronRight, Calendar, Ma
 import { Image, ImageLoadEventData } from 'expo-image';
 import { RootStackParamList } from '../types/navigation';
 import { getMyUserId } from '../auth/tokenStorage';
-import BottomTabBar from '../components/common/BottomTabBar';
-import { openTab } from '../components/common/openTab';
 import ImageViewerModal from '../components/common/ImageViewerModal';
 import { releaseOriginals } from '../components/common/releaseOriginals';
 import {
@@ -449,8 +447,6 @@ export default function MyEstimate({ navigation }: Props) {
       >
         {renderBody()}
       </ScrollView>
-
-      {isMobile && !selected && <BottomTabBar activeTab="estimate" onTabPress={tab => openTab(navigation, tab)} />}
 
       {selected && (
         <DetailModal estimate={selected.estimate} displayIndex={selected.displayIndex} onClose={() => setSelected(null)} />

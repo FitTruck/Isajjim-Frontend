@@ -7,7 +7,7 @@ import { navigationRef } from './src/auth/navigationRef';
 import { stripWebCallbackQuery } from './src/auth/webCallback';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useEffect } from 'react';
 import { registerFCMToken, setupNotificationTapHandler } from './src/utils/fcm';
 import { getAccessToken } from './src/auth/tokenStorage';
@@ -24,6 +24,7 @@ import Main from './src/Pages/Main';
 import LoginPage from './src/Pages/LoginPage';
 import AuthCallbackPage from './src/Pages/AuthCallbackPage';
 import AuthFailedPage from './src/Pages/AuthFailedPage';
+import MainTabBar from './src/components/common/MainTabBar';
 import SplashPage, { SplashLogo } from './src/Pages/SplashPage';
 import SettingsPage from './src/Pages/SettingsPage';
 import PersonalInfoPage from './src/Pages/PersonalInfoPage';
@@ -106,6 +107,12 @@ export default function App() {
         <NavigationContainer linking={linking} ref={navigationRef}>
           <Stack.Navigator
             initialRouteName="Splash"
+            layout={({ children, state }) => (
+              <View style={{ flex: 1, overflow: 'hidden' }}>
+                {children}
+                <MainTabBar route={state.routes[state.index].name} />
+              </View>
+            )}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: 'white' },

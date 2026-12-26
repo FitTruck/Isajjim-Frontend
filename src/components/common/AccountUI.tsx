@@ -4,17 +4,7 @@ import {
   StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RootStackParamList } from '../../types/navigation';
-import BottomTabBar from './BottomTabBar';
-import { openTab } from './openTab';
-
-export function AccountTabs({ active = 'settings' }: { active?: 'chat' | 'settings' }) {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  return <BottomTabBar activeTab={active} onTabPress={tab => openTab(navigation, tab)} />;
-}
 
 export function Avatar({ name, uri, size }: { name: string; uri?: string | null; size: number }) {
   const shape = { width: size, height: size, borderRadius: size / 2 };
