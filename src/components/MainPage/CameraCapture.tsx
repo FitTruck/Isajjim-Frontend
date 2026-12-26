@@ -85,7 +85,7 @@ export default function CameraCapture({ photos, onCapture, onReview, onPick, onE
           </>
         ) : (
           <>
-            <Image source={require('../../../assets/figma/94e27b8e52076033.png')} style={StyleSheet.absoluteFill} blurRadius={40} />
+            <Image source={require('../../../assets/figma/94e27b8e52076033.jpg')} style={StyleSheet.absoluteFill} blurRadius={40} />
             <ScrollView style={styles.overlay} contentContainerStyle={styles.permission}>
               <Image source={require('../../../assets/figma/510db8327f629290.svg')} style={{ width: 28, height: 28 }} />
               <View style={{ gap: 4 }}>

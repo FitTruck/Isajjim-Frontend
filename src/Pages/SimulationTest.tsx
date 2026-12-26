@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Space3D from '../components/Space/Space3D';
+import Space3D from '../components/Space/LazySpace3D';
 import { SimulationFurniture, TruckType } from '../types/simulation';
 
 const ALL_FURNITURE: SimulationFurniture[] = [

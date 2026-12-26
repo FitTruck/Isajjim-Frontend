@@ -95,7 +95,7 @@ export default function AnalysisProgress({ estimateId, expectedPhotos, onBack, o
     <>
       <MobileHeader step={2} title={problem ? '분석 상태 확인' : '분석 중'} onBack={onBack} onClose={onClose} />
       <ScrollView contentContainerStyle={styles.wrapper}>
-        <Image source={require('../../../assets/figma/93a5196b04fb6d5d.gif')} style={styles.illustration} />
+        <Image source={require('../../../assets/figma/93a5196b04fb6d5d.webp')} style={styles.illustration} />
         <View style={{ gap: 8 }}>
           <Text style={styles.title}>{problem ? '분석 결과를 불러오지 못했어요' : 'AI가 이삿짐을 분석하고 있어요'}</Text>
           <Text style={styles.body}>{problem ? problems[problem] : '분석이 완료될 때까지 기다리지 않아도 괜찮아요\n이사에 필요한 정보를 먼저 입력할 수 있어요'}</Text>

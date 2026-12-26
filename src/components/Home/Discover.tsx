@@ -5,15 +5,15 @@ import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-nati
 import { brand, MobileHeader } from '../common/MobileUI';
 
 const listings = [
-  { name: '한결익스프레스', logo: require('../../../assets/figma/d8fe33d9c64dca80.png') },
-  { name: '대한포장이사', logo: require('../../../assets/figma/ecb44a9ad217bd48.png') },
-  { name: '하늘이사', logo: require('../../../assets/figma/6465e1f9db78491b.png') },
-  { name: '한빛이사서비스', logo: require('../../../assets/figma/3e3192917f218c2f.png') },
-  { name: '정직한포장이사', logo: require('../../../assets/figma/694425779b29e0bb.png') },
-  { name: '좋은날이사', logo: require('../../../assets/figma/bd90debe2cf464dc.png') },
-  { name: '대성트랜스', logo: require('../../../assets/figma/0c51544f8095d77d.png') },
-  { name: '우리동네익스프레스', logo: require('../../../assets/figma/3841fe5bba45568d.png') },
-  { name: '빠른손 이사', logo: require('../../../assets/figma/18a9e1cccce1c309.png') },
+  { name: '한결익스프레스', logo: require('../../../assets/figma/d8fe33d9c64dca80.jpg') },
+  { name: '대한포장이사', logo: require('../../../assets/figma/ecb44a9ad217bd48.jpg') },
+  { name: '하늘이사', logo: require('../../../assets/figma/6465e1f9db78491b.jpg') },
+  { name: '한빛이사서비스', logo: require('../../../assets/figma/3e3192917f218c2f.jpg') },
+  { name: '정직한포장이사', logo: require('../../../assets/figma/694425779b29e0bb.jpg') },
+  { name: '좋은날이사', logo: require('../../../assets/figma/bd90debe2cf464dc.jpg') },
+  { name: '대성트랜스', logo: require('../../../assets/figma/0c51544f8095d77d.jpg') },
+  { name: '우리동네익스프레스', logo: require('../../../assets/figma/3841fe5bba45568d.jpg') },
+  { name: '빠른손 이사', logo: require('../../../assets/figma/18a9e1cccce1c309.jpg') },
 ];
 
 const reviews = [
