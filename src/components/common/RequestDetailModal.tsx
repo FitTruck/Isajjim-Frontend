@@ -26,7 +26,7 @@ const LadderTruckMap: {[key: string]: string} = {
 
 const getBoolText = (val?: boolean | null) => val === true ? '있음' : val === false ? '없음' : '-';
 
-const LocationInfoSection = React.memo(({ title, info }: { title: string, info?: LocationInfo }) => {
+const LocationInfoSection = React.memo(function LocationInfoSection({ title, info }: { title: string, info?: LocationInfo }) {
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>

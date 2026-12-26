@@ -11,11 +11,13 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "study:packing": "node scripts/packing-study/build.mjs",
-    "check:mobile": "npm run typecheck && npm test && bash scripts/mobile/check.sh",
+    "check:mobile": "npm run typecheck && npm run lint && npm test && bash scripts/mobile/check.sh",
     "build:android": "bash scripts/mobile/build-android.sh",
     "build:ios": "bash scripts/mobile/build-ios.sh",
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "lint": "expo lint",
+    "format": "prettier --write"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
@@ -86,8 +88,11 @@
     "@types/uuid": "^10.0.0",
     "babel-preset-expo": "^54.0.9",
     "cors": "^2.8.6",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~10.0.0",
     "express": "^5.3.0",
     "jest": "^29.7.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3"
   }
 }

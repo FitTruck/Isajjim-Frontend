@@ -654,4 +654,6 @@ const styles = StyleSheet.create({
   },
 });
 
+Space3D.displayName = 'Space3D';
+
 export default Space3D;
