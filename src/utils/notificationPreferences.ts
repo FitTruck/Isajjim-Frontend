@@ -21,8 +21,10 @@ export function savePreferences(preferences: NotificationPreferences, id = getMy
   return AsyncStorage.setItem(key(id), JSON.stringify(preferences));
 }
 
-export function shouldNotify(preferences: NotificationPreferences, data: Record<string, unknown>) {
+export function shouldNotify(preferences: NotificationPreferences, data: Record<string, unknown> | null) {
   if (!preferences.enabled) return false;
+  // iOS는 payload에 body가 없으면 data를 null로 넘긴다.
+  if (!data) return true;
   if (data.roomId) return preferences.chat;
   if (data.type === 'MARKETING') return preferences.marketing;
   if (data.type === 'OFFER') return preferences.offer;

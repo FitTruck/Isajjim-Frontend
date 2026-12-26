@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { requireNativeModule } from 'expo';
 import * as Notifications from 'expo-notifications';
 import { getPreferences, shouldNotify } from './notificationPreferences';
 import { getAccessToken } from '../auth/tokenStorage';
@@ -65,9 +66,12 @@ export async function registerFCMToken(): Promise<boolean> {
     }
 
     if (stale()) return false;
-    const { data: token } = Platform.OS === 'ios'
-      ? await Notifications.getExpoPushTokenAsync()
-      : await Notifications.getDevicePushTokenAsync();
+    const { data: deviceToken } = await Notifications.getDevicePushTokenAsync();
+    if (stale()) return false;
+    // iOS 기기 토큰은 APNs용이라, 서버가 쓰는 FCM 토큰으로 바꾼다.
+    const token: string = Platform.OS === 'ios'
+      ? await requireNativeModule('FcmToken').fromApnsToken(deviceToken)
+      : deviceToken;
     if (!token || stale()) return false;
 
     return await enqueue(async () => {
