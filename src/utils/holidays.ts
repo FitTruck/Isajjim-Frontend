@@ -25,9 +25,8 @@ export function getKoreanHolidays(year: number): Map<string, string> {
   add(12, 25, '성탄절');
 
   const seollal = lunarToSolar(year, 1, 1);
-  add(seollal.month - 1 === 0 ? 12 : seollal.month - 1,
-    seollal.day === 1 ? new Date(year, seollal.month - 1, 0).getDate() : seollal.day - 1,
-    '설날 연휴');
+  const seollalPrev = new Date(year, seollal.month - 1, seollal.day - 1);
+  add(seollalPrev.getMonth() + 1, seollalPrev.getDate(), '설날 연휴');
   add(seollal.month, seollal.day, '설날');
   const seollalNext = new Date(year, seollal.month - 1, seollal.day + 1);
   add(seollalNext.getMonth() + 1, seollalNext.getDate(), '설날 연휴');
