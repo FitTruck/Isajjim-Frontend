@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GlassView } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -9,6 +10,7 @@ import { getRooms } from '../../api/chatApi';
 import { useAuth } from '../../context/AuthContext';
 import { setRedirectPath } from '../../auth/tokenStorage';
 import type { RootStackParamList } from '../../types/navigation';
+import { liquidGlass } from './liquidGlass';
 import { openTab } from './openTab';
 
 export const brand = '#FF480E';
@@ -64,12 +66,14 @@ interface RoundButtonProps {
 }
 
 export function RoundButton({label, onPress, icon, size = 48, badge = 0}: RoundButtonProps) {
+  const image = <Image source={icons[icon]} style={icon === 'bell' ? {width: 18, height: 19.5} : {width: 24, height: 24}} />;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-      style={({pressed}) => [styles.round, { width: size, height: size }, pressed && styles.dim]}>
-      <LinearGradient colors={glass} locations={[0, 0.23, 0.68, 1]} style={[styles.roundFace, styles.edge]}>
-        <Image source={icons[icon]} style={icon === 'bell' ? {width: 18, height: 19.5} : {width: 24, height: 24}} />
-      </LinearGradient>
+      // 부모가 흐려지면 글래스 효과가 깨진다. 누름 표시는 isInteractive가 대신한다.
+      style={({pressed}) => [{ width: size, height: size }, !liquidGlass && [styles.round, pressed && styles.dim]]}>
+      {liquidGlass
+        ? <GlassView isInteractive colorScheme="light" style={styles.roundFace}>{image}</GlassView>
+        : <LinearGradient colors={glass} locations={[0, 0.23, 0.68, 1]} style={[styles.roundFace, styles.edge]}>{image}</LinearGradient>}
       {badge > 0 && <View style={styles.badge}><Text style={styles.count}>{badge > 99 ? '99+' : badge}</Text></View>}
     </Pressable>
   );
