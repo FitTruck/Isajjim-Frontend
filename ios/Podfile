@@ -21,6 +21,8 @@ prepare_react_native_project!
 
 target 'app' do
   use_expo_modules!
+  # Firebase의 Swift 코드가 정적 라이브러리로 빌드되려면 모듈 맵이 필요하다.
+  pod 'GoogleUtilities', :modular_headers => true
 
   if ENV['EXPO_USE_COMMUNITY_AUTOLINKING'] == '1'
     config_command = ['node', '-e', "process.argv=['', '', 'config'];require('@react-native-community/cli').run()"];

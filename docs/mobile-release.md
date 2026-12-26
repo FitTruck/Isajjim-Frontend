@@ -100,4 +100,4 @@ MOBILE_BUILD_NUMBER=123 npm run build:android -- release
 MOBILE_BUILD_NUMBER=123 npm run build:ios -- release
 ```
 
-출시 전 두 기기에서 카메라와 사진 권한, 소셜 로그인 복귀, 대량 적재 계산, 채팅 및 푸시 수신을 확인합니다. iOS의 Expo 푸시 토큰과 서버의 Firebase 직접 전송 방식은 별도 연동 확인이 필요합니다.
+출시 전 두 기기에서 카메라와 사진 권한, 소셜 로그인 복귀, 대량 적재 계산, 채팅 및 푸시 수신을 확인합니다. 푸시는 두 플랫폼 모두 Firebase로 보냅니다. iOS는 Firebase 콘솔의 **프로젝트 설정 → 클라우드 메시징**에 APNs 인증 키(.p8)를 등록해야 수신됩니다.
