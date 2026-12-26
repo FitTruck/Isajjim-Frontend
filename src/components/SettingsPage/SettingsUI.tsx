@@ -6,7 +6,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../types/navigation';
 import { MobileHeader, NotificationBell } from '../common/MobileUI';
-import { AccountTabs } from '../common/AccountUI';
 
 export function SettingsScreen({ title, children }: { title?: string; children: ReactNode }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -27,7 +26,6 @@ export function SettingsScreen({ title, children }: { title?: string; children: 
           {children}
         </ScrollView>
       </View>
-      <AccountTabs />
     </SafeAreaView>
   );
 }

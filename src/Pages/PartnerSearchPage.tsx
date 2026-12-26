@@ -5,8 +5,6 @@ import { Star, MapPin, MessageCircle } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
-import BottomTabBar from '../components/common/BottomTabBar';
-import { openTab } from '../components/common/openTab';
 
 interface Partner {
   id: number;
@@ -105,8 +103,6 @@ export default function PartnerSearchPage() {
           </View>
         }
       />
-
-      <BottomTabBar activeTab="partner" onTabPress={tab => openTab(navigation, tab)} />
     </View>
   );
 }

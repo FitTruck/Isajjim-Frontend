@@ -11,7 +11,7 @@ import { ChatRoom } from '../types/chat';
 import { getRooms } from '../api/chatApi';
 import { chatSocket } from '../api/chatSocket';
 import { getMyUserId } from '../auth/tokenStorage';
-import { AccountTabs, ActionSheet } from '../components/common/AccountUI';
+import { ActionSheet } from '../components/common/AccountUI';
 import ChatAvatar from '../components/MyChatPage/ChatAvatar';
 import {
   filterRooms, formatTime, HiddenRooms, hideRooms, preview, readHiddenRooms,
@@ -169,7 +169,6 @@ export default function MyChat({ navigation }: Props) {
           </View>
         )}
       </View>
-      <AccountTabs active="chat" />
       {confirm.length > 0 && (
         <ActionSheet title={confirm.length + '개 채팅을 삭제할까요?'} destructive confirm="선택 삭제"
           description={'이 기기의 목록에서만 사라져요.\n새 메시지가 오면 다시 표시돼요.'}

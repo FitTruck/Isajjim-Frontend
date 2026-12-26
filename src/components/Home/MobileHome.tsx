@@ -8,10 +8,9 @@ import { Image } from 'expo-image';
 import { RootStackParamList } from '../../types/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useEstimate } from '../../context/EstimateContext';
-import { getMyUserId, setRedirectPath } from '../../auth/tokenStorage';
+import { getMyUserId } from '../../auth/tokenStorage';
 import { EstimateData, formatTruckType, getEstimates } from '../../api/estimateApi';
 import { Brand } from '../common/Brand';
-import BottomTabBar, { TabKey } from '../common/BottomTabBar';
 import { openTab } from '../common/openTab';
 import { brand, NotificationBell, PrimaryButton, useStartEstimate } from '../common/MobileUI';
 import Discover from './Discover';
@@ -133,13 +132,6 @@ export default function MobileHome() {
     return () => { active = false; };
   }, [isAuthenticated, hasDraft, attempt]));
 
-  const select = (tab: TabKey) => {
-    if (!isAuthenticated && (tab === 'estimate' || tab === 'chat')) {
-      setRedirectPath(tab === 'estimate' ? 'MyEstimate' : 'MyChat');
-      navigation.navigate('Login');
-    } else openTab(navigation, tab);
-  };
-
   return (
     <View style={[styles.screen, {paddingLeft: left, paddingRight: right}]}>
       <View style={{width: contentWidth, flex: 1}}>
@@ -166,7 +158,6 @@ export default function MobileHome() {
           <Brand />
           <NotificationBell />
         </BlurView>
-        <BottomTabBar activeTab="home" onTabPress={select} />
       </View>
     </View>
   );
