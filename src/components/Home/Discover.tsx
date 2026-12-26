@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { brand, MobileHeader } from '../common/MobileUI';
 
 const listings = [
@@ -111,20 +111,22 @@ export default function Discover({ width, onBrowse }: {width: number; onBrowse: 
         ))}
       </ScrollView>
       <Modal visible={detail !== null} animationType="slide" onRequestClose={close}>
-        <SafeAreaView style={styles.overlay}>
-          <MobileHeader title={detail === 'reviews' ? '이사찜 후기' : '업체 상세'} onBack={close} />
-          <ScrollView contentContainerStyle={styles.details}>
-            {detail === 'reviews' ? reviews.map(review => <Review review={review} key={review.title} full />) : detail && (
-              <>
-                <Image source={detail.logo} style={{width: '100%', aspectRatio: 1, borderRadius: 20}} />
-                <Text style={styles.title}>{detail.name}</Text>
-                <Rating />
-                <Pressable accessibilityRole="button" onPress={browse}><Text style={styles.link}>이사 업체 둘러보기</Text></Pressable>
-              </>
-            )}
-            <Text style={styles.meta}>업체와 후기는 예시 데이터입니다.</Text>
-          </ScrollView>
-        </SafeAreaView>
+        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+          <SafeAreaView style={styles.overlay}>
+            <MobileHeader title={detail === 'reviews' ? '이사찜 후기' : '업체 상세'} onBack={close} />
+            <ScrollView contentContainerStyle={styles.details}>
+              {detail === 'reviews' ? reviews.map(review => <Review review={review} key={review.title} full />) : detail && (
+                <>
+                  <Image source={detail.logo} style={{width: '100%', aspectRatio: 1, borderRadius: 20}} />
+                  <Text style={styles.title}>{detail.name}</Text>
+                  <Rating />
+                  <Pressable accessibilityRole="button" onPress={browse}><Text style={styles.link}>이사 업체 둘러보기</Text></Pressable>
+                </>
+              )}
+              <Text style={styles.meta}>업체와 후기는 예시 데이터입니다.</Text>
+            </ScrollView>
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </>
   );
