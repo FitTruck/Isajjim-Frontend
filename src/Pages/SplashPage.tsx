@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BrandMark } from '../components/common/Brand';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationProp, useNavigation, useIsFocused } from '@react-navigation/native';
+import { takeStartState } from '../auth/navigationRef';
 import { RootStackParamList } from '../types/navigation';
 
 export default function SplashPage() {
@@ -11,7 +12,7 @@ export default function SplashPage() {
   useEffect(() => {
     if (!isFocused) return;
     const timer = setTimeout(() => {
-      navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+      navigation.reset(takeStartState());
     }, 1000);
     return () => clearTimeout(timer);
   }, [navigation, isFocused]);
