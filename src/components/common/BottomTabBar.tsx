@@ -1,8 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { GlassView } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { liquidGlass } from './liquidGlass';
 import { brand, useStartEstimate } from './MobileUI';
 
 const tabs = [
@@ -22,21 +24,22 @@ interface Props {
 export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) {
   const {bottom} = useSafeAreaInsets();
   const startEstimate = useStartEstimate();
+  const items = tabs.map(({key, label, icon, selected}) => {
+    const active = activeTab === key;
+    return (
+      <Pressable accessibilityRole="tab" accessibilityState={{selected: active}} key={key}
+        onPress={() => !active && onTabPress?.(key)} style={[styles.item, active && styles.active]}>
+        <Image source={active && selected ? selected : icon} style={styles.icon}
+          tintColor={active && !selected ? brand : undefined} />
+        <Text style={[styles.label, active && styles.highlight]}>{label}</Text>
+      </Pressable>
+    );
+  });
   return (
     <View pointerEvents="box-none" style={[styles.bar, {bottom: Math.max(bottom, 16)}]}>
-      <BlurView tint="light" intensity={42} style={styles.glass}>
-        {tabs.map(({key, label, icon, selected}) => {
-          const active = activeTab === key;
-          return (
-            <Pressable accessibilityRole="tab" accessibilityState={{selected: active}} key={key}
-              onPress={() => !active && onTabPress?.(key)} style={[styles.item, active && styles.active]}>
-              <Image source={active && selected ? selected : icon} style={styles.icon}
-                tintColor={active && !selected ? brand : undefined} />
-              <Text style={[styles.label, active && styles.highlight]}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </BlurView>
+      {liquidGlass
+        ? <GlassView colorScheme="light" style={styles.tabs}>{items}</GlassView>
+        : <BlurView tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
       <Pressable accessibilityRole="button" accessibilityLabel="이삿짐 촬영" onPress={startEstimate}
         style={({pressed}) => [styles.scan, pressed && {opacity: 0.8}]}>
         <Image source={require('../../../assets/figma/2719e668297488eb.svg')} style={{width: 32, height: 32}} />
@@ -47,7 +50,8 @@ export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) 
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', zIndex: 10, width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 16, flexDirection: 'row', gap: 12, alignItems: 'center' },
-  glass: { flex: 1, flexDirection: 'row', padding: 4, backgroundColor: 'rgba(250,250,250,0.8)', borderRadius: 100, borderWidth: 0.5, borderColor: '#d8d8d8', overflow: 'hidden', boxShadow: '0 8px 15px #00000008' },
+  tabs: { flex: 1, flexDirection: 'row', padding: 4, borderRadius: 100 },
+  blur: { backgroundColor: 'rgba(250,250,250,0.8)', borderWidth: 0.5, borderColor: '#d8d8d8', overflow: 'hidden', boxShadow: '0 8px 15px #00000008' },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 54, borderRadius: 99 },
   active: { backgroundColor: 'rgba(0,0,0,0.075)' },
   icon: { width: 28, height: 28 },

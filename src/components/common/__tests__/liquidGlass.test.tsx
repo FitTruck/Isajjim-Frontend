@@ -1,0 +1,71 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { readdirSync } from 'fs';
+import { join } from 'path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+const assets = join(__dirname, '../../../../assets/figma');
+
+// 모든 버튼을 누르고 있는 상태로 그린다.
+function load(designEnabled: boolean, apiAvailable = designEnabled) {
+  jest.resetModules();
+  jest.doMock('react', () => React);
+  const RN = jest.requireActual<any>('react-native-web/dist/cjs');
+  const surface = (name: string) => ({ style, children }: any) =>
+    <RN.View testID={name} style={style}>{children}</RN.View>;
+  jest.doMock('react-native', () => ({
+    ...RN,
+    Pressable: ({ style, onPress: _onPress, hitSlop: _hitSlop, ...props }: any) =>
+      <RN.View {...props} style={typeof style === 'function' ? style({ pressed: true }) : style} />,
+  }));
+  jest.doMock('expo-glass-effect', () => ({
+    GlassView: ({ isInteractive, ...props }: any) => surface(isInteractive ? 'interactive-glass' : 'glass')(props),
+    isLiquidGlassAvailable: () => designEnabled,
+    isGlassEffectAPIAvailable: () => apiAvailable,
+  }));
+  jest.doMock('expo-linear-gradient', () => ({ LinearGradient: surface('gradient') }));
+  jest.doMock('expo-blur', () => ({ BlurView: surface('blur') }));
+  jest.doMock('expo-image', () => ({ Image: ({ source }: any) => <img src={source} /> }));
+  jest.doMock('@react-navigation/native', () => ({ useNavigation: () => ({}) }));
+  jest.doMock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+  jest.doMock('../../../context/AuthContext', () => ({ useAuth: () => ({}) }));
+  jest.doMock('../../../api/chatApi', () => ({}));
+  jest.doMock('../../MyChatPage/roomList', () => ({}));
+  jest.doMock('../../../auth/tokenStorage', () => ({}));
+  readdirSync(assets).forEach(file => jest.doMock(join(assets, file), () => file));
+  const { RoundButton } = require('../MobileUI');
+  const BottomTabBar = require('../BottomTabBar').default;
+  return {
+    button: renderToStaticMarkup(<RoundButton label="닫기" icon="close" onPress={() => {}} badge={120} />),
+    tabBar: renderToStaticMarkup(<BottomTabBar activeTab="chat" />),
+  };
+}
+
+const surfaces = (html: string) => html.match(/(?<=data-testid=")[^"]+/g);
+const content = (html: string) => html.match(/(?<=aria-label=")[^"]+|(?<=src=")[^"]+|(?<=>)[^<]+/g);
+
+const glass = load(true);
+const plain = load(false);
+
+describe('리퀴드 글래스', () => {
+  it('지원하는 기기에서만 글래스로 그린다', () => {
+    expect([surfaces(glass.button), surfaces(glass.tabBar)]).toEqual([['interactive-glass'], ['glass']]);
+    expect([surfaces(plain.button), surfaces(plain.tabBar)]).toEqual([['gradient'], ['blur']]);
+  });
+
+  it('디자인이나 API 중 하나라도 없으면 기존 모양으로 그린다', () => {
+    [load(true, false), load(false, true)].forEach(html => expect(html).toEqual(plain));
+  });
+
+  it('글래스 버튼은 눌러도 흐려지지 않는다', () => {
+    expect(glass.button).not.toMatch(/opacity/);
+    expect(plain.button).toMatch(/opacity/);
+  });
+
+  it('이름, 배지, 아이콘, 선택된 탭은 어느 쪽이든 같다', () => {
+    expect(content(plain.button)).toEqual(['닫기', 'ed1889364550a74a.svg', '99+']);
+    expect(content(glass.button)).toEqual(content(plain.button));
+    expect(content(plain.tabBar)).toEqual(expect.arrayContaining(['홈', '내역', 'afedc394f063c3b2.svg', '채팅', '마이', '이삿짐 촬영']));
+    expect(content(glass.tabBar)).toEqual(content(plain.tabBar));
+  });
+});
