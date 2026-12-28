@@ -1,4 +1,5 @@
 import './src/utils/defaultFont';
+import { initErrorReporting } from './src/monitoring/errorReporting';
 import { getStateFromPath as parsePath, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { EstimateProvider } from './src/context/EstimateContext';
@@ -39,6 +40,8 @@ import TermsPage from './src/Pages/TermsPage';
 import PrivacyPolicyPage from './src/Pages/PrivacyPolicyPage';
 
 import { RootStackParamList } from './src/types/navigation';
+
+initErrorReporting();
 
 const PRETENDARD_FONTS = {
   'Pretendard-Thin':       require('./assets/fonts/Pretendard-Thin.otf'),
