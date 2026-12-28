@@ -52,7 +52,8 @@ const truckTypes: Record<string, string> = {
   '1ton': 'TRUCK_1_TON', '2.5ton': 'TRUCK_2_5_TON', '5ton': 'TRUCK_5_TON',
 };
 
-export function estimateItems({ trucks, box }: Pick<LoadPlan, 'trucks' | 'box'>) {
+export function estimateItems({ ready, trucks, box }: Pick<LoadPlan, 'ready' | 'trucks' | 'box'>) {
+  if (!ready) return [];
   const items = trucks
     .filter(truck => truck.quantity > 0 && truckTypes[truck.type])
     .map(({ type, quantity }) => ({ category: 'TRUCK', type: truckTypes[type], quantity }));

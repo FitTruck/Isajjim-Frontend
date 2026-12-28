@@ -18,7 +18,7 @@ import InventoryList from '../components/ResultPage/InventoryList';
 import InventoryPhoto from '../components/ResultPage/InventoryPhoto';
 import { entriesByPhoto } from '../components/ResultPage/observations';
 import TruckSummary from '../components/ResultPage/TruckSummary';
-import { BoxType, DEFAULT_BOX_TYPE } from '../packing/boxSpecs';
+import type { BoxType } from '../packing/boxSpecs';
 import {
   addedBox, Entry, InventoryImage, Row, rowsFor, truckEstimate, truckLabel,
 } from '../components/ResultPage/inventory';
@@ -46,7 +46,7 @@ export default function Result({ navigation }: Props) {
   const views = useMemo(() => entriesByPhoto(images), [images]);
   const hasItems = entries.some(entry => entry.quantity > 0);
   const savedPlan = requestData?.loadPlan;
-  const boxType = savedPlan?.box.type ?? requestData?.boxType ?? DEFAULT_BOX_TYPE;
+  const boxType = requestData?.boxType;
   const modelVersion = requestData?.analysisResult?.data.modelVersion;
   const estimate = useMemo(() => {
     if (!review || !hasItems) return null;
@@ -130,7 +130,7 @@ export default function Result({ navigation }: Props) {
     setSelected(prev => prev === id ? null : id);
   }
 
-  function changeBox(type: BoxType) {
+  function changeBox(type?: BoxType) {
     if (type === boxType) return;
     setRequestData(prev => prev && prev.estimateId === estimateId
       ? { ...prev, boxType: type, loadPlan: undefined, truckInfo: null } : prev);
@@ -143,7 +143,7 @@ export default function Result({ navigation }: Props) {
       quantity: estimate.trucks.reduce((sum, truck) => sum + truck.quantity, 0),
     };
     setRequestData(prev => prev && prev.estimateId === estimateId
-      ? { ...prev, boxType: estimate.box.type, loadPlan: estimate, truckInfo } : prev);
+      ? { ...prev, loadPlan: estimate, truckInfo } : prev);
   }
 
   const editor = (
@@ -232,8 +232,8 @@ export default function Result({ navigation }: Props) {
           </View>
         ) : estimate ? (
           <TruckSummary
-            estimate={estimate} onChangeBox={changeBox} onEdit={() => setReview(false)}
-            onChangeTransport={(entry, transportChoice) => patchEntries([entry], { transportChoice })}
+            estimate={estimate} automatic={!boxType} onChangeBox={changeBox} onEdit={() => setReview(false)}
+            onChangeTransport={(entry, patch) => patchEntries([entry], patch)}
             onContinue={() => {
               rememberPlan();
               navigation.navigate('UserSelect', { estimateId });

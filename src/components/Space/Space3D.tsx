@@ -13,19 +13,18 @@ const Canvas: typeof WebCanvas = Platform.OS === 'web'
 import * as THREE from 'three';
 import TruckContainer from './TruckContainer';
 import FurnitureModel from './FurnitureModel';
+import { loadingSequence, LOAD_STEP_MS, type LoadingStep } from './loadingMotion';
 import { Pin, PinLabels, PinTracker, usePinPositions } from './BoxPins';
 import { CAMERA_FOV, fitCamera } from './cameraFit';
 import { appearanceOf, loadedItems } from './furnitureShapes';
 import { releaseTouches } from './touchHandover';
 import { Space3DProps, TruckType, TRUCK_DIMENSIONS, SimulationTruckResult } from '../../types/simulation';
-import { optimizeOBB, packMultiTruck } from '../../binPacking/packer';
-import { OBBItem, TruckPlacement } from '../../binPacking/types';
+import { truckEstimate } from '../ResultPage/inventory';
+import { toTruckItems } from '../../packing/transport';
+import { optimizeOBB } from '../../binPacking/packer';
+import type { TruckPlacement } from '../../binPacking/types';
 
-interface LoadedFurniture extends ReturnType<typeof appearanceOf> {
-  width: number;
-  depth: number;
-  height: number;
-}
+type LoadedFurniture = ReturnType<typeof appearanceOf>;
 
 const TRUCK_SPACING_GAP = 1.5;
 
@@ -165,6 +164,7 @@ const extractBaseId = (instanceId: string): string => {
 };
 
 interface MultiTruckSceneProps {
+  instant: boolean;
   trucks: TruckPlacement[];
   visibleItemIds: Set<string>;
   loadedFurniture: Map<string, LoadedFurniture>;
@@ -174,6 +174,7 @@ interface MultiTruckSceneProps {
 
 const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
   trucks,
+  instant,
   visibleItemIds,
   loadedFurniture,
   resetKey,
@@ -200,6 +201,8 @@ const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
                   shape={furniture.shape}
                   color={furniture.color}
                   placement={placement}
+                  truckDepthM={TRUCK_DIMENSIONS[truck.type as TruckType].depth}
+                  instant={instant}
                   loaded={loaded.has(placement.itemId)}
                   visible={visibleItemIds.has(placement.itemId)}
                   lit={lit}
@@ -219,7 +222,7 @@ export interface Space3DHandle {
 }
 
 const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
-  furniture,
+  furniture: source,
   truckType,
   packing,
   autoPlay = false,
@@ -229,7 +232,11 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   onAnimationComplete,
   onTrucksChange,
 }, ref) => {
-  const [loadedFurniture, setLoadedFurniture] = useState<Map<string, LoadedFurniture>>(new Map());
+  const fallback = useMemo(() => !packing && source ? truckEstimate(source) : null, [packing, source]);
+  const furniture = fallback?.cargo ?? source;
+  const loadedFurniture = useMemo(() => new Map(
+    furniture?.map(item => [String(item.furnitureId), appearanceOf(item)])
+  ), [furniture]);
   const [trucks, setTrucks] = useState<TruckPlacement[]>([]);
   const [currentTruckIndex, setCurrentTruckIndex] = useState(0);
   const [visibleItemIds, setVisibleItemIds] = useState<Set<string>>(new Set());
@@ -270,7 +277,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     })
   ).current;
 
-  const pendingItemsRef = useRef<{ itemId: string; truckIdx: number }[]>([]);
+  const pendingItemsRef = useRef<LoadingStep[]>([]);
   const prevTrucksRef = useRef<{ types: string; count: number }>({
     types: '',
     count: 0,
@@ -283,69 +290,17 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   const currentTruckType = currentTruck?.type || truckType || '2.5ton';
 
   useEffect(() => {
-    if (!furniture || furniture.length === 0) {
-      setLoadedFurniture(new Map());
-      return;
-    }
-
-    const loaded = new Map<string, LoadedFurniture>();
-    furniture.forEach((f) => {
-      const id = String(f.furnitureId);
-      const w = Math.max(f.width / 1000, 0.001);
-      const d = Math.max(f.depth / 1000, 0.001);
-      const h = Math.max(f.height / 1000, 0.001);
-      loaded.set(id, { ...appearanceOf(f), width: w, depth: d, height: h });
-    });
-
-    setLoadedFurniture(loaded);
-  }, [furniture]);
-
-  useEffect(() => {
-    if (loadedFurniture.size === 0 || !furniture || furniture.length === 0) {
+    const plan = packing ?? fallback?.packing;
+    if (!loadedFurniture.size || !plan) {
       setTrucks([]);
       setPackingMessage('');
       return;
     }
-
-    const items: OBBItem[] = [];
-    furniture.forEach((f) => {
-      const baseId = String(f.furnitureId);
-      const loadedItem = loadedFurniture.get(baseId);
-      if (!loadedItem) return;
-
-      const qty = f.quantity ?? 1;
-      if (qty <= 0) return;
-      for (let copyIndex = 0; copyIndex < qty; copyIndex++) {
-        items.push({
-          id: `${baseId}_${copyIndex}`,
-          width: loadedItem.width * 100,
-          depth: loadedItem.depth * 100,
-          height: loadedItem.height * 100,
-        });
-      }
-    });
-
-    const packT0 = performance.now();
-    console.log(`[Packing] 시작 | 아이템: ${items.length}개`);
-
-    let newTrucks: TruckPlacement[];
-    let newMessage: string;
-
-    if (truckType) {
-      const result = optimizeOBB(items, truckType);
-      console.log(`[Packing] 단일 트럭 완료 | ${(performance.now() - packT0).toFixed(0)}ms`);
-
-      newTrucks = [{
-        type: truckType,
-        placements: result.placedItems,
-        utilization: result.volumeUtilization,
-      }];
-      newMessage = result.message;
-    } else {
-      const result = packing ?? packMultiTruck(items);
-      console.log(`[Packing] 멀티트럭 완료 | ${result.trucks.length}대 | ${(performance.now() - packT0).toFixed(0)}ms`);
-
-      newTrucks = result.trucks;
+    let newTrucks = plan.trucks;
+    let newMessage = plan.message;
+    if (truckType && fallback) {
+      const result = optimizeOBB(toTruckItems(fallback.transport.units), truckType, { practical: true });
+      newTrucks = [{ type: truckType, placements: result.placedItems, utilization: result.volumeUtilization }];
       newMessage = result.message;
     }
 
@@ -392,14 +347,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
           }
         });
 
-        const newPending: { itemId: string; truckIdx: number }[] = [];
-        newTrucks.forEach((truck, truckIdx) => {
-          truck.placements.forEach(p => {
-            if (!updated.has(p.itemId)) {
-              newPending.push({ itemId: p.itemId, truckIdx });
-            }
-          });
-        });
+        const newPending = loadingSequence(newTrucks).filter(item => !updated.has(item.itemId));
 
         if (newPending.length > 0 &&
             (simulationStateRef.current === 'running' || simulationStateRef.current === 'completed')) {
@@ -411,7 +359,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
                 next.add(item.itemId);
                 return next;
               });
-            }, idx * 200);
+            }, idx * LOAD_STEP_MS);
           });
         }
 
@@ -420,7 +368,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     }
 
     prevTrucksRef.current = { types: newTruckTypes, count: newTruckCount };
-  }, [loadedFurniture, truckType, furniture, instantResult, packing]);
+  }, [loadedFurniture, truckType, fallback, instantResult, packing]);
 
   useEffect(() => {
     if (onTrucksChange && trucks.length > 0) {
@@ -499,7 +447,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
       });
 
       scheduleNext();
-    }, 200);
+    }, LOAD_STEP_MS);
   }, [onAnimationComplete]);
 
   useEffect(() => {
@@ -507,20 +455,15 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   }, [scheduleNext]);
 
   const play = useCallback(() => {
-    setCurrentTruckIndex(0);
+    const sequence = loadingSequence(trucks);
+    setCurrentTruckIndex(sequence[0]?.truckIdx ?? 0);
     setVisibleItemIds(new Set());
     setResetKey(k => k + 1);
     setIsPlaying(true);
     setSimulationState('running');
     simulationStateRef.current = 'running';
 
-    const allItems: { itemId: string; truckIdx: number }[] = [];
-    trucks.forEach((truck, truckIdx) => {
-      truck.placements.forEach(p => {
-        allItems.push({ itemId: p.itemId, truckIdx });
-      });
-    });
-    pendingItemsRef.current = allItems;
+    pendingItemsRef.current = sequence;
 
     setTimeout(() => {
       scheduleNext();
@@ -595,6 +538,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
         {hasSimulation && trucks.length > 0 ? (
           <MultiTruckScene
             trucks={trucks}
+            instant={instantResult}
             visibleItemIds={visibleItemIds}
             loadedFurniture={loadedFurniture}
             resetKey={resetKey}

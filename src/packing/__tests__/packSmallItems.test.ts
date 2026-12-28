@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { packSmallItems, SmallItem } from '../packSmallItems';
+import { fitsInBox, packSmallItems, SmallItem } from '../packSmallItems';
 import { BOX_SPECS, BOX_TYPES } from '../boxSpecs';
 
 const a = { innerMm: { width: 500, depth: 200, height: 100 }, maxWeightG: 3000 };
@@ -72,6 +72,62 @@ describe('집 전체 소형 짐 포장', () => {
     const rotated = { ...pair, quantity: 1, sizeMm: { width: 200, depth: 250, height: 100 } };
     expect(packSmallItems([{ ...rotated, rotation: 'upright' }], b).boxes).toHaveLength(1);
     expect(packSmallItems([{ ...rotated, rotation: 'fixed' }], b).boxes).toHaveLength(0);
+  });
+
+  it('포장 전 내경 확인과 실제 배치가 같은 회전·측정 규칙을 쓴다', () => {
+    for (const sizeMm of [
+      { width: 100, depth: 200, height: 250 },
+      { width: 200, depth: 250, height: 100 },
+      { width: 250, depth: 200, height: 100 },
+      { width: 251, depth: 100, height: 100 },
+      { width: 0, depth: 100, height: 100 },
+    ]) {
+      for (const rotation of [undefined, 'any', 'fixed', 'upright'] as const) {
+        const { boxes } = packSmallItems([{ ...pair, sizeMm, quantity: 1, rotation }], b);
+        expect(fitsInBox(sizeMm, b.innerMm, rotation)).toBe(boxes.length === 1);
+      }
+    }
+    expect(fitsInBox(pair.sizeMm, { ...b.innerMm, depth: Infinity })).toBe(false);
+  });
+
+  it('밑면이 넓은 짐 위에 두꺼운 짐을 올려 한 상자에 담는다', () => {
+    const spec = BOX_SPECS.DAN_PLASTIC_BOX_5;
+    const bundle = { ...pair, group: 'fabric', weightG: 1500, quantity: 1 };
+    const thick = { ...bundle, sourceId: 7, sizeMm: { width: 320, depth: 360, height: 200 } };
+    const wide = { ...bundle, sourceId: 'wide', sizeMm: { width: 500, depth: 370, height: 100 } };
+    const plan = packSmallItems([thick, wide], spec);
+    expect(packSmallItems([wide, thick], spec)).toEqual(plan);
+    expect(plan.separate).toEqual([]);
+    expect(plan.boxes).toHaveLength(1);
+    expect(plan.boxes[0]).toMatchObject({
+      group: 'fabric', weightG: 3000,
+      contents: [
+        { sourceId: 'wide', copyIndex: 0, x: 0, y: 0, z: 0, width: 500, depth: 370, height: 100 },
+        { sourceId: 7, copyIndex: 0, x: 0, y: 100, z: 0, height: 200 },
+      ],
+    });
+    expect(packSmallItems([thick, wide], { ...spec, maxWeightG: 2999 }).boxes).toHaveLength(2);
+    expect(packSmallItems([thick, { ...wide, group: 'other' }], spec).boxes).toHaveLength(2);
+  });
+
+  it('포장 그룹마다 쌓기와 나란히 놓기 중 상자가 적게 드는 쪽을 고른다', () => {
+    const packed = packSmallItems([
+      { ...pair, quantity: 1, sourceId: 1, sizeMm: { width: 350, depth: 250, height: 300 } },
+      { ...pair, quantity: 1, sourceId: 2, sizeMm: { width: 250, depth: 300, height: 200 } },
+      { ...pair, group: 'fabric', quantity: 1, sourceId: 3, sizeMm: { width: 320, depth: 360, height: 200 } },
+      { ...pair, group: 'fabric', quantity: 1, sourceId: 4, sizeMm: { width: 500, depth: 370, height: 100 } },
+    ], BOX_SPECS.DAN_PLASTIC_BOX_5);
+    expect(packed.boxes).toHaveLength(2);
+    expect(packed.boxes.map(box => box.contents.map(c => c.sourceId).sort())).toEqual([[1, 2], [3, 4]]);
+  });
+
+  it('같은 짐이 많아도 모든 복제 번호와 하중을 한 번씩 보존한다', () => {
+    const quantity = 5000;
+    const { boxes } = packSmallItems([{ ...pair, quantity }], a);
+    expect(boxes).toHaveLength(quantity / 2);
+    expect(boxes.every(box => box.contents.length === 2 && box.weightG === 2000)).toBe(true);
+    expect(boxes.flatMap(box => box.contents.map(c => c.copyIndex)))
+      .toEqual(Array.from({ length: quantity }, (_, i) => i));
   });
 
   it('두 물건의 부피 합이 내경보다 작아도 겹쳐야만 들어가면 나눈다', () => {
