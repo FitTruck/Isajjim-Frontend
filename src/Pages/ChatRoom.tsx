@@ -13,6 +13,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { ScrollView } from 'react-native';
+import { useEstimate } from '../context/EstimateContext';
 import { RootStackParamList } from '../types/navigation';
 import { ChatMessage } from '../types/chat';
 import { getChatPresignedUrls, MESSAGE_PAGE_SIZE } from '../api/chatApi';
@@ -23,43 +24,50 @@ import ImageViewerModal from '../components/common/ImageViewerModal';
 import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { RoundButton } from '../components/common/MobileUI';
 import { ActionSheet } from '../components/common/AccountUI';
-import { ConversationMessage, groupMessages, MessageGroup } from '../components/MyChatPage/conversation';
+import { groupMessages, MessageGroup } from '../components/MyChatPage/conversation';
 import { addUnsent, getUnsent, removeUnsent, subscribeUnsent } from '../components/MyChatPage/unsentMessages';
 import { useChatMessages } from '../components/MyChatPage/useChatMessages';
 import ChatAvatar from '../components/MyChatPage/ChatAvatar';
 import MessageBubble from '../components/MyChatPage/MessageBubble';
 import MessageComposer from '../components/MyChatPage/MessageComposer';
-import MoveSummary from '../components/MyChatPage/MoveSummary';
-import SamplePaymentCards from '../components/MyChatPage/SamplePaymentCards';
+import ConversationHeader from '../components/MyChatPage/ConversationHeader';
+import PaymentCard from '../components/MyChatPage/PaymentCard';
+import RoomMenu from '../components/MyChatPage/RoomMenu';
+import { chatPayment, partnerIdOf } from '../components/MyChatPage/chatPayment';
+import { useRoomDetail } from '../components/MyChatPage/useRoomDetail';
+import { font } from '../components/common/typography';
+import { dateKey } from '../components/UserSelectPage/moveDetails';
+import { vehicleText } from '../utils/moveText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatRoom'>;
 
 const LATEST_THRESHOLD = 24;
 
 export default function ChatRoom(props: Props) {
-  const { roomId, targetId, mockInitialMessage, targetName } = props.route.params;
-  const key = mockInitialMessage != null ? 'sample:' + targetName + ':' + mockInitialMessage
-    : roomId != null ? 'room:' + roomId : 'target:' + targetId;
-  return <Conversation key={key} {...props} />;
+  const { roomId, targetId, quoteRequestId } = props.route.params;
+  const key = roomId != null ? 'room:' + roomId : 'target:' + targetId;
+  return <Conversation key={key + ':' + (quoteRequestId ?? '')} {...props} />;
 }
 
 function Conversation({ route, navigation }: Props) {
-  const { roomId: initialId, targetId, targetName, targetProfileImageUrl, mockInitialMessage } = route.params;
-  const sample = mockInitialMessage != null;
+  const { roomId: initialId, targetId, quoteRequestId, targetName, targetProfileImageUrl } = route.params;
   const insets = useSafeAreaInsets();
   const myUserId = getMyUserId();
   const isFocused = useIsFocused();
-  const chat = useChatMessages({ roomId: initialId, targetId, enabled: isFocused && !sample });
-  const { roomId, messages, isLoadingMore } = chat;
-  const target = chat.target ?? { name: targetName, profileImageUrl: targetProfileImageUrl };
-  const status = sample ? 'loaded' : chat.status;
-  const [sampleMessages] = useState<ConversationMessage[]>(() => sample ? [{
-    messageId: -1, roomId: -1, senderId: -1, content: mockInitialMessage,
-    type: 'TEXT', createdAt: new Date().toISOString(),
-  }] : []);
+  const chat = useChatMessages({ roomId: initialId, targetId, enabled: isFocused });
+  const { roomId, messages, isLoadingMore, status } = chat;
+  const { room, move, ...detail } = useRoomDetail(roomId, isFocused, quoteRequestId);
+  const { submitted } = useEstimate();
+  const times = submitted && move && submitted.estimateId === move.request.estimateId &&
+    submitted.movingDate === move.request.movingDate ? submitted.movingTimes : undefined;
+  const target = room?.target ?? chat.target ?? { name: targetName, profileImageUrl: targetProfileImageUrl };
+  const blocked = room?.blockedByMe;
+  const vehicles = move?.estimate ? vehicleText(move.estimate.items) : '';
+  const partnerId = room && partnerIdOf(room, myUserId);
+  const payment = partnerId && move ? chatPayment(move.request, partnerId, dateKey(new Date())) : null;
   const [isSending, setSending] = useState(false);
   const [previewUri, setPreviewUri] = useState<string>();
-  const [more, setMore] = useState(false);
+  const [menu, setMenu] = useState<'menu' | 'block'>();
   const [notice, setNotice] = useState('');
   const [keyboard, setKeyboard] = useState(false);
   const list = useRef<FlatList<MessageGroup>>(null);
@@ -71,7 +79,7 @@ function Conversation({ route, navigation }: Props) {
   const scrollPending = useRef(true);
   const fromEnd = useRef(0);
   const unsent = useSyncExternalStore(subscribeUnsent, () => getUnsent(roomId), () => getUnsent(roomId));
-  const groups = useMemo(() => groupMessages([...sampleMessages, ...messages, ...unsent]), [sampleMessages, messages, unsent]);
+  const groups = useMemo(() => groupMessages([...messages, ...unsent]), [messages, unsent]);
   const latestId = messages.at(-1)?.messageId;
   React.useLayoutEffect(() => {
     scrollPending.current = true;
@@ -81,7 +89,7 @@ function Conversation({ route, navigation }: Props) {
     if (Platform.OS !== 'web' || scrollPending.current || fromEnd.current < LATEST_THRESHOLD) return;
     const node: HTMLElement | undefined = list.current?.getScrollableNode();
     if (node) node.scrollTop = node.scrollHeight - node.clientHeight - fromEnd.current;
-  }, [groups, isLoadingMore]);
+  }, [groups, isLoadingMore, room, move, detail.failed]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -104,7 +112,11 @@ function Conversation({ route, navigation }: Props) {
   };
 
   const send = (content: string, type: ChatMessage['type'], retryId?: number) => {
-    if (sample || !roomId || !content || status !== 'loaded') return;
+    if (!roomId || !content || status !== 'loaded') return;
+    if (blocked) {
+      setNotice('차단한 상대에게는 메시지를 보낼 수 없어요.');
+      return;
+    }
     if (retryId != null) removeUnsent(roomId, retryId);
     const failed = () => {
       scrollPending.current = true;
@@ -118,7 +130,7 @@ function Conversation({ route, navigation }: Props) {
   };
 
   const sendImages = async () => {
-    if (sample || !roomId || isSending) return;
+    if (!roomId || isSending) return;
     const controller = new AbortController();
     upload.current = controller;
     const { signal } = controller;
@@ -170,6 +182,11 @@ function Conversation({ route, navigation }: Props) {
     }
   };
 
+  const leave = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.replace('MyChat');
+  };
+
   const ready = status === 'loaded' && isFocused;
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
@@ -184,8 +201,8 @@ function Conversation({ route, navigation }: Props) {
         ) : (
           <FlatList
             ref={list} style={styles.flex} data={groups} keyExtractor={item => String(item.message.messageId)}
-            renderItem={({ item }) => (
-              <MessageBubble group={item} mine={item.message.failed || item.message.senderId === myUserId}
+            renderItem={({ item, index }) => (
+              <MessageBubble group={index === 0 ? { ...item, day: undefined } : item} mine={item.message.failed || item.message.senderId === myUserId}
                 preview={setPreviewUri} retry={msg => send(msg.content, msg.type, msg.messageId)}
                 onError={() => setNotice('파일을 열지 못했어요.')} />
             )}
@@ -202,29 +219,39 @@ function Conversation({ route, navigation }: Props) {
               scrollPending.current = false;
               (list.current?.getNativeScrollRef() as ScrollView | null)?.scrollToEnd({ animated: false });
             }}
-            ListHeaderComponent={isLoadingMore ? <ActivityIndicator color="#FF480E" />
-              : sample ? <MoveSummary /> : null}
-            ListFooterComponent={sample && route.params.mockPrice ? (
-              <SamplePaymentCards company={targetName} price={route.params.mockPrice}
-                onShowReceipt={() => { scrollPending.current = true; }} />
+            ListHeaderComponent={(
+              <ConversationHeader day={groups[0]?.day} quote={partnerId ? detail.summary : null}
+                times={times} vehicles={vehicles} isLoadingMore={isLoadingMore}
+                failed={detail.failed} onRetry={detail.retry}
+                onDetail={id => {
+                  if (room && partnerId) navigation.navigate('MoveRequest', { quoteRequestId: id, partnerId, roomId: room.roomId });
+                }} />
+            )}
+            ListFooterComponent={payment && move ? (
+              <PaymentCard payment={payment} company={target.name} movingDate={move.request.movingDate} vehicles={vehicles}
+                onPay={quoteId => navigation.navigate('Payment', { quoteRequestId: move.request.quoteRequestId, quoteId })}
+                onReceipt={() => navigation.navigate('EstimateDetail', { quoteRequestId: move.request.quoteRequestId })} />
             ) : null}
           />
         )}
         <View style={styles.header} pointerEvents="box-none">
           <BlurView tint="light" intensity={28} style={styles.blur} pointerEvents="none" />
-          <RoundButton label="뒤로 가기" icon="back" onPress={() => navigation.goBack()} />
+          <RoundButton label="뒤로 가기" icon="back" onPress={leave} />
           <View style={styles.center} pointerEvents="none">
             <View style={styles.avatar}>
-              <ChatAvatar name={target.name} uri={sample ? undefined : target.profileImageUrl} online={target.online} size={56} />
+              <ChatAvatar name={target.name} uri={target.profileImageUrl} online={target.online} size={56} />
             </View>
             <View style={styles.tag}><Text style={styles.name} numberOfLines={1}>{target.name}</Text></View>
           </View>
-          <RoundButton label="더 보기" icon="more" onPress={() => setMore(true)} />
+          <RoundButton label="더 보기" icon="more" onPress={() => setMenu('menu')} />
         </View>
 
-        {sample ? (
-          <View style={{ padding: 16, paddingBottom: 16 + insets.bottom }}>
-            <Text style={[styles.name, { textAlign: 'center' }]}>예시 대화 · 메시지를 보낼 수 없어요</Text>
+        {blocked ? (
+          <View style={[styles.blocked, { paddingBottom: 12 + insets.bottom }]}>
+            <Text style={styles.blockedText}>차단한 상대와는 메시지를 주고받을 수 없어요</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.tag} onPress={() => setMenu('block')}>
+              <Text style={styles.name}>차단 해제</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <MessageComposer
@@ -235,9 +262,11 @@ function Conversation({ route, navigation }: Props) {
         )}
       </KeyboardAvoider>
 
-      {more && (
-        <ActionSheet title={target.name} onClose={() => setMore(false)} confirm="알림 설정"
-          onConfirm={() => { setMore(false); navigation.navigate('NotificationSettings'); }} />
+      {menu && (
+        <RoomMenu roomId={roomId} blockedByMe={blocked} initial={menu} onClose={() => setMenu(undefined)}
+          onNotificationSettings={() => { setMenu(undefined); navigation.navigate('NotificationSettings'); }}
+          onBlocked={detail.updateBlocked}
+          onLeft={() => { setMenu(undefined); leave(); }} />
       )}
       {!!notice && <ActionSheet title="안내" description={notice} onClose={() => setNotice('')} />}
       {previewUri && (
@@ -272,10 +301,12 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', maxWidth: 160, flex: 1 },
   avatar: { marginBottom: -4, zIndex: 1 },
   tag: { ...glass, paddingVertical: 6, paddingHorizontal: 12, maxWidth: '100%' },
-  name: { fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
+  name: font(15, 22, 'Medium'),
+  blocked: { padding: 12, alignItems: 'center', gap: 8 },
+  blockedText: { ...font(15, 22, 'Regular', '#666'), textAlign: 'center' },
   history: { paddingHorizontal: 16, paddingTop: 118, paddingBottom: 16, gap: 20 },
   error: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20 },
-  errorText: { fontFamily: 'Pretendard-SemiBold', fontSize: 20, lineHeight: 28 },
+  errorText: font(20, 28, 'SemiBold'),
   previewSave: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24 },
-  saveText: { color: '#FFF', fontSize: 14, fontFamily: 'Pretendard-SemiBold' },
+  saveText: font(14, 20, 'SemiBold', '#FFF'),
 });

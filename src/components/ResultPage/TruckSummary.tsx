@@ -5,20 +5,21 @@ import { PrimaryButton } from '../common/MobileUI';
 import type { BoxType } from '../../packing/boxSpecs';
 import { PackingHandle, PackingPreview } from './PackingPreview';
 import BoxSummary from './BoxSummary';
-import TransportSummary from './TransportSummary';
-import type { TransportChoice } from '../../packing/transport';
+import TransportSummary, { type ChangeTransport } from './TransportSummary';
+import { WORK_CLEARANCE_CM, WORK_VOLUME_RATIO } from '../../binPacking/constants';
 import InventoryList from './InventoryList';
-import { curtainNotice, describeTrucks, type Entry, LoadPlan, rowsFor } from './inventory';
+import { curtainNotice, describeTrucks, type LoadPlan, rowsFor, truckLabel } from './inventory';
 
 interface Props {
   estimate: LoadPlan;
-  onChangeBox: (type: BoxType) => void;
-  onChangeTransport: (entry: Entry, choice: TransportChoice) => void;
+  automatic: boolean;
+  onChangeBox: (type?: BoxType) => void;
+  onChangeTransport: ChangeTransport;
   onEdit: () => void;
   onContinue: () => void;
 }
 
-export default function TruckSummary({ estimate, onChangeBox, onChangeTransport, onEdit, onContinue }: Props) {
+export default function TruckSummary({ estimate, automatic, onChangeBox, onChangeTransport, onEdit, onContinue }: Props) {
   const preview = useRef<PackingHandle>(null);
   const { belongings, trucks, unplaced, unmeasured } = estimate;
   const rows = rowsFor(belongings, true);
@@ -35,7 +36,16 @@ export default function TruckSummary({ estimate, onChangeBox, onChangeTransport,
         <Text style={styles.heading}>
           {incomplete ? '적재를 확인할 수 없는 짐이 있어요' : `${description}가\n필요할 것으로 예상돼요`}
         </Text>
-        <BoxSummary estimate={estimate} onChangeBox={onChangeBox} />
+        <View style={styles.recommendation}>
+          {!!estimate.packing.tightFit && (
+            <Text style={styles.label}>{truckLabel(estimate.packing.tightFit)}은 작업 여유가 부족해요.</Text>
+          )}
+          <Text style={styles.description}>
+            적재함의 폭·길이·높이에 각각 {WORK_CLEARANCE_CM}cm, 전체 부피에 최소 {Math.round(100 * (1 - WORK_VOLUME_RATIO))}%의 여유를 두었어요.
+            {' '}무게는 추정치예요. 운임표가 없어 차량과 박스의 상대 비용을 비교했어요.
+          </Text>
+        </View>
+        <BoxSummary estimate={estimate} automatic={automatic} onChangeBox={onChangeBox} />
         <TransportSummary estimate={estimate} onChange={onChangeTransport} />
         {(incomplete || !!curtain || !estimate.transport.choices.length) && <View style={styles.recommendation}>
           <Text style={styles.label}>{incomplete ? '이삿짐 목록을 확인해 주세요'
@@ -45,7 +55,7 @@ export default function TruckSummary({ estimate, onChangeBox, onChangeTransport,
             {incomplete ? [
               missing && `${missing}의 크기를 측정하지 못했어요.`,
               unmeasured.some(e => e.label === 'CLOTHING') && '옷 포장량을 확인할 수 없어요.',
-              unplaced && `짐 ${unplaced}개가 트럭 크기를 초과해요.`,
+              unplaced && `짐 ${unplaced}개는 크기·무게와 작업 여유를 고려하면 실을 수 없어요.`,
             ].filter(Boolean).join(' ')
               : curtain ?? (large ? '큰 가구와 가전이 포함되어 있어 포장과 운반을 맡기는 방식이 좋아요'
               : '작은 짐은 종류별로 박스에 담고 깨지기 쉬운 물건은 따로 표시해 주세요')}

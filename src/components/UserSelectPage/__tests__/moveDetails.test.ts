@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { RequestData } from '../../../context/EstimateContext';
 import { addedBox, truckEstimate } from '../../ResultPage/inventory';
-import { canReview, dateKey, estimateItems, isAvailable, locationPayload, MoveLocation } from '../moveDetails';
+import { canReview, dateKey, estimateItems, isAvailable, locationPayload, MoveLocation, timesText } from '../moveDetails';
 
 const start: MoveLocation = {
   address: '테스트로 1', alternateAddress: '별칭', detailAddress: '101호', floorNumber: '1',
@@ -31,11 +31,17 @@ describe('최종 접수 정보', () => {
     ]);
   });
 
-  it('미입력 주소와 이미 지난 시간은 접수할 수 없다', () => {
+  it('이사 당일은 남은 시간이 있어도 견적 접수가 불가능하다', () => {
     expect(locationPayload()).toBeUndefined();
     const now = new Date(2026, 11, 20, 10);
     expect(isAvailable('2026-12-20', '오전 10시', now)).toBe(false);
-    expect(isAvailable('2026-12-20', '오후 1시', now)).toBe(true);
+    expect(isAvailable('2026-12-20', '오후 1시', now)).toBe(false);
+    expect(isAvailable('2026-12-21', '오전 9시', now)).toBe(true);
     expect(isAvailable('2026-12-21', '미정', now)).toBe(false);
+  });
+
+  it('희망 시간은 되풀이되는 오전과 오후를 줄여 보여 준다', () => {
+    expect(timesText(['오전 9시', '오전 10시', '오후 1시', '오후 2시'])).toBe('오전 9시 · 10시 · 오후 1시 · 2시');
+    expect(timesText([])).toBe('');
   });
 });

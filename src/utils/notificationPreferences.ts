@@ -22,12 +22,12 @@ export function savePreferences(preferences: NotificationPreferences, id = getMy
 }
 
 export function shouldNotify(preferences: NotificationPreferences, data: Record<string, unknown> | null) {
-  if (!preferences.enabled) return false;
+  if (!preferences.enabled || data?.target === 'PARTNER') return false;
   // iOS는 payload에 body가 없으면 data를 null로 넘긴다.
   if (!data) return true;
   if (data.roomId) return preferences.chat;
   if (data.type === 'MARKETING') return preferences.marketing;
-  if (data.type === 'OFFER') return preferences.offer;
-  if (data.estimateId) return preferences.estimate;
+  if (data.type === 'OFFER' || data.type === 'QUOTE_SENT' || data.type === 'PRICE_CHANGE_PROPOSED') return preferences.offer;
+  if (data.estimateId || data.quoteRequestId) return preferences.estimate;
   return true;
 }

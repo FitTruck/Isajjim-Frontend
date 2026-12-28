@@ -1,12 +1,13 @@
 import React from 'react';
 import type { TruckPlacement } from '../../binPacking/types';
-import { TruckType } from '../../types/simulation';
+import { TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import FurnitureModel from './FurnitureModel';
 import { loadedItems } from './furnitureShapes';
 import { baseIdOf, LoadedFurniture, truckOffset } from './sceneLayout';
 import TruckContainer from './TruckContainer';
 
 interface MultiTruckSceneProps {
+  instant: boolean;
   trucks: TruckPlacement[];
   visibleItemIds: Set<string>;
   loadedFurniture: Map<string, LoadedFurniture>;
@@ -16,6 +17,7 @@ interface MultiTruckSceneProps {
 
 export const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
   trucks,
+  instant,
   visibleItemIds,
   loadedFurniture,
   resetKey,
@@ -42,6 +44,8 @@ export const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
                   shape={furniture.shape}
                   color={furniture.color}
                   placement={placement}
+                  truckDepthM={TRUCK_DIMENSIONS[truck.type as TruckType].depth}
+                  instant={instant}
                   loaded={loaded.has(placement.itemId)}
                   visible={visibleItemIds.has(placement.itemId)}
                   lit={lit}

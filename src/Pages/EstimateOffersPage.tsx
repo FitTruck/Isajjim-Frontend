@@ -1,185 +1,83 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
-import { Image } from 'expo-image';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types/navigation';
-import { Star } from 'lucide-react-native';
-
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { EstimateData } from '../api/estimateApi';
+import { Card, CardScreen, GrayButton, InfoRow, TextButton } from '../components/common/Cards';
+import { brand, PrimaryButton } from '../components/common/MobileUI';
+import { font } from '../components/common/typography';
+import { getEstimate } from '../components/EstimatePage/moveApi';
+import { draftSummary, summaryOf, UNSET } from '../components/EstimatePage/moves';
+import { PackingPreview } from '../components/ResultPage/PackingPreview';
+import { useEstimate } from '../context/EstimateContext';
+import type { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EstimateOffers'>;
 
-interface Company {
-  name: string;
-  price: string;
-  rating: string;
-  tags: string[];
-  previewMessage: string;
-  logoUri: any;
-}
+export default function EstimateOffersPage({ navigation, route }: Props) {
+  const { estimateId } = route.params;
+  const { submitted } = useEstimate();
+  const draft = submitted?.estimateId === estimateId ? submitted : null;
+  const [estimate, setEstimate] = useState<EstimateData>();
+  const [failed, setFailed] = useState(false);
+  const turn = useRef(0);
+  const hasDraft = !!draft;
 
-const MOCK_COMPANIES: Company[] = [
-  {
-    name: '작은 짐 이사',
-    price: '820,000원',
-    rating: '4.9',
-    tags: ['#친절', '#소형이사 전문', '#당일 가능'],
-    previewMessage: '안녕하세요! 이삿짐 견적 확인했습니다. 820,000원에 도와드릴게요. 궁금한 점 있으시면 편하게 문의주세요!',
-    logoUri: require('../../assets/smallisa.png'),
-  },
-  {
-    name: '백마익스프레스',
-    price: '860,000원',
-    rating: '4.8',
-    tags: ['#경력 10년', '#보험 완비', '#정시 보장'],
-    previewMessage: '견적 검토했습니다. 저희 860,000원으로 빠르고 안전하게 이사 도와드리겠습니다. 날짜 조율 가능하세요?',
-    logoUri: require('../../assets/back.png'),
-  },
-];
+  const load = useCallback(async () => {
+    const id = ++turn.current;
+    setFailed(false);
+    try {
+      const data = await getEstimate(estimateId);
+      if (id === turn.current) setEstimate(data);
+    } catch {
+      if (id === turn.current) setFailed(true);
+    }
+  }, [estimateId]);
 
-function CompanyCard({ company, onPress }: { company: Company; onPress: () => void }) {
-  return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.75}>
-      <View style={styles.cardHeader}>
-        <View style={styles.logoWrap}>
-          <Image source={company.logoUri} style={styles.logo} contentFit="cover" />
-        </View>
-        <View style={styles.companyInfo}>
-          <Text style={styles.companyName}>{company.name}</Text>
-          <View style={styles.ratingRow}>
-            <Star size={12} color="#F36845" fill="#F36845" />
-            <Text style={styles.ratingText}>{company.rating}</Text>
-          </View>
-        </View>
-        <View style={styles.priceWrap}>
-          <Text style={styles.price}>{company.price}</Text>
-          <Text style={styles.priceLabel}>예상 견적</Text>
-        </View>
-      </View>
+  useEffect(() => {
+    if (!hasDraft) load();
+    return () => { turn.current++; };
+  }, [hasDraft, load]);
 
-      <View style={styles.tagsRow}>
-        {company.tags.map((tag, i) => (
-          <View key={i} style={styles.tag}>
-            <Text style={styles.tagText}>{tag}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.previewBubble}>
-        <Text style={styles.previewText} numberOfLines={2}>{company.previewMessage}</Text>
-      </View>
-
-      <View style={styles.chatBtn}>
-        <Text style={styles.chatBtnText}>상담 예시 보기</Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
-
-export default function EstimateOffersPage({ navigation }: Props) {
-  const insets = useSafeAreaInsets();
-
-  const goToRoom = (company: Company) => {
-    navigation.navigate('ChatRoom', {
-      targetName: company.name,
-      mockInitialMessage: company.previewMessage,
-      mockPrice: company.price,
-    });
-  };
+  const summary = draft ? draftSummary(draft) : estimate && summaryOf({ estimate });
+  const schedule = [summary?.date, ...(draft?.movingTimes ?? [])].filter(Boolean).join(' · ');
+  const goHome = () => navigation.popTo('Main');
 
   return (
-    <View style={styles.container}>
-      <SafeAreaView edges={['top']} />
-
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.popTo('Main')}>
-          <Text style={{fontFamily: 'Pretendard-SemiBold', color: '#ff480e', paddingVertical: 8}}>홈으로</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>견적 받는 중</Text>
-        <Text style={styles.headerSubtitle}>아래 업체와 견적 금액은 예시로 표시돼요.</Text>
+    <CardScreen
+      title="견적 받는 중" onBack={goHome}
+      footer={(
+        <>
+          <PrimaryButton label="견적 내역 보기" onPress={() => navigation.navigate('MyEstimate')} />
+          <TextButton label="홈으로" onPress={goHome} />
+        </>
+      )}
+    >
+      <View style={{ gap: 4 }}>
+        <Text style={font(24, 32, 'SemiBold')}>맞는 이사업체를 찾고 있어요</Text>
+        <Text style={font(15, 22, 'Regular', '#666')}>
+          {'견적은 최대 5개까지 받을 수 있어요\n견적이 도착하면 알림으로 알려드려요'}
+        </Text>
       </View>
-
-      <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {MOCK_COMPANIES.map((company, i) => (
-          <CompanyCard key={i} company={company} onPress={() => goToRoom(company)} />
-        ))}
-      </ScrollView>
-
-    </View>
+      {draft?.loadPlan && <View style={styles.packing}><PackingPreview plan={draft.loadPlan} /></View>}
+      <Card title="요청한 이사">
+        {summary ? (
+          <>
+            <InfoRow label="이사 장소" value={`${summary.from || '출발지'} → ${summary.to || '도착지'}`} />
+            <InfoRow label="이사 희망 일정" value={schedule || UNSET} />
+            <InfoRow label="이삿짐" value={summary.belongings || UNSET} />
+            <InfoRow label="예상 운반 차량" value={summary.vehicles || UNSET} />
+          </>
+        ) : failed ? (
+          <>
+            <Text style={font(15, 22, 'Regular', '#666')}>요청한 이사 정보를 불러오지 못했어요</Text>
+            <GrayButton label="다시 시도" onPress={load} />
+          </>
+        ) : <ActivityIndicator color={brand} accessibilityLabel="불러오는 중" />}
+      </Card>
+    </CardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF5F0' },
-  header: {
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 20,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-    gap: 6,
-  },
-  headerTitle: { fontSize: 24, fontWeight: '800', color: '#423E3E', letterSpacing: 0.2 },
-  headerSubtitle: { fontSize: 12, fontWeight: '500', color: '#949494', lineHeight: 16 },
-  scroll: { padding: 16, gap: 12 },
-
-  card: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 20,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  logoWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    overflow: 'hidden',
-    backgroundColor: '#FAF5F0',
-  },
-  logo: { width: 48, height: 48 },
-  companyInfo: { flex: 1, gap: 4 },
-  companyName: { fontSize: 16, fontWeight: '700', color: '#423E3E' },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  ratingText: { fontSize: 12, fontWeight: '600', color: '#F36845' },
-  priceWrap: { alignItems: 'flex-end', gap: 2 },
-  price: { fontSize: 17, fontWeight: '800', color: '#423E3E' },
-  priceLabel: { fontSize: 10, color: '#949494', fontWeight: '500' },
-
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tag: {
-    backgroundColor: '#F5F6FA',
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  tagText: { fontSize: 11, fontWeight: '600', color: '#949494' },
-
-  previewBubble: {
-    backgroundColor: '#FAF5F0',
-    borderRadius: 12,
-    borderTopLeftRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  previewText: { fontSize: 13, color: '#423E3E', lineHeight: 19 },
-
-  chatBtn: {
-    backgroundColor: '#F36845',
-    borderRadius: 12,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  chatBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  packing: { backgroundColor: '#FFF', borderRadius: 20 },
 });

@@ -1,13 +1,9 @@
-import type { OBBItem, TruckPlacement } from '../../binPacking/types';
-import { SimulationFurniture, SimulationTruckResult, TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
+import type { TruckPlacement } from '../../binPacking/types';
+import { SimulationTruckResult, TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import type { Pin } from './BoxPins';
-import { appearanceOf } from './furnitureShapes';
+import type { appearanceOf } from './furnitureShapes';
 
-export interface LoadedFurniture extends ReturnType<typeof appearanceOf> {
-  width: number;
-  depth: number;
-  height: number;
-}
+export type LoadedFurniture = ReturnType<typeof appearanceOf>;
 
 const TRUCK_SPACING_GAP = 1.5;
 
@@ -31,39 +27,6 @@ export const baseIdOf = (instanceId: string): string => {
 
   return instanceId;
 };
-
-export function furnitureSizes(furniture: SimulationFurniture[]) {
-  const loaded = new Map<string, LoadedFurniture>();
-  furniture.forEach((f) => {
-    const id = String(f.furnitureId);
-    const w = Math.max(f.width / 1000, 0.001);
-    const d = Math.max(f.depth / 1000, 0.001);
-    const h = Math.max(f.height / 1000, 0.001);
-    loaded.set(id, { ...appearanceOf(f), width: w, depth: d, height: h });
-  });
-  return loaded;
-}
-
-export function packingItems(furniture: SimulationFurniture[], loadedFurniture: Map<string, LoadedFurniture>) {
-  const items: OBBItem[] = [];
-  furniture.forEach((f) => {
-    const baseId = String(f.furnitureId);
-    const loadedItem = loadedFurniture.get(baseId);
-    if (!loadedItem) return;
-
-    const qty = f.quantity ?? 1;
-    if (qty <= 0) return;
-    for (let copyIndex = 0; copyIndex < qty; copyIndex++) {
-      items.push({
-        id: `${baseId}_${copyIndex}`,
-        width: loadedItem.width * 100,
-        depth: loadedItem.depth * 100,
-        height: loadedItem.height * 100,
-      });
-    }
-  });
-  return items;
-}
 
 export function truckCounts(trucks: TruckPlacement[]): SimulationTruckResult[] {
   const counts = trucks.reduce((acc, truck) => {

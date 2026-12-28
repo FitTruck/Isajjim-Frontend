@@ -1,12 +1,13 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TRUCK_PRESETS } from '../../binPacking/constants';
+import { AISLE_CM, TRUCK_PRESETS } from '../../binPacking/constants';
 import { brand, RoundButton } from '../common/MobileUI';
 import Space3D from '../Space/LazySpace3D';
 import { describeTrucks, LoadPlan, Row } from './inventory';
 import InventoryList from './InventoryList';
 import { highlightFor } from './loadHighlight';
+import { loadingGuide } from './loadingGuide';
 import TruckDiagram from './TruckDiagram';
 
 const LIST_HEADING = 50, LIST_ROW = 57;
@@ -31,6 +32,8 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
   const positioned = useRef(false);
   const idOf = (row: Row | null) => row?.entries[0].furnitureId ?? null;
   const [selected, setSelected] = useState(() => idOf(initial));
+  const [showOrder, setShowOrder] = useState(false);
+  const order = useMemo(() => loadingGuide(plan), [plan]);
   const highlight = useMemo(() => {
     const row = rows.find(r => idOf(r) === selected);
     return row ? highlightFor(row, plan) : null;
@@ -38,11 +41,12 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
   const itemIds = highlight?.itemIds.size ? highlight.itemIds : null;
   const { trucks } = plan.packing;
 
-  function showInitialRow() {
+  function positionList() {
     if (positioned.current) return;
     positioned.current = true;
-    const index = rows.findIndex(row => idOf(row) === idOf(initial));
-    if (index > 0) list.current?.scrollTo({ y: LIST_HEADING + LIST_ROW * (index - 1), animated: false });
+    const index = showOrder ? 0 : rows.findIndex(row => idOf(row) === selected);
+    const y = index > 0 ? LIST_HEADING + LIST_ROW * (index - 1) : 0;
+    list.current?.scrollTo({ y, animated: false });
   }
 
   return (
@@ -53,8 +57,19 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
           <View style={styles.close}><RoundButton label="닫기" icon="close" onPress={onClose} /></View>
         </View>
         <View style={styles.info}>
-          <Text style={styles.truck}>{describeTrucks(plan.trucks)}</Text>
-          <Text style={styles.caption}>{cargoSpace(plan.trucks)}</Text>
+          <View style={styles.truckInfo}>
+            <Text style={styles.truck}>{describeTrucks(plan.trucks)}</Text>
+            <Text style={styles.caption}>{cargoSpace(plan.trucks)}</Text>
+          </View>
+          {!!order.length && (
+            <Pressable accessibilityRole="button" aria-expanded={showOrder} style={styles.toggle}
+              onPress={() => {
+                positioned.current = false;
+                setShowOrder(!showOrder);
+              }}>
+              <Text style={styles.message}>{showOrder ? '싣는 순서 접기' : '싣는 순서 보기'}</Text>
+            </Pressable>
+          )}
         </View>
         <View style={styles.scene}>
           {use3D ? (
@@ -90,9 +105,20 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
           )}
         </View>
         <ScrollView
-          ref={list} onContentSizeChange={showInitialRow} style={styles.list}
+          ref={list} onContentSizeChange={positionList} style={styles.list}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(16, bottom) }}
         >
+          {showOrder && (
+            <View style={styles.order}>
+              <Text accessibilityRole="header" style={styles.truck}>싣는 순서</Text>
+              {order.map(({ name, quantity, aisle }, index) => (
+                <Text key={index} style={styles.message}>
+                  {index + 1}. {name}{quantity > 1 && ` ${quantity}개`}
+                  {aisle && <Text style={styles.caption}> · 들일 때 한쪽 통로 {AISLE_CM}cm 이상</Text>}
+                </Text>
+              ))}
+            </View>
+          )}
           <InventoryList rows={rows} selected={selected}
             onSelect={row => setSelected(current => current === idOf(row) ? null : idOf(row))} />
         </ScrollView>
@@ -107,7 +133,10 @@ const styles = StyleSheet.create({
   header: { height: 64, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', right: 16, top: 8 },
   title: { fontSize: 20, fontFamily: 'Pretendard-SemiBold', lineHeight: 28, letterSpacing: -0.2, color: '#000' },
-  info: { paddingHorizontal: 16, paddingTop: 8, gap: 2 },
+  info: { paddingHorizontal: 16, paddingTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  truckInfo: { flex: 1, gap: 2 },
+  toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#f6f6f6' },
+  order: { marginBottom: 12, padding: 16, gap: 6, borderRadius: 20, backgroundColor: '#f6f6f6' },
   truck: { fontSize: 18, fontFamily: 'Pretendard-SemiBold', lineHeight: 26, letterSpacing: -0.18, color: '#000' },
   caption: { fontFamily: 'Pretendard-Regular', fontSize: 14, lineHeight: 20, letterSpacing: -0.14, color: '#666' },
   scene: { flex: 1, minHeight: 200 },
