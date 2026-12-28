@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', paddingHorizontal: 16, minHeight: 64,
     justifyContent: 'space-between', alignItems: 'center',
   },
-  heading: { fontSize: 24, fontFamily: 'Pretendard-Bold', letterSpacing: -0.24, lineHeight: 32 },
+  heading: { flexShrink: 1, fontSize: 24, fontFamily: 'Pretendard-Bold', letterSpacing: -0.24, lineHeight: 32 },
   content: { paddingHorizontal: 16, gap: 24 },
   account: { padding: 12, gap: 8, flexDirection: 'row', alignItems: 'center' },
   provider: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

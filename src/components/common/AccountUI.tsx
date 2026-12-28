@@ -12,7 +12,7 @@ export function Avatar({ name, uri, size, radius = size / 2 }: { name: string; u
   const shape = { width: size, height: size, borderRadius: radius };
   return (
     <View style={[styles.avatar, shape]}>
-      <Text style={[styles.initial, { fontSize: size * 0.38 }]}>{Array.from(name.trim())[0]}</Text>
+      <Text allowFontScaling={false} style={[styles.initial, { fontSize: size * 0.38 }]}>{Array.from(name.trim())[0]}</Text>
       {uri ? <Image source={{ uri }} style={[StyleSheet.absoluteFill, shape]} contentFit="cover" /> : null}
     </View>
   );

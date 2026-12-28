@@ -36,7 +36,7 @@ export default function SettingsPage({ navigation }: Props) {
     navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
   };
 
-  const username = isAuthenticated ? profile?.name || '이삿찜 회원' : '로그인';
+  const username = isAuthenticated ? profile?.name || '이사찜 회원' : '로그인';
   const openProfile = () => {
     if (!isAuthenticated) navigation.navigate('Login');
     else navigation.navigate('PersonalInfo');
