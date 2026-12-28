@@ -23,9 +23,9 @@ it('알림의 견적 요청 번호로 실제 견적서 번호를 찾는다', asy
   const quotes = [{ quoteId: 12, companyName: '이사 업체', price: 450000 }];
   const estimate = { estimateId: 87 };
   jest.mocked(api.get)
-    .mockResolvedValueOnce({ data: { data: { estimateId: 87, quotes, status: 'CANCELED' } } })
+    .mockResolvedValueOnce({ data: { data: { estimateId: 87, quotes, status: 'OPEN', acceptingQuotes: false } } })
     .mockResolvedValueOnce({ data: { data: estimate } });
-  expect(await getNotificationEstimate(39)).toEqual({ estimate, quotes, requestStatus: 'CANCELED' });
+  expect(await getNotificationEstimate(39)).toEqual({ estimate, quotes, requestStatus: 'OPEN', acceptingQuotes: false });
   expect(api.get).toHaveBeenCalledWith('/api/v1/quote-requests/39');
   expect(api.get).toHaveBeenCalledWith('/api/v1/estimates/87');
 });

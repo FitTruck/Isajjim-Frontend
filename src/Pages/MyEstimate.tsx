@@ -162,6 +162,7 @@ function EstimateSheet(props: DetailProps) {
   const { estimate, onClose } = props;
   const status = 'requestStatus' in props ? requestStatuses[props.requestStatus] : mapAiStatus(estimate.aiStatus);
   const cfg = STATUS_CONFIG[status];
+  const closed = 'requestStatus' in props && props.requestStatus === 'OPEN' && !props.acceptingQuotes;
   const furniture = mergeFurniture(estimate);
   const trucks = estimate.items.filter(i => i.category === 'TRUCK');
   const allImages = useMemo(() => entriesByPhoto(estimate.images).filter(i => i.imageUrl), [estimate.images]);
@@ -182,7 +183,7 @@ function EstimateSheet(props: DetailProps) {
               {(status !== 'completed' || 'requestStatus' in props) && (
                 <View style={[modal.badge, { backgroundColor: cfg.bg }]}>
                   <View style={[modal.dot, { backgroundColor: cfg.color }]} />
-                  <Text style={[modal.badgeText, { color: cfg.color }]}>{cfg.label}</Text>
+                  <Text style={[modal.badgeText, { color: cfg.color }]}>{closed ? '견적 접수 마감' : cfg.label}</Text>
                 </View>
               )}
               <Text style={modal.idText}>{'displayIndex' in props ? `견적 #${props.displayIndex}` : '견적 상세'}</Text>
