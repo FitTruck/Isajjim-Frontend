@@ -11,11 +11,18 @@ export function scrubText(text: string) {
   return text.replace(TOKEN, '[token]').replace(PHOTO, '[photo]').replace(URL_TAIL, '$1');
 }
 
-function scrub(value: unknown): unknown {
+function scrub(value: unknown, done = new WeakMap<object, unknown>()): unknown {
   if (typeof value === 'string') return scrubText(value);
-  if (Array.isArray(value)) return value.map(scrub);
   if (!value || typeof value !== 'object') return value;
+  if (done.has(value)) return done.get(value);
+  if (Array.isArray(value)) {
+    const list: unknown[] = [];
+    done.set(value, list);
+    for (const item of value) list.push(scrub(item, done));
+    return list;
+  }
   const result: Record<string, unknown> = {};
+  done.set(value, result);
   for (const [key, item] of Object.entries(value)) {
     if (SECRET_KEY.test(key)) continue;
     if (key === 'user' && item && typeof item === 'object') {
@@ -23,7 +30,7 @@ function scrub(value: unknown): unknown {
       if (id != null) result.user = { id: scrub(id) };
       continue;
     }
-    result[key] = scrub(item);
+    result[key] = scrub(item, done);
   }
   return result;
 }

@@ -56,6 +56,15 @@ describe('오류 보고에서 개인정보 지우기', () => {
     expect(event.extra).toEqual({ estimateId: 7 });
   });
 
+  it('서로를 가리키는 객체가 들어와도 멈추지 않고 지운다', () => {
+    const { scrubEvent } = load();
+    const error: Record<string, unknown> = { message: `Bearer ${token}` };
+    error.request = { owner: error };
+    const { data } = scrubEvent({ data: { arguments: [error] } });
+    expect(data.arguments[0].message).toBe('Bearer [token]');
+    expect((data.arguments[0].request as { owner: unknown }).owner).toBe(data.arguments[0]);
+  });
+
   it('사용자 이메일과 IP를 보내지 않는다', () => {
     const { scrubEvent } = load();
     expect(scrubEvent({ user: { id: '7', email: 'a@b.c', ip_address: '1.2.3.4', username: '홍길동' } }).user).toEqual({ id: '7' });
