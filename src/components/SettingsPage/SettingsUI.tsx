@@ -6,6 +6,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../types/navigation';
 import { MobileHeader, NotificationBell } from '../common/MobileUI';
+import { font } from '../common/typography';
+import type { Account } from './profile';
 
 export function SettingsScreen({ title, children }: { title?: string; children: ReactNode }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -27,6 +29,18 @@ export function SettingsScreen({ title, children }: { title?: string; children: 
         </ScrollView>
       </View>
     </SafeAreaView>
+  );
+}
+
+export function AccountRow({ account }: { account: Account }) {
+  return (
+    <View style={styles.account}>
+      <View style={[styles.provider, { backgroundColor: account.color }]}>
+        <Image source={account.source} style={{ width: account.width, height: account.height }} />
+      </View>
+      <Text style={[font(15, 20, 'Medium'), { flex: 1 }]}>{account.name} 계정</Text>
+      <Text style={font(15, 20, 'Regular', '#666')}>연결됨</Text>
+    </View>
   );
 }
 
@@ -88,6 +102,8 @@ const styles = StyleSheet.create({
   },
   heading: { fontSize: 24, fontFamily: 'Pretendard-Bold', letterSpacing: -0.24, lineHeight: 32 },
   content: { paddingHorizontal: 16, gap: 24 },
+  account: { padding: 12, gap: 8, flexDirection: 'row', alignItems: 'center' },
+  provider: { width: 24, height: 24, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   section: { gap: 8 },
   title: { fontSize: 15, lineHeight: 20, fontFamily: 'Pretendard-Medium', letterSpacing: -0.15, color: '#666', marginLeft: 12 },
   card: { backgroundColor: '#FFF', borderRadius: 20 },

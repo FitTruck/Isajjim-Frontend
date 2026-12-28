@@ -9,26 +9,18 @@ import { RootStackParamList } from '../../types/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useEstimate } from '../../context/EstimateContext';
 import { getMyUserId } from '../../auth/tokenStorage';
-import { EstimateData, formatTruckType, getEstimates } from '../../api/estimateApi';
+import { loadMoves } from '../EstimatePage/moveApi';
+import type { Move } from '../EstimatePage/moves';
+import { dayText, district, vehicleText } from '../../utils/moveText';
 import { Brand } from '../common/Brand';
 import { openTab } from '../common/openTab';
 import { brand, NotificationBell, PrimaryButton, useStartEstimate } from '../common/MobileUI';
+import { timesText } from '../UserSelectPage/moveDetails';
 import Discover from './Discover';
 
-function district(address?: string | null) {
-  const parts = address?.split(/\s+/);
-  return parts?.find(word => /[동읍면리]$/.test(word)) || parts?.find(word => /[구군시]$/.test(word)) || address;
-}
-
-function dateText(date?: string | null) {
-  if (!date) return '';
-  const d = new Date(date.slice(0, 10) + 'T00:00:00');
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
-}
-
-function EstimateCard({latest}: {latest?: EstimateData}) {
-  const {requestData, setRequestData} = useEstimate();
+function EstimateCard({move}: {move?: Move}) {
+  const latest = move?.estimate;
+  const {requestData, setRequestData, submitted} = useEstimate();
   const {isAuthenticated} = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const start = useStartEstimate();
@@ -49,10 +41,10 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
     );
   }
 
-  const submitted = !!latest?.items?.some(item => item.category === 'TRUCK');
+  const writable = !!draft || (!move?.request && !!latest?.images?.length);
   const resume = () => {
     if (!draft && latest) {
-      if (submitted || !latest.images?.length) {
+      if (!writable) {
         openTab(navigation, 'estimate');
         return;
       }
@@ -69,11 +61,12 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
   const current = draft ?? latest;
   const from = district(current?.startLocation?.address);
   const to = district(current?.endLocation?.address);
-  const schedule = [dateText(draft ? draft.movingDate : latest?.preferredMovingDate), ...(draft?.movingTimes ?? [])].filter(Boolean).join(' · ');
+  const date = draft ? draft.movingDate : move?.request?.movingDate ?? latest?.preferredMovingDate;
+  const saved = submitted?.estimateId === latest?.estimateId && submitted?.movingDate === date ? submitted : null;
+  const schedule = [dayText(date), timesText((draft ?? saved)?.movingTimes ?? [])].filter(Boolean).join(' · ');
   const vehicles = draft
     ? draft.truckInfo && draft.truckInfo.type && `${draft.truckInfo.type} ${draft.truckInfo.quantity}대`
-    : latest?.items?.filter(item => item.category === 'TRUCK')
-      .map(item => `${formatTruckType(item.itemType)} ${item.quantity}대`).join(' · ');
+    : vehicleText(latest?.items ?? []);
 
   return (
     <View style={styles.card}>
@@ -85,11 +78,16 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
             <Image source={require('../../../assets/figma/7db6c5c88ad305af.svg')} style={styles.icon} />
             <Text numberOfLines={1} style={styles.title}>{to}</Text>
           </View>
-        ) : <Text style={styles.title}>이삿짐 분석이 완료됐어요</Text>}
+        ) : (
+          <>
+            <Text style={[styles.title, {marginBottom: 8}]}>이삿짐 분석이 완료됐어요</Text>
+            {writable && <Text style={styles.summary}>주소를 입력하고 이사 견적을 받아 보세요</Text>}
+          </>
+        )}
         {!!schedule && <Text style={styles.summary}>{schedule}</Text>}
         {!!vehicles && <Text style={styles.summary}>예상 운반 차량 {vehicles}</Text>}
         <View style={{marginTop: 8}}>
-          <PrimaryButton label={!draft && (submitted || !latest?.images?.length) ? '견적 내역 보기' : '이사 견적 받기'}
+          <PrimaryButton label={writable ? '이사 견적 받기' : '견적 내역 보기'}
             height={48} radius={16} onPress={resume} />
         </View>
       </View>
@@ -103,8 +101,7 @@ export default function MobileHome() {
   const contentWidth = Math.min(540, width - left - right);
   const {isAuthenticated} = useAuth();
   const {requestData} = useEstimate();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [latest, setLatest] = useState<EstimateData>();
+  const [latest, setLatest] = useState<Move>();
   const [state, setState] = useState<'ready' | 'loading' | 'error'>('ready');
   const [attempt, setAttempt] = useState(0);
   const hasDraft = !!requestData?.analysisResult;
@@ -121,12 +118,10 @@ export default function MobileHome() {
     const user = getMyUserId();
     const keep = loadedFor.current === user;
     if (!keep) setState('loading');
-    getEstimates().then(data => {
+    loadMoves().then(moves => {
       if (!active) return;
-      const completed = data.filter(item => item.aiStatus === 'COMPLETED')
-        .sort((a, b) => (b.createdDate ?? '').localeCompare(a.createdDate ?? '') || b.estimateId - a.estimateId);
       loadedFor.current = user;
-      setLatest(completed[0]);
+      setLatest(moves.find(({estimate}) => estimate.aiStatus === 'COMPLETED'));
       setState('ready');
     }).catch(() => { if (active && !keep) setState('error'); });
     return () => { active = false; };
@@ -138,8 +133,8 @@ export default function MobileHome() {
         {state === 'ready' ? (
           <ScrollView showsVerticalScrollIndicator={false}
             contentContainerStyle={{paddingTop: top + 72, paddingBottom: bottom + 100}}>
-            <EstimateCard latest={isAuthenticated ? latest : undefined} />
-            <Discover width={contentWidth} onBrowse={() => navigation.navigate('PartnerSearch')} />
+            <EstimateCard move={isAuthenticated ? latest : undefined} />
+            <Discover width={contentWidth} />
           </ScrollView>
         ) : (
           <View style={styles.center}>

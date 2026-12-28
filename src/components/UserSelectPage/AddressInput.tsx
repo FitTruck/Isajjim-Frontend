@@ -10,14 +10,15 @@ interface Props {
   address: string | null;
   alternate?: string;
   onSelect: (address: string, alternate?: string) => void;
+  locating: boolean;
+  onLocatingChange: (locating: boolean) => void;
 }
 
 type SearchState = 'idle' | 'results' | 'empty' | 'error';
 
-export default function AddressInput({ label, address, alternate, onSelect }: Props) {
+export default function AddressInput({ label, address, alternate, onSelect, locating, onLocatingChange }: Props) {
   const [query, setQuery] = useState(address ?? '');
   const [state, setState] = useState<SearchState>('idle');
-  const [showLocation, setShowLocation] = useState(false);
   const keyword = query.trim();
   const matchesSaved = address && [address, alternate].some(text => text?.includes(keyword));
 
@@ -39,7 +40,7 @@ export default function AddressInput({ label, address, alternate, onSelect }: Pr
         )}
         <Pressable
           accessibilityRole="button" style={({ pressed }) => [styles.current, pressed && styles.pressed]}
-          onPress={() => { Keyboard.dismiss(); setShowLocation(true); }}
+          onPress={() => { Keyboard.dismiss(); onLocatingChange(true); }}
         >
           <Image source={require('../../../assets/figma/713f1f2e8df1ab09.svg')} style={styles.crosshair} />
           <Text style={styles.currentText}>현재 위치로 찾기</Text>
@@ -77,7 +78,7 @@ export default function AddressInput({ label, address, alternate, onSelect }: Pr
             : <Pressable accessibilityRole="button" onPress={search}><Text style={styles.emptyHint}>다시 시도하기</Text></Pressable>}
         </View>
       )}
-      {showLocation && <LocationSheet label={label} onClose={() => setShowLocation(false)} onSelect={onSelect} />}
+      {locating && <LocationSheet label={label} onClose={() => onLocatingChange(false)} onSelect={onSelect} />}
     </View>
   );
 }

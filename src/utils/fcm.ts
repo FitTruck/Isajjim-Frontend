@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { getPreferences, shouldNotify } from './notificationPreferences';
 import { getAccessToken } from '../auth/tokenStorage';
 import api from '../api/axiosInstance';
-import { openChatRoom } from '../auth/navigationRef';
+import { openRoute } from '../auth/navigationRef';
 
 if (Platform.OS === 'android') {
   Notifications.setNotificationChannelAsync('default', {
@@ -60,10 +60,7 @@ export async function registerFCMToken(): Promise<boolean> {
       finalStatus = status;
     }
 
-    if (finalStatus !== 'granted') {
-      console.log('[FCM] 알림 권한 거부됨');
-      return false;
-    }
+    if (finalStatus !== 'granted') return false;
 
     if (stale()) return false;
     const { data: deviceToken } = await Notifications.getDevicePushTokenAsync();
@@ -98,7 +95,6 @@ async function unregisterDevice(): Promise<boolean> {
         deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
       },
     });
-    console.log('[FCM] 토큰 해제 완료');
     _token = null;
     return true;
   } catch {
@@ -107,25 +103,32 @@ async function unregisterDevice(): Promise<boolean> {
   }
 }
 
+function readId(value: unknown) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 let handledResponse: string | null = null;
 
-function openTappedChat({ notification }: Notifications.NotificationResponse) {
+function openTapped({ notification }: Notifications.NotificationResponse) {
   Notifications.clearLastNotificationResponse();
   const { identifier, content } = notification.request;
   const key = `${identifier}:${notification.date}`;
   if (key === handledResponse) return;
   handledResponse = key;
-  if (!getAccessToken()) return;
-  const roomId = Number(content.data?.roomId);
-  if (Number.isSafeInteger(roomId) && roomId > 0) {
-    openChatRoom({ roomId, targetName: content.title ?? '채팅' });
+  if (!getAccessToken() || content.data?.target === 'PARTNER') return;
+  const roomId = readId(content.data?.roomId);
+  const quoteRequestId = readId(content.data?.quoteRequestId);
+  if (roomId) openRoute({ name: 'ChatRoom', params: { roomId, targetName: content.title ?? '채팅' } });
+  else if (quoteRequestId) {
+    openRoute({ name: 'EstimateDetail', params: { quoteRequestId } });
   }
 }
 
 export function setupNotificationTapHandler(): () => void {
-  const sub = Notifications.addNotificationResponseReceivedListener(openTappedChat);
+  const sub = Notifications.addNotificationResponseReceivedListener(openTapped);
   // 앱을 켠 알림은 리스너를 등록하기 전에 도착해 이벤트로 오지 않는다.
   const launchResponse = Notifications.getLastNotificationResponse();
-  if (launchResponse) openTappedChat(launchResponse);
+  if (launchResponse) openTapped(launchResponse);
   return () => sub.remove();
 }
