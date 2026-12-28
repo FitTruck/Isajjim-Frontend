@@ -172,7 +172,7 @@ function Conversation({ route, navigation }: Props) {
   const ready = status === 'loaded' && isFocused;
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.container} behavior="padding" enabled={Platform.OS === 'ios' || keyboard}>
         {status === 'loading' ? <ActivityIndicator style={styles.flex} color="#FF480E" /> : status === 'error' ? (
           <View style={styles.error}>
             <Text style={styles.errorText}>채팅방을 불러오지 못했어요</Text>
