@@ -52,10 +52,12 @@
 ## 코드에서 쓰기
 
 ```ts
-import { color, spacing } from '../../theme/tokens';
+import { color } from '../../theme/tokens';
 
-const styles = StyleSheet.create({ title: { color: color.text, marginBottom: spacing.md } });
+const styles = StyleSheet.create({ price: { color: color.brand } });
 ```
+
+지금은 앱이 쓰는 브랜드 색(`color.brand`)만 있습니다. 나머지 토큰은 디자이너가 피그마에서 추가합니다.
 
 `src/theme/tokens.ts`는 만들어지는 파일이므로 직접 고치지 않습니다. 고치면 단위 테스트가 실패합니다. 토큰을 바꾸려면 피그마에서 바꾸거나 `design/tokens.json`을 고친 뒤 `node scripts/design/sync.js`를 실행합니다.
 
