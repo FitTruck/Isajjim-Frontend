@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import { Image } from 'expo-image';
@@ -21,6 +21,8 @@ interface Props {
   onTabPress?: (tab: TabKey) => void;
 }
 
+const tabList = Platform.OS === 'web' ? 'tablist' : 'tabbar';
+
 export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) {
   const {bottom} = useSafeAreaInsets();
   const startEstimate = useStartEstimate();
@@ -38,8 +40,8 @@ export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) 
   return (
     <View pointerEvents="box-none" style={[styles.bar, {bottom: Math.max(bottom, 16)}]}>
       {liquidGlass
-        ? <GlassView accessibilityRole="tabbar" colorScheme="light" style={styles.tabs}>{items}</GlassView>
-        : <BlurView accessibilityRole="tabbar" tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
+        ? <GlassView accessibilityRole={tabList} colorScheme="light" style={styles.tabs}>{items}</GlassView>
+        : <BlurView accessibilityRole={tabList} tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
       <Pressable accessibilityRole="button" accessibilityLabel="이삿짐 촬영" onPress={startEstimate}
         style={({pressed}) => [styles.scan, pressed && {opacity: 0.8}]}>
         <Image source={require('../../../assets/figma/2719e668297488eb.svg')} style={{width: 32, height: 32}} />
