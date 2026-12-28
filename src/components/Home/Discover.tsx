@@ -34,6 +34,7 @@ function SectionTitle({title, description, onPress}: {title: string; description
     <View style={styles.heading}>
       <Pressable accessibilityRole="button" style={styles.row} onPress={onPress}>
         <Text style={styles.title}>{title}</Text>
+        <Text style={styles.sample}>예시</Text>
         <Image source={require('../../../assets/figma/9399fd0eca84a93a.svg')} style={{width: 24, height: 24}} />
       </Pressable>
       <Text style={styles.body}>{description}</Text>
@@ -79,7 +80,7 @@ export default function Discover({ width, onBrowse }: {width: number; onBrowse: 
   const browse = () => { close(); onBrowse(); };
   return (
     <>
-      <SectionTitle title="이사 업체 둘러보기" description="믿을 수 있는 이사업체를 둘러보고 비교해 보세요" onPress={onBrowse} />
+      <SectionTitle title="이사 업체 둘러보기" description="이사업체를 어떻게 비교하는지 예시로 확인해 보세요" onPress={onBrowse} />
       <ScrollView horizontal snapToInterval={width - 24} decelerationRate="fast" showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list} style={styles.carousel}>
         {[0, 3, 6].map(offset => (
@@ -135,7 +136,8 @@ export default function Discover({ width, onBrowse }: {width: number; onBrowse: 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   heading: { paddingHorizontal: 16, paddingTop: 16, gap: 8 },
-  title: { fontFamily: 'Pretendard-SemiBold', fontSize: 24, lineHeight: 32, letterSpacing: -0.24 },
+  title: { flexShrink: 1, fontFamily: 'Pretendard-SemiBold', fontSize: 24, lineHeight: 32, letterSpacing: -0.24 },
+  sample: { fontFamily: 'Pretendard-Medium', fontSize: 13, lineHeight: 18, letterSpacing: -0.13, color: '#666', backgroundColor: '#e9e9e9', borderRadius: 6, overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2, marginLeft: 8 },
   body: { fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, color: '#666', letterSpacing: -0.15 },
   carousel: { flexGrow: 0 },
   list: { gap: 8, padding: 16 },
