@@ -28,6 +28,14 @@ module.exports = defineConfig([
     languageOptions: { globals: { Buffer: 'readonly', process: 'readonly', console: 'readonly' } },
   },
   {
+    files: ['scripts/**/*.js'],
+    languageOptions: { globals: { Buffer: 'readonly', __dirname: 'readonly' } },
+  },
+  {
+    files: ['scripts/**/__tests__/*.js'],
+    languageOptions: { globals: { describe: 'readonly', it: 'readonly', expect: 'readonly', jest: 'readonly' } },
+  },
+  {
     files: ['scripts/packing-study/viewer.js'],
     languageOptions: {
       globals: Object.fromEntries(
