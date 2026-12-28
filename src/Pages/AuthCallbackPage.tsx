@@ -2,10 +2,10 @@ import React, {useEffect, useState} from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as WebBrowser from 'expo-web-browser';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
 import { useAuth } from '../context/AuthContext';
+import { closeLoginBrowser } from '../auth/closeLoginBrowser';
 import { getRedirectPath, clearRedirectPath, getMyUserId } from '../auth/tokenStorage';
 import { readWebCallbackTokens } from '../auth/webCallback';
 import { registerFCMToken } from '../utils/fcm';
@@ -14,13 +14,6 @@ import { getAgreeTerms, postAgreeTerms } from '../api/terms';
 import TermsModal from '../components/common/TermsModal';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AuthCallback'>;
-
-// iOS에서는 로그인 브라우저가 떠 있는 동안 약관 동의 창을 띄울 수 없으므로 먼저 닫는다.
-async function closeLoginBrowser() {
-  if (Platform.OS !== 'ios') return;
-  try { await WebBrowser.dismissBrowser(); }
-  catch { /* 사용자가 이미 닫았으면 닫을 브라우저가 없다. */ }
-}
 
 export default function AuthCallbackPage({route, navigation}: Props) {
   const { login } = useAuth();
@@ -72,7 +65,8 @@ export default function AuthCallbackPage({route, navigation}: Props) {
     if (Platform.OS === 'web') window.history.replaceState(window.history.state, '', window.location.pathname);
     const start = async () => {
       await closeLoginBrowser();
-      if (!access || !refresh) navigation.reset({index: 0, routes: [{name: 'Login'}]});
+      // 서버는 로그인 실패도 토큰 없이 이 주소로 알린다.
+      if (!access || !refresh) navigation.reset({index: 0, routes: [{name: 'Login', params: {failed: true}}]});
       else await check();
     };
     void start();

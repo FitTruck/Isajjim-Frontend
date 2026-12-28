@@ -5,9 +5,11 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon, type IconName } from './Icon';
+import { font } from './typography';
 
-export function Avatar({ name, uri, size }: { name: string; uri?: string | null; size: number }) {
-  const shape = { width: size, height: size, borderRadius: size / 2 };
+export function Avatar({ name, uri, size, radius = size / 2 }: { name: string; uri?: string | null; size: number; radius?: number }) {
+  const shape = { width: size, height: size, borderRadius: radius };
   return (
     <View style={[styles.avatar, shape]}>
       <Text style={[styles.initial, { fontSize: size * 0.38 }]}>{Array.from(name.trim())[0]}</Text>
@@ -24,6 +26,7 @@ interface SheetProps {
   destructive?: boolean;
   busy?: boolean;
   disabled?: boolean;
+  stacked?: boolean;
   onClose: () => void;
   onCancel?: () => void;
   onConfirm?: () => void;
@@ -32,7 +35,7 @@ interface SheetProps {
 
 export function ActionSheet({
   title, description, confirm = '확인', cancel = '취소', destructive,
-  busy, disabled, onClose, onCancel, onConfirm, children,
+  busy, disabled, stacked, onClose, onCancel, onConfirm, children,
 }: SheetProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -45,16 +48,17 @@ export function ActionSheet({
             {!!description && <Text style={styles.description}>{description}</Text>}
             {children}
           </ScrollView>
-          <View style={styles.actions}>
+          <View style={[styles.actions, stacked && styles.stacked]}>
             {onConfirm && (
-              <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.action} onPress={onCancel ?? onClose}>
-                <Text style={styles.label}>{cancel}</Text>
+              <TouchableOpacity accessibilityRole="button" disabled={busy}
+                style={[styles.action, stacked && styles.plain]} onPress={onCancel ?? onClose}>
+                <Text style={[styles.label, stacked && styles.plainLabel]}>{cancel}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
               accessibilityRole="button"
               disabled={busy || disabled}
-              style={[styles.action, destructive ? styles.red : styles.orange, (busy || disabled) && styles.disabled]}
+              style={[styles.action, stacked && styles.full, destructive ? styles.red : styles.orange, (busy || disabled) && styles.disabled]}
               onPress={onConfirm ?? onClose}
             >
               <Text style={[styles.label, styles.white]}>{busy ? '처리 중…' : confirm}</Text>
@@ -62,6 +66,32 @@ export function ActionSheet({
           </View>
         </View>
       </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+export interface MenuItem {
+  icon: IconName;
+  label: string;
+  destructive?: boolean;
+  onPress: () => void;
+}
+
+export function MenuSheet({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        <Pressable accessibilityLabel="닫기" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, styles.menu, { marginBottom: Math.max(insets.bottom, 10) }]}>
+          {items.map(({ icon, label, destructive, onPress }) => (
+            <TouchableOpacity key={label} accessibilityRole="button" style={styles.menuItem} onPress={onPress}>
+              <Icon name={icon} />
+              <Text style={font(17, 24, 'Medium', destructive ? '#FF383C' : '#000')}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -84,10 +114,16 @@ const styles = StyleSheet.create({
     letterSpacing: -0.24, fontFamily: 'Pretendard-SemiBold',
   },
   description: {
-    textAlign: 'center', color: '#666', fontSize: 16, lineHeight: 24,
-    letterSpacing: -0.16, fontFamily: 'Pretendard-Regular',
+    textAlign: 'center', color: '#666', fontSize: 17, lineHeight: 24,
+    letterSpacing: -0.17, fontFamily: 'Pretendard-Regular',
   },
   actions: { flexDirection: 'row', gap: 8 },
+  stacked: { flexDirection: 'column-reverse' },
+  full: { flex: 0, width: '100%' },
+  plain: { flex: 0, width: '100%', backgroundColor: 'transparent' },
+  plainLabel: { fontFamily: 'Pretendard-Medium', color: '#666' },
+  menu: { padding: 16, paddingTop: 16, gap: 0 },
+  menuItem: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 },
   action: {
     flex: 1, minHeight: 52, borderRadius: 99, backgroundColor: '#E9E9E9',
     alignItems: 'center', justifyContent: 'center',

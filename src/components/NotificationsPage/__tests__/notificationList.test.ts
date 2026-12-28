@@ -8,6 +8,15 @@ const notification = (id: number, fields: Partial<AppNotification> = {}): AppNot
 });
 const ids = (items: AppNotification[]) => items.map(item => item.notificationId);
 
+it('새로고침 중 읽은 알림과 다른 기기에서 읽은 알림을 모두 유지한다', () => {
+  const current = [notification(3, { read: true }), notification(2), notification(1)];
+  const response = [notification(4), notification(3), notification(2, { read: true })];
+  const refreshed = refreshPage(current, response);
+  expect(ids(refreshed)).toEqual([4, 3, 2]);
+  expect(refreshed.map(item => item.read)).toEqual([false, true, true]);
+  expect(setRead(refreshed, 3, false).map(item => item.read)).toEqual([false, false, true]);
+});
+
 describe('알림 묶음', () => {
   const now = new Date('2026-12-28T10:00:00');
 
@@ -35,15 +44,6 @@ it('누른 알림만 읽음으로 바꾼다', () => {
   expect(items[1].read).toBe(false);
 });
 
-it('새로고침 중 읽은 알림과 다른 기기에서 읽은 알림을 모두 유지한다', () => {
-  const current = [notification(3, { read: true }), notification(2), notification(1)];
-  const response = [notification(4), notification(3), notification(2, { read: true })];
-  const refreshed = refreshPage(current, response);
-  expect(ids(refreshed)).toEqual([4, 3, 2]);
-  expect(refreshed.map(item => item.read)).toEqual([false, true, true]);
-  expect(setRead(refreshed, 3, false).map(item => item.read)).toEqual([false, false, true]);
-});
-
 describe('알림을 눌렀을 때 열 견적', () => {
   it.each(['QUOTE_SENT', 'PRICE_CHANGE_PROPOSED', 'CANCELED_BY_PARTNER', 'COMPLETION_REQUESTED', 'REFUND_COMPLETED', 'NEW_TYPE'])(
     '%s는 견적 상세를 연다', type => expect(linkedQuote(notification(1, { type }))).toBe(5));
@@ -55,6 +55,6 @@ describe('알림을 눌렀을 때 열 견적', () => {
   it('견적과 관계없는 알림은 열 곳이 없다', () => {
     const approved = notification(1, { type: 'PARTNER_APPROVED', quoteRequestId: null });
     expect(linkedQuote(approved)).toBeNull();
-    expect(iconFor(approved)).toBe('bell');
+    expect(iconFor(approved)).toBe('alert20');
   });
 });

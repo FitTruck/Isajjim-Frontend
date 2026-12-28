@@ -13,7 +13,6 @@ type RouteName = keyof RootStackParamList;
 
 const tabs: Partial<Record<RouteName, TabKey>> = {
   Main: 'home',
-  PartnerSearch: 'partner',
   MyEstimate: 'estimate',
   MyChat: 'chat',
   Settings: 'settings',

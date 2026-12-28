@@ -16,8 +16,8 @@ let pendingRoute: PushedRoute | null = null;
 export const openRoute = (route: PushedRoute) => {
   const navigation = navigationRef.current;
   if (!navigation?.isReady() || navigation.getCurrentRoute()?.name === 'Splash') pendingRoute = route;
-  else if (route.name === 'ChatRoom') navigation.navigate('ChatRoom', route.params);
-  else navigation.navigate('EstimateDetail', route.params);
+  else if (route.name === 'ChatRoom') navigation.navigate(route.name, route.params);
+  else navigation.navigate(route.name, route.params);
 };
 
 export const takeStartState = (): StartState => {

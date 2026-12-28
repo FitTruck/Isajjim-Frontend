@@ -13,6 +13,8 @@ import PhotoSelector, { PhotoHeader } from '../components/MainPage/PhotoSelector
 import AnalysisProgress, { UploadProgress } from '../components/MainPage/AnalysisProgress';
 import { submitPhotos } from '../components/MainPage/estimatePhotos';
 import { readDroppedPhotos } from '../components/MainPage/droppedPhotos';
+import { transferMoveDraft } from '../components/UserSelectPage/moveDraft';
+import { getMyUserId } from '../auth/tokenStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
 type Stage = 'camera' | 'gallery' | 'review' | 'analysis';
@@ -27,6 +29,7 @@ export default function MainScreen({ navigation }: Props) {
   const [completed, setCompleted] = useState<number | null>(null);
   const [error, setError] = useState('');
   const upload = useRef<AbortController | null>(null);
+  const submittedId = useRef<number | null>(null);
   const container = useRef<View>(null);
   const camera = stage === 'camera';
   const review = stage === 'review';
@@ -87,7 +90,12 @@ export default function MainScreen({ navigation }: Props) {
     try {
       const created = await submitPhotos(selected, controller.signal, setCompleted);
       if (controller.signal.aborted) return;
-      setRequestData(prev => prev && !prev.analysisResult ? { ...prev, ...created } : created);
+      // 같은 사진 화면에서 다시 제출한 견적만 입력하던 주소를 이어받는다.
+      const replaced = submittedId.current;
+      submittedId.current = created.estimateId;
+      setRequestData(prev => replaced && prev?.estimateId === replaced && !prev.analysisResult
+        ? { ...prev, ...created, analysisFailed: undefined } : created);
+      if (replaced && !requestData?.analysisResult) void transferMoveDraft(getMyUserId(), replaced, created.estimateId);
       setStage('analysis');
     } catch {
       if (!controller.signal.aborted) setError('사진을 업로드하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
@@ -108,6 +116,13 @@ export default function MainScreen({ navigation }: Props) {
       navigation.navigate('Result');
     }
   }, [focused, stage, requestData?.analysisResult, navigation]);
+
+  const analysisFailed = !!requestData?.analysisFailed;
+  useEffect(() => {
+    if (!analysisFailed) return;
+    setStage('gallery');
+    setRequestData(prev => prev && { ...prev, analysisFailed: undefined });
+  }, [analysisFailed, setRequestData]);
 
   const goBack = useCallback(() => {
     setError('');
@@ -142,6 +157,7 @@ export default function MainScreen({ navigation }: Props) {
           <AnalysisProgress
             estimateId={requestData.estimateId}
             expectedPhotos={requestData.images?.length ?? selected.length}
+            active={focused && !requestData.analysisResult}
             onBack={goBack}
             onClose={() => navigation.popTo('Main')}
             onComplete={handleAnalysis}

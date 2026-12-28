@@ -56,5 +56,5 @@ export function useNotifications() {
     finally { marking.current.delete(notificationId); }
   };
 
-  return { items, loading, failed, retry, refresh, loadMore, markRead };
+  return { items, loading, failed, retry, refresh, loadMore, markRead, dismissFailure: () => setFailed(null) };
 }

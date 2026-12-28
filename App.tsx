@@ -18,8 +18,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import UploadScreen from './src/Pages/MainScreen';
 import UserSelect from './src/Pages/UserSelect';
 import Result from './src/Pages/Result';
-import MyEstimate, { NotificationEstimate } from './src/Pages/MyEstimate';
-import NotificationsPage from './src/Pages/NotificationsPage';
+import MyEstimate from './src/Pages/MyEstimate';
 import MyChat from './src/Pages/MyChat';
 import SimulationTest from './src/Pages/SimulationTest';
 import Main from './src/Pages/Main';
@@ -37,6 +36,19 @@ import PartnerApplicationPage from './src/Pages/PartnerApplicationPage';
 import ChatRoom from './src/Pages/ChatRoom';
 import FinalEstimatePage from './src/Pages/FinalEstimatePage';
 import EstimateOffersPage from './src/Pages/EstimateOffersPage';
+import EstimateDetailPage from './src/Pages/EstimateDetailPage';
+import PaymentPage, { PaymentReturnPage } from './src/Pages/PaymentPage';
+import PaymentResultPage from './src/Pages/PaymentResultPage';
+import PaymentCancelPage from './src/Pages/PaymentCancelPage';
+import MoveRequestPage from './src/Pages/MoveRequestPage';
+import NotificationsPage from './src/Pages/NotificationsPage';
+import NoticesPage from './src/Pages/NoticesPage';
+import NoticeDetailPage from './src/Pages/NoticeDetailPage';
+import FaqPage from './src/Pages/FaqPage';
+import LicensesPage from './src/Pages/LicensesPage';
+import InquiryPage from './src/Pages/InquiryPage';
+import CompanyDetailPage from './src/Pages/CompanyDetailPage';
+import ReviewsPage from './src/Pages/ReviewsPage';
 import TermsPage from './src/Pages/TermsPage';
 import PrivacyPolicyPage from './src/Pages/PrivacyPolicyPage';
 
@@ -74,6 +86,7 @@ export default function App() {
   const linking: LinkingOptions<RootStackParamList> = {
     prefixes: ['http://localhost:8081', 'isajjim://', 'https://isajjim.kro.kr'],
     getStateFromPath(path, options) {
+      if (Platform.OS === 'web' && /^\/?payment-return\//.test(path)) return parsePath(path.split('?')[0], options);
       return parsePath(Platform.OS === 'web' ? stripWebCallbackQuery(path) : path, options);
     },
     config: {
@@ -83,15 +96,20 @@ export default function App() {
         UserSelect: 'user-select',
         Result: 'result',
         MyEstimate: 'my-estimate',
-        Notifications: 'notifications',
-        EstimateDetail: { path: 'notifications/quote/:quoteRequestId', parse: { quoteRequestId: Number } },
         MyChat: 'my-chat',
+        ...(Platform.OS === 'web' && { PaymentReturn: 'payment-return/:outcome' }),
         PartnerSearch: 'partners',
         PartnerSelect: 'partner/select',
         PartnerApplication: 'partner/apply',
         Settings: 'settings',
         PersonalInfo: 'settings/profile',
         NotificationSettings: 'settings/notifications',
+        Notifications: 'notifications',
+        Notices: 'settings/notices',
+        Faq: 'settings/faq',
+        Licenses: 'settings/licenses',
+        Inquiry: 'settings/inquiry',
+        Reviews: 'reviews',
         SimulationTest: 'simulation-test',
         Terms: 'terms',
         PrivacyPolicy: 'privacy-policy',
@@ -130,9 +148,6 @@ export default function App() {
             <Stack.Screen name="FinalEstimate" component={FinalEstimatePage} />
             <Stack.Screen name="EstimateOffers" component={EstimateOffersPage} />
             <Stack.Screen name="MyEstimate" component={MyEstimate} />
-            <Stack.Screen name="Notifications" component={NotificationsPage} />
-            <Stack.Screen name="EstimateDetail" component={NotificationEstimate}
-              options={{ presentation: 'transparentModal', contentStyle: { backgroundColor: 'transparent' } }} />
             <Stack.Screen name="MyChat" component={MyChat} />
             <Stack.Screen name="ChatRoom" component={ChatRoom} />
             <Stack.Screen name="SimulationTest" component={SimulationTest} />
@@ -144,6 +159,20 @@ export default function App() {
             <Stack.Screen name="Settings" component={SettingsPage} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoPage} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsPage} />
+            <Stack.Screen name="EstimateDetail" component={EstimateDetailPage} />
+            <Stack.Screen name="Payment" component={PaymentPage} />
+            {Platform.OS === 'web' && <Stack.Screen name="PaymentReturn" component={PaymentReturnPage} />}
+            <Stack.Screen name="PaymentResult" component={PaymentResultPage} />
+            <Stack.Screen name="PaymentCancel" component={PaymentCancelPage} />
+            <Stack.Screen name="MoveRequest" component={MoveRequestPage} />
+            <Stack.Screen name="Notifications" component={NotificationsPage} />
+            <Stack.Screen name="Notices" component={NoticesPage} />
+            <Stack.Screen name="NoticeDetail" component={NoticeDetailPage} />
+            <Stack.Screen name="Faq" component={FaqPage} />
+            <Stack.Screen name="Licenses" component={LicensesPage} />
+            <Stack.Screen name="Inquiry" component={InquiryPage} />
+            <Stack.Screen name="CompanyDetail" component={CompanyDetailPage} />
+            <Stack.Screen name="Reviews" component={ReviewsPage} />
             <Stack.Screen name="Login" component={LoginPage} />
             <Stack.Screen name="AuthCallback" component={AuthCallbackPage} />
             <Stack.Screen name="AuthFailed" component={AuthFailedPage} />

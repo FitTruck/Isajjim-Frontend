@@ -1,8 +1,6 @@
 import { expect, it, jest } from '@jest/globals';
 import api from '../axiosInstance';
-import {
-  getNotifications, getUnreadNotificationCount, markNotificationRead, getNotificationEstimate,
-} from '../notificationApi';
+import { getNotifications, getUnreadNotificationCount, markNotificationRead } from '../notificationApi';
 
 jest.mock('../axiosInstance', () => ({ get: jest.fn(), put: jest.fn() }));
 
@@ -17,15 +15,4 @@ it('고객 알림 목록은 페이지별로 가져오고 미확인 개수와 읽
   expect(api.get).toHaveBeenCalledWith('/api/v1/notifications/unread-count');
   await markNotificationRead(42);
   expect(api.put).toHaveBeenCalledWith('/api/v1/notifications/42/read');
-});
-
-it('알림의 견적 요청 번호로 실제 견적서 번호를 찾는다', async () => {
-  const quotes = [{ quoteId: 12, companyName: '이사 업체', price: 450000 }];
-  const estimate = { estimateId: 87 };
-  jest.mocked(api.get)
-    .mockResolvedValueOnce({ data: { data: { estimateId: 87, quotes, status: 'OPEN', acceptingQuotes: false } } })
-    .mockResolvedValueOnce({ data: { data: estimate } });
-  expect(await getNotificationEstimate(39)).toEqual({ estimate, quotes, requestStatus: 'OPEN', acceptingQuotes: false });
-  expect(api.get).toHaveBeenCalledWith('/api/v1/quote-requests/39');
-  expect(api.get).toHaveBeenCalledWith('/api/v1/estimates/87');
 });

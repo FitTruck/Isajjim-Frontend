@@ -12,7 +12,7 @@ const { tabFor } = require('../MainTabBar') as typeof import('../MainTabBar');
 
 describe('하단 메뉴바', () => {
   it.each<[keyof RootStackParamList, string | undefined]>([
-    ['Main', 'home'], ['PartnerSearch', 'partner'], ['MyEstimate', 'estimate'], ['MyChat', 'chat'],
+    ['Main', 'home'], ['PartnerSearch', undefined], ['MyEstimate', 'estimate'], ['MyChat', 'chat'],
     ['Settings', 'settings'], ['PersonalInfo', 'settings'], ['NotificationSettings', 'settings'],
     ['Splash', undefined], ['ChatRoom', undefined], ['Upload', undefined], ['Login', undefined],
     ['Notifications', undefined], ['EstimateDetail', undefined],

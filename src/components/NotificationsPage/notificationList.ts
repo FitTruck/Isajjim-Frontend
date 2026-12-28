@@ -1,29 +1,31 @@
 import type { AppNotification } from '../../api/notificationApi';
+import type { IconName } from '../common/Icon';
 
 interface Kind {
-  icon: 'list' | 'receipt' | 'calendar' | 'bell';
+  icon: IconName;
   forPartner?: boolean;
 }
 
 // 백엔드 QuoteNotificationType의 값과 대상.
 const kinds: Record<string, Kind> = {
-  REQUEST_RECEIVED: { icon: 'list', forPartner: true },
-  QUOTE_SENT: { icon: 'receipt' },
-  QUOTE_SELECTED: { icon: 'calendar', forPartner: true },
-  QUOTE_NOT_SELECTED: { icon: 'receipt', forPartner: true },
-  PRICE_CHANGE_PROPOSED: { icon: 'receipt' },
-  PRICE_CHANGE_ANSWERED: { icon: 'receipt', forPartner: true },
-  CANCELED_BY_CUSTOMER: { icon: 'calendar', forPartner: true },
-  CANCELED_BY_PARTNER: { icon: 'calendar' },
-  COMPLETION_REQUESTED: { icon: 'calendar' },
-  MOVING_COMPLETED: { icon: 'calendar', forPartner: true },
-  PAYMENT_COMPLETED: { icon: 'receipt', forPartner: true },
-  REFUND_COMPLETED: { icon: 'receipt' },
-  SETTLEMENT_PAID: { icon: 'receipt', forPartner: true },
+  REQUEST_RECEIVED: { icon: 'list20', forPartner: true },
+  QUOTE_SENT: { icon: 'receipt20' },
+  QUOTE_SELECTED: { icon: 'calendarCheck20', forPartner: true },
+  QUOTE_NOT_SELECTED: { icon: 'receipt20', forPartner: true },
+  PRICE_CHANGE_PROPOSED: { icon: 'receipt20' },
+  PRICE_CHANGE_ANSWERED: { icon: 'receipt20', forPartner: true },
+  CANCELED_BY_CUSTOMER: { icon: 'calendarCheck20', forPartner: true },
+  CANCELED_BY_PARTNER: { icon: 'calendarCheck20' },
+  COMPLETION_REQUESTED: { icon: 'calendarCheck20' },
+  MOVING_COMPLETED: { icon: 'calendarCheck20', forPartner: true },
+  PAYMENT_COMPLETED: { icon: 'receipt20', forPartner: true },
+  REFUND_COMPLETED: { icon: 'receipt20' },
+  SETTLEMENT_PAID: { icon: 'receipt20', forPartner: true },
 };
 
-export const iconFor = ({ type }: AppNotification): Kind['icon'] => kinds[type]?.icon ?? 'bell';
+export const iconFor = ({ type }: AppNotification): IconName => kinds[type]?.icon ?? 'alert20';
 
+/** 눌렀을 때 고객용 견적 상세로 열 견적 요청. 열 곳이 없으면 null. */
 export const linkedQuote = ({ type, quoteRequestId }: AppNotification) =>
   quoteRequestId && !kinds[type]?.forPartner ? quoteRequestId : null;
 
