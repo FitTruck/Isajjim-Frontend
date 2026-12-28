@@ -216,7 +216,8 @@ describe('미측정 짐의 품목 기본 치수', () => {
   it('지원 품목은 사진별 기록이 없는 과거 견적도 계산하고 의류와 미등록 품목은 구분한다', () => {
     for (const label of Object.keys(furnitureTranslations).filter(key => key !== 'CLOTHING')) {
       const plan = truckEstimate([{ furnitureId: 1, label, quantity: 1 }]);
-      expect([label, plan.ready, plan.cargo[0]?.dimensionSource]).toEqual([label, true, 'CATEGORY_DEFAULT']);
+      expect([label, plan.ready, plan.belongings[0]?.dimensionSource]).toEqual([label, true, 'CATEGORY_DEFAULT']);
+      expect(plan.transport.units).toHaveLength(1);
     }
     for (const label of ['CLOTHING', 'UNKNOWN']) {
       const item = { ...missing, label };

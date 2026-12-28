@@ -108,13 +108,13 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
 2. **Bin Packing** (`src/binPacking/packer.ts`):
    - `packMultiTruck()`: 멀티트럭 자동 최적화
    - `extremePointsPack()`: Extreme Points 알고리즘 기반 배치
-   - 70% 지지 규칙 적용, 수평 회전만 허용 (LWH, WLH)
+   - 견적은 90% 지지 규칙과 품목별로 허용한 자세를 적용 (`src/binPacking/ALGORITHM.md`)
    - 단위: cm (Three.js 렌더링 시 ÷100 → m 변환)
 
 3. **3D 렌더링**:
    - `TruckContainer.tsx`: 트럭 적재함 (EdgeGeometry 외곽선)
    - `FurnitureBox`: 가구 박스 렌더링
-   - 순차 애니메이션: 가구가 위에서 떨어지는 효과 (`easeOutCubic`)
+   - 순차 애니메이션: 가구가 후문에서 들어오는 효과
    - 멀티트럭 시 1.5m 간격으로 트럭 배치
 
 4. **카메라 제어**:

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { TruckPlacement } from '../../../binPacking/types';
 import { TRUCK_DIMENSIONS } from '../../../types/simulation';
-import { baseIdOf, furnitureSizes, packingItems, pinsFor, truckCounts, truckOffset, viewCenter } from '../sceneLayout';
+import { baseIdOf, pinsFor, truckCounts, truckOffset, viewCenter } from '../sceneLayout';
 
 const truck = (type: string): TruckPlacement => ({ type, placements: [], utilization: 0 } as unknown as TruckPlacement);
 
@@ -16,22 +16,6 @@ describe('3D 화면 배치 계산', () => {
     expect(baseIdOf('added-3_12')).toBe('added-3');
     expect(baseIdOf('box_a')).toBe('box_a');
     expect(baseIdOf('plain')).toBe('plain');
-  });
-
-  it('mm 치수를 m로 바꾸고 0 치수는 1mm로 본다', () => {
-    const sizes = furnitureSizes([{ furnitureId: 7, label: 'SOFA', quantity: 1, width: 2000, depth: 0, height: 850 }]);
-    expect(sizes.get('7')).toMatchObject({ width: 2, depth: 0.001, height: 0.85 });
-  });
-
-  it('수량만큼 cm 단위 적재 항목을 만들고 0개는 뺀다', () => {
-    const furniture = [
-      { furnitureId: 1, label: 'SOFA', quantity: 2, width: 2000, depth: 900, height: 850 },
-      { furnitureId: 2, label: 'TABLE', quantity: 0, width: 1500, depth: 850, height: 575 },
-    ];
-    expect(packingItems(furniture, furnitureSizes(furniture))).toEqual([
-      { id: '1_0', width: 200, depth: 90, height: 85 },
-      { id: '1_1', width: 200, depth: 90, height: 85 },
-    ]);
   });
 
   it('적재 중에는 지금 트럭을, 다 실은 뒤에는 모든 트럭의 가운데를 본다', () => {

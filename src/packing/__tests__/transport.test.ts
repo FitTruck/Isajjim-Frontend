@@ -85,7 +85,7 @@ describe('실제 개수와 분해한 부품', () => {
 
   it('서랍이 일체형인 책상에는 상판과 다리만 있는 제품 규격을 적용하지 않는다', () => {
     const builtIn = truckEstimate([{ ...desk, type: 'DESK_SINGLE_PEDESTAL', transportChoice: '094.167.59' }]);
-    expect(builtIn.transport.choices).toHaveLength(0);
+    expect(builtIn.transport.choices[0].options.map(option => option.id)).toEqual(['WHOLE']);
     expect(builtIn.transport.units).toHaveLength(1);
     expect(builtIn.transport.units[0].sizeMm.height).toBe(730);
   });
@@ -130,14 +130,23 @@ describe('실제 개수와 분해한 부품', () => {
 });
 
 describe('상부 적재 제한', () => {
-  it('소파와 식탁의 바닥 폭이 170cm에 맞으면 1톤, 양 방향 모두 10cm를 초과하면 2.5톤이다', () => {
+  it('소파와 식탁은 자동으로 1톤에 맞추고 식탁을 고정하면 폭 2cm 여유를 지킨다', () => {
     const sofa = { furnitureId: 1, label: 'SOFA', quantity: 1, width: 2000, depth: 900, height: 850 };
-    const table = { furnitureId: 2, label: 'DINING_TABLE', quantity: 1, width: 1600, depth: 900, height: 750 };
+    const table = { furnitureId: 2, label: 'DINING_TABLE', quantity: 1, width: 1600, depth: 900, height: 750,
+      transportChoice: 'WHOLE' as const };
+    const auto = truckEstimate([sofa, { ...table, transportChoice: undefined }]);
+    expect(auto.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
+    expect(auto.packing.trucks[0].placements.find(p => p.itemId === '2_0'))
+      .toMatchObject({ width: 75, stackable: false, y: 0 });
     const large = truckEstimate([sofa, table]);
-    const fit = truckEstimate([sofa, { ...table, depth: 800 }]);
+    const tight = truckEstimate([sofa, { ...table, depth: 790 }]);
+    const fit = truckEstimate([sofa, { ...table, depth: 780 }]);
     expect(large.trucks).toEqual([{ type: '2.5ton', quantity: 1 }]);
+    expect(large.packing.tightFit).toBeUndefined();
+    expect(tight.trucks).toEqual([{ type: '2.5ton', quantity: 1 }]);
+    expect(tight.packing.tightFit).toBe('1ton');
     expect(fit.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
-    for (const plan of [large, fit]) {
+    for (const plan of [large, tight, fit]) {
       expect(plan.packing.trucks[0].placements.map(p => p.y)).toEqual([0, 0]);
     }
   });

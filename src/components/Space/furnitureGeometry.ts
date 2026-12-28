@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Colors } from './furnitureColors';
-import { type Part, placeParts, type Shape } from './furnitureShapes';
+import { type ModelSize, type Part, placeParts, type Shape } from './furnitureShapes';
 
 const CM = 0.01;
 
@@ -25,8 +25,8 @@ function merge(geometries: THREE.BufferGeometry[]) {
   return merged;
 }
 
-export function buildModel(shape: Shape, width: number, height: number, depth: number, loaded: boolean, colors: Colors) {
-  const parts = placeParts(shape, { x: 0, y: 0, z: 0, width, height, depth }, loaded);
+export function buildModel(shape: Shape, size: ModelSize, loaded: boolean, colors: Colors) {
+  const parts = placeParts(shape, { ...size, x: 0, y: 0, z: 0 }, loaded);
   const faces = merge(parts.map(part => paint(partGeometry(part), colors[part.tone])));
   const edges = merge(parts.filter(part => !part.round).map(part => {
     const box = partGeometry(part);
