@@ -590,6 +590,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
         frameloop="demand"
         camera={{ position: cameraPosition, fov: CAMERA_FOV }}
         gl={{ antialias: true, alpha: true }}
+        onCreated={({ invalidate }) => invalidate(60)}
       >
         <color attach="background" args={['#FFFFFF']} />
         {hasSimulation && trucks.length > 0 ? (
