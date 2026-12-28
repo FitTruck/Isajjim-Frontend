@@ -232,7 +232,8 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
                 <Text style={modal.sectionTitle}>업로드 사진</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={modal.imageScroll}>
                   {allImages.map((img, idx) => (
-                    <TouchableOpacity key={img.imageId} onPress={() => setViewerIndex(idx)} activeOpacity={0.85}>
+                    <TouchableOpacity key={img.imageId} accessibilityRole="button" accessibilityLabel={`사진 ${idx + 1} 크게 보기`}
+                      onPress={() => setViewerIndex(idx)} activeOpacity={0.85}>
                       <AnnotatedImage img={img} style={modal.image} resizeMode="cover" />
                     </TouchableOpacity>
                   ))}

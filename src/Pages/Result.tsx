@@ -183,6 +183,7 @@ export default function Result({ navigation }: Props) {
             renderPhoto={(index, width) => (
               <InventoryPhoto
                 width={width}
+                label={`${index + 1}번째 사진`}
                 image={views[index]}
                 local={photos.find(photo => photo.firebaseUri === images[index].imageUrl) ?? photos[index]}
                 selected={selected}

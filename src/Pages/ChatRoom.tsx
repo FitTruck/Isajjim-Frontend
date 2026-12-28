@@ -242,7 +242,7 @@ function Conversation({ route, navigation }: Props) {
       {previewUri && (
         <ImageViewerModal visible onClose={() => setPreviewUri(undefined)} count={1}
           renderImage={(_, w, h) => (
-            <Image source={{ uri: previewUri }} style={{ width: w, height: h * 0.85 }} contentFit="contain" cachePolicy="memory-disk" />
+            <Image source={{ uri: previewUri }} accessible accessibilityLabel="받은 사진" style={{ width: w, height: h * 0.85 }} contentFit="contain" cachePolicy="memory-disk" />
           )}
           bottomActions={
             <TouchableOpacity style={styles.previewSave} onPress={() => saveImage(previewUri)}>
