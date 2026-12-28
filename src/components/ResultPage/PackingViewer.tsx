@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TRUCK_PRESETS } from '../../binPacking/constants';
 import { brand, RoundButton } from '../common/MobileUI';
-import Space3D from '../Space/Space3D';
+import Space3D from '../Space/LazySpace3D';
 import { describeTrucks, LoadPlan, Row } from './inventory';
 import InventoryList from './InventoryList';
 import { highlightFor } from './loadHighlight';

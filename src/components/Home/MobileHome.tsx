@@ -36,7 +36,7 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
   if (!draft && !latest) {
     return (
       <View style={styles.card}>
-        <Image source={require('../../../assets/figma/b8a778b80728c1ba.gif')} style={styles.illustration} contentFit="cover" />
+        <Image source={require('../../../assets/figma/b8a778b80728c1ba.webp')} style={styles.illustration} contentFit="cover" />
         <View style={styles.intro}>
           <Text style={styles.title}>이삿짐을 촬영하고{'\n'}맞춤 이사 견적을 확인하세요</Text>
           <Text style={styles.body}>AI가 사진 속 가구와 가전을 분석해 내게 맞는{'\n'}이사 견적을 찾아드려요</Text>
@@ -77,7 +77,7 @@ function EstimateCard({latest}: {latest?: EstimateData}) {
 
   return (
     <View style={styles.card}>
-      <Image source={require('../../../assets/figma/04803a395923aa12.gif')} style={styles.simulation} />
+      <Image source={require('../../../assets/figma/04803a395923aa12.webp')} style={styles.simulation} />
       <View style={styles.action}>
         {from && to ? (
           <View style={styles.route}>
