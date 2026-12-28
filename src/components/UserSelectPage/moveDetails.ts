@@ -26,7 +26,14 @@ export function hasLocation(location?: LocationInfo) {
 }
 
 export const timeSlots = ['오전 9시', '오전 10시', '오후 1시', '오후 2시', '오후 4시'];
-const slotHours = [9, 10, 13, 14, 16];
+
+/** "오전 9시 · 10시 · 오후 1시". 앞과 같은 오전·오후는 줄인다. */
+export function timesText(times: string[]) {
+  return times.map((slot, i) => {
+    const [half, hour] = slot.split(' ');
+    return hour && times[i - 1]?.startsWith(half + ' ') ? hour : slot;
+  }).join(' · ');
+}
 
 export function dateKey(date: Date) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
@@ -34,9 +41,8 @@ export function dateKey(date: Date) {
 }
 
 export function isAvailable(date: string, slot: string, now = new Date()) {
-  const hour = slotHours[timeSlots.indexOf(slot)];
-  const today = dateKey(now);
-  return hour !== undefined && (date > today || (date === today && hour > now.getHours()));
+  // 견적 접수는 이사 전날까지만 가능하다.
+  return timeSlots.includes(slot) && date > dateKey(now);
 }
 
 export function hasSchedule(date?: string | null, times?: string[]) {
