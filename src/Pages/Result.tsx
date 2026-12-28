@@ -212,8 +212,8 @@ export default function Result({ navigation }: Props) {
         </View>
       </ScrollView>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      <View style={styles.footer}>
-        <PrimaryButton label="다음" disabled={busy || !hasItems} onPress={() => setReview(true)} />
+      <View style={styles.footer} pointerEvents={busy ? 'none' : 'auto'}>
+        <PrimaryButton label="다음" disabled={!hasItems} onPress={() => setReview(true)} />
       </View>
     </>
   );
