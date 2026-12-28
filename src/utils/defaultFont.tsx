@@ -18,6 +18,9 @@ const FONTS: Record<string, ReturnType<typeof pretendard>> = StyleSheet.create({
   bold: pretendard('Pretendard-Bold'),
 });
 
+// iOS 일반 글자 크기의 최대 배율은 약 1.35다. 그보다 커지면 하단 탭과 높이가 고정된 버튼에서 글자가 넘친다.
+const MAX_FONT_SCALE = 1.4;
+
 const OuterUsesDefault = createContext<boolean | null>(null);
 
 function withDefaultFont(render: Render): Render {
@@ -28,9 +31,10 @@ function withDefaultFont(render: Render): Render {
     const font = usesDefault && (outer === null || fontWeight)
       ? FONTS[fontWeight ?? 'normal'] ?? FONTS.normal
       : null;
+    const limited = outer === null && Platform.OS !== 'web' ? { maxFontSizeMultiplier: MAX_FONT_SCALE, ...props } : props;
     return (
       <OuterUsesDefault.Provider value={usesDefault}>
-        {render(font ? { ...props, style: [props.style, font] } : props, ref)}
+        {render(font ? { ...limited, style: [props.style, font] } : limited, ref)}
       </OuterUsesDefault.Provider>
     );
   };

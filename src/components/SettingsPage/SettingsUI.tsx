@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', paddingHorizontal: 16, minHeight: 64,
     justifyContent: 'space-between', alignItems: 'center',
   },
-  heading: { fontSize: 24, fontFamily: 'Pretendard-Bold', letterSpacing: -0.24, lineHeight: 32 },
+  heading: { flexShrink: 1, fontSize: 24, fontFamily: 'Pretendard-Bold', letterSpacing: -0.24, lineHeight: 32 },
   content: { paddingHorizontal: 16, gap: 24 },
   section: { gap: 8 },
   title: { fontSize: 15, lineHeight: 20, fontFamily: 'Pretendard-Medium', letterSpacing: -0.15, color: '#666', marginLeft: 12 },
