@@ -116,7 +116,7 @@ export default function App() {
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: 'white' },
-              title: '이삿찜'
+              title: '이사찜'
             }}
           >
             <Stack.Screen name="Splash" component={SplashPage} />

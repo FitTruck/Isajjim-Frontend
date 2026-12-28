@@ -112,7 +112,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
       )}
       {dialog === 'withdraw' && (
         <ActionSheet title="정말 탈퇴하시겠어요?" confirm="회원 탈퇴" destructive busy={busy}
-          description={'탈퇴하면 이삿찜 계정이 삭제되며,\n기존 계정으로 다시 로그인할 수 없어요'}
+          description={'탈퇴하면 이사찜 계정이 삭제되며,\n기존 계정으로 다시 로그인할 수 없어요'}
           onClose={close} onConfirm={withdraw} />
       )}
       {dialog === 'done' && (

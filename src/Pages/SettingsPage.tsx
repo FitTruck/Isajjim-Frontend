@@ -44,13 +44,13 @@ export default function SettingsPage({ navigation }: Props) {
       title: '앱 권한 관리',
       description: Platform.OS === 'web'
         ? '브라우저 주소 표시줄의 사이트 설정에서 카메라와 알림 권한을 변경할 수 있어요.'
-        : '기기의 설정에서 이삿찜 앱을 선택하면 카메라, 사진 접근 권한을 확인할 수 있어요.',
+        : '기기의 설정에서 이사찜 앱을 선택하면 카메라, 사진 접근 권한을 확인할 수 있어요.',
     });
     if (Platform.OS === 'web') help();
     else Linking.openSettings().catch(help);
   };
 
-  const username = isAuthenticated ? profile?.name || '이삿찜 회원' : '로그인';
+  const username = isAuthenticated ? profile?.name || '이사찜 회원' : '로그인';
   const openProfile = () => {
     if (!isAuthenticated) navigation.navigate('Login');
     else navigation.navigate('PersonalInfo');
