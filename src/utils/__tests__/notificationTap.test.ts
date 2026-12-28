@@ -9,6 +9,7 @@ const mockNative = {
 };
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+jest.mock('expo', () => ({ requireNativeModule: jest.fn() }));
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: () => {},
   getLastNotificationResponse: () => mockNative.last,
