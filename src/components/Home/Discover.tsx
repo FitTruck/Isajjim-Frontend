@@ -12,7 +12,8 @@ function SectionTitle({ title, description, onPress }: { title: string; descript
   return (
     <View style={styles.heading}>
       <Pressable accessibilityRole="button" style={styles.row} onPress={onPress}>
-        <Text style={font(24, 32, 'SemiBold')}>{title}</Text>
+        <Text style={[font(24, 32, 'SemiBold'), styles.title]}>{title}</Text>
+        <Text style={styles.sample}>예시</Text>
         <Image source={require('../../../assets/figma/9399fd0eca84a93a.svg')} style={{ width: 24, height: 24 }} />
       </Pressable>
       <Text style={font(15, 20, 'Regular', '#666')}>{description}</Text>
@@ -25,7 +26,7 @@ export default function Discover({ width }: { width: number }) {
   const openReviews = () => navigation.navigate('Reviews');
   return (
     <>
-      <SectionTitle title="이사 업체 둘러보기" description="믿을 수 있는 이사업체를 둘러보고 비교해 보세요"
+      <SectionTitle title="이사 업체 둘러보기" description="이사업체를 어떻게 비교하는지 예시로 확인해 보세요"
         onPress={() => navigation.navigate('PartnerSearch')} />
       <ScrollView horizontal snapToInterval={width - 24} decelerationRate="fast" showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list} style={styles.carousel}>
@@ -53,6 +54,8 @@ export default function Discover({ width }: { width: number }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   heading: { paddingHorizontal: 16, paddingTop: 16, gap: 8 },
+  title: { flexShrink: 1 },
+  sample: { ...font(13, 18, 'Medium', '#666'), backgroundColor: '#e9e9e9', borderRadius: 6, overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2, marginLeft: 8 },
   carousel: { flexGrow: 0 },
   list: { gap: 8, padding: 16 },
 });

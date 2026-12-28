@@ -149,7 +149,7 @@ export default function ImageViewerModal({
   return (
     <Modal visible={visible} animationType="fade" transparent statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" style={styles.closeBtn} onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <X size={24} color="#fff" />
         </TouchableOpacity>
 
@@ -214,8 +214,9 @@ const styles = StyleSheet.create({
   counter: {
     position: 'absolute',
     top: 56,
+    left: 72,
+    right: 72,
     zIndex: 10,
-    width: '100%',
     textAlign: 'center',
     color: '#fff',
     fontSize: 14,

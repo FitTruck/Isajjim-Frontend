@@ -26,7 +26,7 @@ export default function Header() {
           onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
         >
           <Image source={require('../../../assets/logo.png')} style={styles.logoIcon} />
-          <Text style={[styles.logoText, isMobile && styles.mobileLogoText]}>이삿찜</Text>
+          <Text style={[styles.logoText, isMobile && styles.mobileLogoText]}>이사찜</Text>
         </MyTouch>
       </View>
     </View>
