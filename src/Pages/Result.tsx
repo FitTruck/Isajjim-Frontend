@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
-  StyleSheet, Text, View,
+  BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -11,6 +10,7 @@ import { BlurView } from 'expo-blur';
 import api from '../api/axiosInstance';
 import { RootStackParamList } from '../types/navigation';
 import { useEstimate } from '../context/EstimateContext';
+import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
 import { emptyPhotoNotice } from '../components/ResultPage/emptyPhotos';
 import PhotoPager from '../components/MainPage/PhotoPager';
@@ -219,10 +219,7 @@ export default function Result({ navigation }: Props) {
   );
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.container, { paddingTop: top }]}
-    >
+    <KeyboardAvoider style={[styles.container, { paddingTop: top }]}>
       <View style={[styles.frame, { paddingBottom: Math.max(8, bottom) }]}>
         <MobileHeader title={review ? '분석 결과' : '이삿짐 확인'} step={2} onBack={onBack} onClose={() => setClosing(true)} />
         {!estimateId || !images.length ? (
@@ -268,7 +265,7 @@ export default function Result({ navigation }: Props) {
           </View>
         </Modal>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

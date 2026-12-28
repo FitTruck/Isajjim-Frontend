@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Linking, Platform,
+  ActivityIndicator, FlatList, Keyboard, Linking, Platform,
   StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -20,6 +20,7 @@ import { chatSocket } from '../api/chatSocket';
 import { uploadFile } from '../api/uploadFile';
 import { getMyUserId } from '../auth/tokenStorage';
 import ImageViewerModal from '../components/common/ImageViewerModal';
+import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { RoundButton } from '../components/common/MobileUI';
 import { ActionSheet } from '../components/common/AccountUI';
 import { ConversationMessage, groupMessages, MessageGroup } from '../components/MyChatPage/conversation';
@@ -172,7 +173,7 @@ function Conversation({ route, navigation }: Props) {
   const ready = status === 'loaded' && isFocused;
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView style={styles.container} behavior="padding" enabled={Platform.OS === 'ios' || keyboard}>
+      <KeyboardAvoider style={styles.container}>
         {status === 'loading' ? <ActivityIndicator style={styles.flex} color="#FF480E" /> : status === 'error' ? (
           <View style={styles.error}>
             <Text style={styles.errorText}>채팅방을 불러오지 못했어요</Text>
@@ -232,7 +233,7 @@ function Conversation({ route, navigation }: Props) {
             onVoiceHelp={() => setNotice('메시지 입력란을 누른 후 기기의 키보드에서 음성 입력을 선택해 주세요.')}
           />
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
 
       {more && (
         <ActionSheet title={target.name} onClose={() => setMore(false)} confirm="알림 설정"
