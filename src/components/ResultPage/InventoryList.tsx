@@ -121,15 +121,15 @@ export default function InventoryList({ rows, selected, onSelect, onChange, onRe
                 </Pressable>
               )}
               {onChange ? (
-                <View style={styles.controls}>
+                <View style={styles.controls} pointerEvents={busy ? 'none' : 'auto'}>
                   <QuantityButton
                     label={`${row.name} 수량 줄이기`} icon={decrease}
-                    disabled={!!busy || row.quantity <= 0} onPress={() => onChange(row, -1)}
+                    disabled={row.quantity <= 0} onPress={() => onChange(row, -1)}
                   />
                   <Text style={[styles.text, styles.quantity]}>{row.quantity}</Text>
                   <QuantityButton
                     label={`${row.name} 수량 늘리기`} icon={increase}
-                    disabled={!!busy || row.entries.every(e => e.quantity >= 100)} onPress={() => onChange(row, 1)}
+                    disabled={row.entries.every(e => e.quantity >= 100)} onPress={() => onChange(row, 1)}
                   />
                 </View>
               ) : <Text style={styles.text}>{row.quantity}개</Text>}
