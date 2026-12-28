@@ -32,9 +32,17 @@ const chatOverHome = (roomId: number, targetName = '이사 업체') => ({
   routes: [{ name: 'Main' }, { name: 'ChatRoom', params: { roomId, targetName } }],
 });
 
-const tapped = (roomId: unknown, date = 1, identifier = 'a') => ({
-  notification: { date, request: { identifier, content: { title: '이사 업체', data: { roomId } } } },
+const detailOverHome = (quoteRequestId: number) => ({
+  index: 1,
+  routes: [{ name: 'Main' }, { name: 'EstimateDetail', params: { quoteRequestId } }],
 });
+
+const response = (data: Record<string, unknown> | null, date = 1, identifier = 'a') => ({
+  notification: { date, request: { identifier, content: { title: '이사 업체', data } } },
+});
+const tapped = (roomId: unknown, date = 1) => response({ roomId }, date);
+const quoteTapped = (quoteRequestId: unknown, target = 'CUSTOMER') =>
+  response({ type: 'QUOTE_SENT', target, quoteRequestId });
 
 function launch(last: any = null) {
   jest.resetModules();
@@ -80,12 +88,12 @@ describe('종료된 앱을 알림으로 열 때', () => {
   });
 
   it('같은 알림이 저장된 응답과 이벤트로 모두 와도 한 번만 연다', () => {
-    const response = tapped(7);
-    const app = launch(response);
+    const chat = tapped(7);
+    const app = launch(chat);
     app.setup();
     expect(app.takeStartState()).toEqual(chatOverHome(7));
     app.show('Main');
-    tap(response);
+    tap(chat);
     expect(app.navigate).not.toHaveBeenCalled();
     expect(app.takeStartState()).toEqual(HOME);
   });
@@ -128,7 +136,65 @@ describe('종료된 앱을 알림으로 열 때', () => {
   });
 });
 
+describe('종료된 앱을 견적 알림으로 열 때', () => {
+  it('홈 위에 견적 상세를 연다', () => {
+    const app = launch(quoteTapped('12'));
+    app.setup();
+    expect(app.takeStartState()).toEqual(detailOverHome(12));
+  });
+
+  it('로그인 화면으로 돌아가면 나중에 로그인해도 열지 않는다', () => {
+    const app = launch(quoteTapped('12'));
+    app.setup();
+    app.show('Splash');
+    app.resetToLogin();
+    expect(app.takeStartState()).toEqual(HOME);
+  });
+
+  it('업체로서 받은 알림이면 홈만 연다', () => {
+    const app = launch(quoteTapped('12', 'PARTNER'));
+    app.setup();
+    expect(app.takeStartState()).toEqual(HOME);
+  });
+
+  it.each([undefined, 0, 'abc'])('quoteRequestId가 %s이면 홈만 연다', id => {
+    const app = launch(quoteTapped(id));
+    app.setup();
+    expect(app.takeStartState()).toEqual(HOME);
+  });
+
+  it('data가 없는 알림이면 홈만 연다', () => {
+    const app = launch(response(null));
+    app.setup();
+    expect(app.takeStartState()).toEqual(HOME);
+  });
+});
+
 describe('실행 중인 앱에서 알림을 누를 때', () => {
+  it('견적 알림이면 보던 화면 위에 견적 상세를 연다', () => {
+    const app = launch();
+    app.setup();
+    app.show('Settings');
+    tap(quoteTapped('12'));
+    expect(app.navigate.mock.calls).toEqual([['EstimateDetail', { quoteRequestId: 12 }]]);
+  });
+
+  it('업체로서 받은 견적 알림은 열지 않는다', () => {
+    const app = launch();
+    app.setup();
+    app.show('Main');
+    tap(quoteTapped('12', 'PARTNER'));
+    expect(app.navigate).not.toHaveBeenCalled();
+  });
+
+  it('업체 채팅 알림은 고객용 채팅방으로 열지 않는다', () => {
+    const app = launch();
+    app.setup();
+    app.show('Main');
+    tap(response({ roomId: '7', target: 'PARTNER' }));
+    expect(app.navigate).not.toHaveBeenCalled();
+  });
+
   it('보던 화면 위에 채팅방을 연다', () => {
     const app = launch();
     app.setup();

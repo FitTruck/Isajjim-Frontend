@@ -17,14 +17,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import UploadScreen from './src/Pages/MainScreen';
 import UserSelect from './src/Pages/UserSelect';
 import Result from './src/Pages/Result';
-import MyEstimate from './src/Pages/MyEstimate';
+import MyEstimate, { NotificationEstimate } from './src/Pages/MyEstimate';
+import NotificationsPage from './src/Pages/NotificationsPage';
 import MyChat from './src/Pages/MyChat';
 import SimulationTest from './src/Pages/SimulationTest';
 import Main from './src/Pages/Main';
 import LoginPage from './src/Pages/LoginPage';
 import AuthCallbackPage from './src/Pages/AuthCallbackPage';
 import AuthFailedPage from './src/Pages/AuthFailedPage';
-import MainTabBar from './src/components/common/MainTabBar';
+import MainTabLayout from './src/components/common/MainTabBar';
 import SplashPage, { SplashLogo } from './src/Pages/SplashPage';
 import SettingsPage from './src/Pages/SettingsPage';
 import PersonalInfoPage from './src/Pages/PersonalInfoPage';
@@ -81,6 +82,8 @@ export default function App() {
         UserSelect: 'user-select',
         Result: 'result',
         MyEstimate: 'my-estimate',
+        Notifications: 'notifications',
+        EstimateDetail: { path: 'notifications/quote/:quoteRequestId', parse: { quoteRequestId: Number } },
         MyChat: 'my-chat',
         PartnerSearch: 'partners',
         PartnerSelect: 'partner/select',
@@ -109,8 +112,7 @@ export default function App() {
             initialRouteName="Splash"
             layout={({ children, state }) => (
               <View style={{ flex: 1, overflow: 'hidden' }}>
-                {children}
-                <MainTabBar route={state.routes[state.index].name} />
+                <MainTabLayout route={state.routes[state.index].name}>{children}</MainTabLayout>
               </View>
             )}
             screenOptions={{
@@ -127,6 +129,9 @@ export default function App() {
             <Stack.Screen name="FinalEstimate" component={FinalEstimatePage} />
             <Stack.Screen name="EstimateOffers" component={EstimateOffersPage} />
             <Stack.Screen name="MyEstimate" component={MyEstimate} />
+            <Stack.Screen name="Notifications" component={NotificationsPage} />
+            <Stack.Screen name="EstimateDetail" component={NotificationEstimate}
+              options={{ presentation: 'transparentModal', contentStyle: { backgroundColor: 'transparent' } }} />
             <Stack.Screen name="MyChat" component={MyChat} />
             <Stack.Screen name="ChatRoom" component={ChatRoom} />
             <Stack.Screen name="SimulationTest" component={SimulationTest} />

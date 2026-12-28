@@ -37,13 +37,15 @@ export default function AuthCallbackPage({route, navigation}: Props) {
     const destination = getRedirectPath();
     clearRedirectPath();
     if (Platform.OS !== 'web') void registerFCMToken();
-    const target = destination === 'ChatRoom' ? 'MyChat'
+    const target = destination === 'EstimateDetail' ? 'Notifications'
+      : destination === 'ChatRoom' ? 'MyChat'
       : destination === 'FinalEstimate' || destination === 'UserSelect' || destination === 'Result' ? 'MyEstimate'
       : destination;
     switch (target) {
       case 'Upload': case 'MyEstimate': case 'MyChat': case 'PartnerSelect':
       case 'PartnerApplication': case 'Settings':
       case 'PersonalInfo': case 'NotificationSettings': case 'PartnerSearch':
+      case 'Notifications':
         navigation.reset({index: 1, routes: [{name: 'Main'}, {name: target}]});
         break;
       default:

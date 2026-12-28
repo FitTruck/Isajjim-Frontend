@@ -11,7 +11,8 @@ import { Package, Truck, RefreshCw, ClipboardList, X, ChevronRight, Calendar, Ma
 
 import { Image, ImageLoadEventData } from 'expo-image';
 import { RootStackParamList } from '../types/navigation';
-import { getMyUserId } from '../auth/tokenStorage';
+import { getAccessToken, getMyUserId } from '../auth/tokenStorage';
+import { getNotificationEstimate, type NotificationEstimateData } from '../api/notificationApi';
 import ImageViewerModal from '../components/common/ImageViewerModal';
 import { releaseOriginals } from '../components/common/releaseOriginals';
 import {
@@ -150,8 +151,16 @@ function AnnotatedImage({
 }
 
 
-function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateData; displayIndex: number; onClose: () => void }) {
-  const status = mapAiStatus(estimate.aiStatus);
+type DetailProps = { onClose: () => void } & (
+  | { estimate: EstimateData; displayIndex: number }
+  | NotificationEstimateData
+);
+
+const requestStatuses = { OPEN: 'active', RESERVED: 'moving', COMPLETED: 'completed', CANCELED: 'cancelled' } as const;
+
+function EstimateSheet(props: DetailProps) {
+  const { estimate, onClose } = props;
+  const status = 'requestStatus' in props ? requestStatuses[props.requestStatus] : mapAiStatus(estimate.aiStatus);
   const cfg = STATUS_CONFIG[status];
   const furniture = mergeFurniture(estimate);
   const trucks = estimate.items.filter(i => i.category === 'TRUCK');
@@ -161,7 +170,7 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
   const { height: screenHeight } = useWindowDimensions();
 
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
+    <>
       <View style={modal.overlay}>
         <Pressable style={modal.backdrop} onPress={onClose} />
 
@@ -170,20 +179,36 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
 
           <View style={modal.header}>
             <View>
-              {status !== 'completed' && (
+              {(status !== 'completed' || 'requestStatus' in props) && (
                 <View style={[modal.badge, { backgroundColor: cfg.bg }]}>
                   <View style={[modal.dot, { backgroundColor: cfg.color }]} />
                   <Text style={[modal.badgeText, { color: cfg.color }]}>{cfg.label}</Text>
                 </View>
               )}
-              <Text style={modal.idText}>견적 #{displayIndex}</Text>
+              <Text style={modal.idText}>{'displayIndex' in props ? `견적 #${props.displayIndex}` : '견적 상세'}</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={modal.closeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="견적 닫기" onPress={onClose} style={modal.closeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <X size={20} color="#949494" />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={modal.scroll} showsVerticalScrollIndicator={false}>
+            {'quotes' in props && props.quotes.length > 0 && (
+              <View style={modal.section}>
+                <Text style={modal.sectionTitle}>받은 견적</Text>
+                {props.quotes.map(quote => (
+                  <View key={quote.quoteId} style={modal.listRow}>
+                    <Text style={modal.listName}>{quote.companyName}</Text>
+                    <View style={modal.amounts}>
+                      <Text style={modal.listQty}>{quote.price.toLocaleString('ko-KR')}원</Text>
+                      {quote.proposedPrice != null && (
+                        <Text style={modal.listQty}>변경 제안 {quote.proposedPrice.toLocaleString('ko-KR')}원</Text>
+                      )}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
             <View style={modal.section}>
               <View style={modal.infoRow}>
                 <View style={modal.infoLabelWrap}>
@@ -283,7 +308,44 @@ function DetailModal({ estimate, displayIndex, onClose }: { estimate: EstimateDa
           )}
         />
       )}
-    </Modal>
+    </>
+  );
+}
+
+export function NotificationEstimate({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'EstimateDetail'>) {
+  const { quoteRequestId } = route.params;
+  const [detail, setDetail] = useState<NotificationEstimateData | 'error' | null>(null);
+  const [retry, setRetry] = useState(0);
+  const close = () => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Notifications');
+
+  useEffect(() => {
+    let active = true;
+    if (!getAccessToken() || !Number.isSafeInteger(quoteRequestId) || quoteRequestId <= 0) {
+      navigation.replace('Notifications');
+      return;
+    }
+    setDetail(null);
+    getNotificationEstimate(quoteRequestId)
+      .then(data => { if (active) setDetail(data); })
+      .catch(() => { if (active) setDetail('error'); });
+    return () => { active = false; };
+  }, [navigation, quoteRequestId, retry]);
+
+  if (detail && detail !== 'error') return <EstimateSheet {...detail} onClose={close} />;
+  return (
+    <View style={[page.center, { backgroundColor: 'white' }]}>
+      {detail === 'error' ? (
+        <>
+          <Text style={page.emptyTitle}>견적을 불러오지 못했어요</Text>
+          <TouchableOpacity accessibilityRole="button" style={page.actionBtn} onPress={() => setRetry(n => n + 1)}>
+            <Text style={page.actionBtnText}>다시 시도</Text>
+          </TouchableOpacity>
+        </>
+      ) : <ActivityIndicator color="#F36845" />}
+      <TouchableOpacity accessibilityRole="button" onPress={close} style={modal.closeBtn}>
+        <Text>닫기</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
@@ -449,7 +511,9 @@ export default function MyEstimate({ navigation }: Props) {
       </ScrollView>
 
       {selected && (
-        <DetailModal estimate={selected.estimate} displayIndex={selected.displayIndex} onClose={() => setSelected(null)} />
+        <Modal visible animationType="slide" transparent onRequestClose={() => setSelected(null)}>
+          <EstimateSheet {...selected} onClose={() => setSelected(null)} />
+        </Modal>
       )}
     </View>
   );
@@ -625,6 +689,7 @@ const modal = StyleSheet.create({
     fontWeight: '600',
     color: '#423E3E',
   },
+  amounts: { alignItems: 'flex-end', gap: 4, maxWidth: '65%' },
   emptyText: {
     fontSize: 13,
     color: '#B0B0B0',

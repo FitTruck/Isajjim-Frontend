@@ -9,6 +9,8 @@ export type RootStackParamList = {
   Result: undefined;
   MyEstimate: undefined;
   MyChat: undefined;
+  Notifications: undefined;
+  EstimateDetail: { quoteRequestId: number };
   EstimateOffers: undefined;
   ChatRoom: {
     roomId?: number;

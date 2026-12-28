@@ -7,7 +7,7 @@ export const createOrGetRoom = async (targetId: number): Promise<ChatRoom> => {
 };
 
 export const getRooms = async (): Promise<ChatRoom[]> => {
-  const res = await api.get('/api/v1/chat/rooms');
+  const res = await api.get('/api/v1/chat/rooms', { params: { role: 'CUSTOMER' } });
   return res.data.data;
 };
 
