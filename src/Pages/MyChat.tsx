@@ -1,63 +1,30 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
 import { ChatRoom } from '../types/chat';
-import { getRooms } from '../api/chatApi';
-import { chatSocket } from '../api/chatSocket';
-import { getMyUserId } from '../auth/tokenStorage';
+import { useChatRooms } from '../components/MyChatPage/useChatRooms';
 import { ActionSheet } from '../components/common/AccountUI';
 import ChatAvatar from '../components/MyChatPage/ChatAvatar';
-import {
-  filterRooms, formatTime, HiddenRooms, hideRooms, preview, readHiddenRooms,
-} from '../components/MyChatPage/roomList';
+import { formatTime, hideRooms, matchesRoom, preview } from '../components/MyChatPage/roomList';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyChat'>;
 
 export default function MyChat({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [rooms, setRooms] = useState<ChatRoom[]>([]);
-  const [hidden, setHidden] = useState<HiddenRooms>({});
+  const { visible, state, setHidden, retry } = useChatRooms();
   const [search, setSearch] = useState('');
-  const [state, setState] = useState<'loading' | 'loaded' | 'error'>('loading');
-  const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const [confirm, setConfirm] = useState<ChatRoom[]>([]);
   const [failure, setFailure] = useState(false);
 
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    let unsubscribe: (() => void) | undefined;
-    Promise.all([getRooms(), readHiddenRooms()]).then(([data, stored]) => {
-      if (!active) return;
-      setRooms(data);
-      setHidden(stored);
-      setState('loaded');
-      const id = getMyUserId();
-      if (!id) return;
-      unsubscribe = chatSocket.subscribe('/sub/user/' + id, update => {
-        const { roomId, lastMessageContent, lastMessageAt, unreadCount } = update;
-        if (!data.some(r => r.roomId === roomId)) {
-          setRevision(n => n + 1);
-          return;
-        }
-        setRooms(current => current.map(r => r.roomId === roomId
-          ? { ...r, lastMessageContent, lastMessageAt, unreadCount }
-          : r
-        ).sort((a, b) => Date.parse(b.lastMessageAt ?? '') - Date.parse(a.lastMessageAt ?? '')));
-      });
-    }).catch(() => { if (active) setState('error'); });
-    return () => { active = false; unsubscribe?.(); };
-  }, [revision]));
-
-  const visible = filterRooms(rooms, hidden);
-  const filtered = search ? filterRooms(visible, hidden, search) : visible;
+  const query = search.trim().toLowerCase();
+  const filtered = query ? visible.filter(room => matchesRoom(room, query)) : visible;
   const hasRooms = state === 'loaded' && visible.length > 0;
   const edit = () => {
     if (selected.length) {
@@ -155,7 +122,7 @@ export default function MyChat({ navigation }: Props) {
                 <Text style={styles.stateTitle}>채팅을 불러오지 못했어요</Text>
                 <Text style={styles.hint}>{'일시적인 문제가 발생했어요. 잠시 후\n다시 시도해 주세요.'}</Text>
                 <TouchableOpacity accessibilityRole="button" style={[styles.chip, styles.retry]}
-                  onPress={() => { setState('loading'); setRevision(n => n + 1); }}>
+                  onPress={retry}>
                   <Text style={styles.action}>다시 시도</Text>
                 </TouchableOpacity>
               </>

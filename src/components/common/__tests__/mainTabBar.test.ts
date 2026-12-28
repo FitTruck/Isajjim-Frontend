@@ -5,6 +5,7 @@ jest.mock('react-native', () => ({ StyleSheet: { create: (x: unknown) => x }, Pl
 jest.mock('@react-navigation/native', () => ({}));
 jest.mock('../../../auth/tokenStorage', () => ({}));
 jest.mock('../../../context/AuthContext', () => ({}));
+jest.mock('../../MyChatPage/useChatRooms', () => ({}));
 jest.mock('../BottomTabBar', () => ({}));
 
 const { tabFor } = require('../MainTabBar') as typeof import('../MainTabBar');
@@ -14,6 +15,7 @@ describe('하단 메뉴바', () => {
     ['Main', 'home'], ['PartnerSearch', 'partner'], ['MyEstimate', 'estimate'], ['MyChat', 'chat'],
     ['Settings', 'settings'], ['PersonalInfo', 'settings'], ['NotificationSettings', 'settings'],
     ['Splash', undefined], ['ChatRoom', undefined], ['Upload', undefined], ['Login', undefined],
+    ['Notifications', undefined], ['EstimateDetail', undefined],
   ])('휴대폰의 %s 화면에서는 %s 탭을 표시한다', (route, tab) => {
     expect(tabFor(route, 390, 'ios')).toBe(tab);
   });

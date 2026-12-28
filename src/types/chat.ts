@@ -12,6 +12,7 @@ export interface ChatRoom {
   lastMessageContent?: string;
   lastMessageAt?: string;
   unreadCount: number;
+  myRole?: 'CUSTOMER' | 'PARTNER';
 }
 
 export interface ChatMessage {

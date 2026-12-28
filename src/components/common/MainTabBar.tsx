@@ -5,6 +5,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
 import { setRedirectPath } from '../../auth/tokenStorage';
 import { useAuth } from '../../context/AuthContext';
+import { ChatRoomsContext, useRoomList } from '../MyChatPage/useChatRooms';
 import BottomTabBar, { TabKey } from './BottomTabBar';
 import { openTab } from './openTab';
 
@@ -27,12 +28,14 @@ export function tabFor(route: RouteName, width: number, os: string): TabKey | un
 }
 
 // 화면이 넘어가도 움직이지 않도록 내비게이터 위에 한 번만 그린다.
-export default function MainTabBar({ route }: { route: RouteName }) {
+export default function MainTabLayout({ route, children }: React.PropsWithChildren<{ route: RouteName }>) {
   const { width } = useWindowDimensions();
   const { isAuthenticated } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const tab = tabFor(route, width, Platform.OS);
   const shown = !!tab;
+  const list = useRoomList(shown && (isAuthenticated || route === 'MyChat'), route === 'MyChat');
+  const unread = isAuthenticated ? list.visible.reduce((sum, room) => sum + (room.unreadCount ?? 0), 0) : 0;
   const lastTab = useRef<TabKey>('home');
   if (tab) lastTab.current = tab;
 
@@ -49,9 +52,7 @@ export default function MainTabBar({ route }: { route: RouteName }) {
   };
 
   // 웹에서는 화면 밖에 두어도 Tab 키로 들어갈 수 있다.
-  if (!shown && Platform.OS === 'web') return null;
-
-  return (
+  const bar = !shown && Platform.OS === 'web' ? null : (
     <Animated.View
       pointerEvents={shown ? 'box-none' : 'none'}
       accessibilityElementsHidden={!shown}
@@ -59,9 +60,10 @@ export default function MainTabBar({ route }: { route: RouteName }) {
       aria-hidden={!shown}
       style={[styles.layer, { transform: [{ translateY: offset.interpolate({ inputRange: [0, 1], outputRange: [0, 160] }) }] }]}
     >
-      <BottomTabBar activeTab={lastTab.current} onTabPress={select} />
+      <BottomTabBar activeTab={lastTab.current} onTabPress={select} unread={unread} />
     </Animated.View>
   );
+  return <ChatRoomsContext.Provider value={list}>{children}{bar}</ChatRoomsContext.Provider>;
 }
 
 const styles = StyleSheet.create({

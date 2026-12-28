@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { getPreferences, shouldNotify } from './notificationPreferences';
 import { getAccessToken } from '../auth/tokenStorage';
 import api from '../api/axiosInstance';
-import { openChatRoom } from '../auth/navigationRef';
+import { openRoute } from '../auth/navigationRef';
 
 if (Platform.OS === 'android') {
   Notifications.setNotificationChannelAsync('default', {
@@ -107,25 +107,33 @@ async function unregisterDevice(): Promise<boolean> {
   }
 }
 
+function readId(value: unknown) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 let handledResponse: string | null = null;
 
-function openTappedChat({ notification }: Notifications.NotificationResponse) {
+function openTapped({ notification }: Notifications.NotificationResponse) {
   Notifications.clearLastNotificationResponse();
   const { identifier, content } = notification.request;
   const key = `${identifier}:${notification.date}`;
   if (key === handledResponse) return;
   handledResponse = key;
-  if (!getAccessToken()) return;
-  const roomId = Number(content.data?.roomId);
-  if (Number.isSafeInteger(roomId) && roomId > 0) {
-    openChatRoom({ roomId, targetName: content.title ?? '채팅' });
+  if (!getAccessToken() || content.data?.target === 'PARTNER') return;
+  const roomId = readId(content.data?.roomId);
+  const quoteRequestId = readId(content.data?.quoteRequestId);
+  if (roomId) openRoute({ name: 'ChatRoom', params: { roomId, targetName: content.title ?? '채팅' } });
+  else if (quoteRequestId) {
+    openRoute({ name: 'EstimateDetail', params: { quoteRequestId } });
   }
 }
 
 export function setupNotificationTapHandler(): () => void {
-  const sub = Notifications.addNotificationResponseReceivedListener(openTappedChat);
+  const sub = Notifications.addNotificationResponseReceivedListener(openTapped);
   // 앱을 켠 알림은 리스너를 등록하기 전에 도착해 이벤트로 오지 않는다.
   const launchResponse = Notifications.getLastNotificationResponse();
-  if (launchResponse) openTappedChat(launchResponse);
+  if (launchResponse) openTapped(launchResponse);
   return () => sub.remove();
 }

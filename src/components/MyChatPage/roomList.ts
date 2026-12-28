@@ -22,11 +22,28 @@ export async function hideRooms(rooms: ChatRoom[]) {
   return hidden;
 }
 
-export function filterRooms(rooms: ChatRoom[], hidden: HiddenRooms, search = '') {
-  const q = search.trim().toLowerCase();
-  return rooms.filter(room => hidden[room.roomId] !== (room.lastMessageAt ?? '') && (
-    !q || room.target.name.toLowerCase().includes(q) || preview(room.lastMessageContent).toLowerCase().includes(q)
+// 소켓과 DB에서 같은 메시지 시각의 소수점 자릿수가 다를 수 있다.
+const messageTime = (iso?: string) => iso ? Date.parse(iso) : 0;
+
+export function mergeRoomList(current: ChatRoom[], incoming: ChatRoom[]) {
+  const byId = new Map(current.map(room => [room.roomId, room]));
+  return incoming.map(room => {
+    const latest = byId.get(room.roomId);
+    if (!latest || messageTime(latest.lastMessageAt) <= messageTime(room.lastMessageAt)) return room;
+    const { lastMessageAt, lastMessageContent, unreadCount } = latest;
+    return { ...room, lastMessageAt, lastMessageContent, unreadCount };
+  }).sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
+}
+
+export function visibleRooms(rooms: ChatRoom[], hidden: HiddenRooms) {
+  return rooms.filter(room => room.myRole !== 'PARTNER' && (
+    hidden[room.roomId] == null || messageTime(hidden[room.roomId]) !== messageTime(room.lastMessageAt)
   ));
+}
+
+export function matchesRoom(room: ChatRoom, query: string) {
+  return !query || room.target.name.toLowerCase().includes(query) ||
+    preview(room.lastMessageContent).toLowerCase().includes(query);
 }
 
 export function preview(content = '') {
