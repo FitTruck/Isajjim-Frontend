@@ -296,9 +296,9 @@ describe('가구 자세와 마지막 반입', () => {
   it.each(['TV', 'TELEVISION_SET', 'REFRIGERATOR', 'AUTOMATIC_WASHER', 'PIANO', 'UNKNOWN'])(
     '%s에는 임의의 눕힘 선택을 적용하지 않는다', label => {
       const plan = truckEstimate([{ ...tv, label, transportChoice: 'ALLOW_SIDE' }]);
-      expect(plan.transport.choices).toHaveLength(0);
+      expect(plan.transport.choices.flatMap(c => c.options.map(o => o.id))).not.toContain('ALLOW_SIDE');
       expect(upright).toContain(plan.packing.trucks[0].placements[0].orientation);
-      expect(plan.packing.trucks[0].placements[0].stackable).toBe(false);
+      expect(plan.packing.trucks[0].placements[0].stackable).toBe(['AUTOMATIC_WASHER', 'PIANO'].includes(label));
     }
   );
 

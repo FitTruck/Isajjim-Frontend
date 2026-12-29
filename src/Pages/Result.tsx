@@ -22,6 +22,8 @@ import type { BoxType } from '../packing/boxSpecs';
 import {
   addedBox, Entry, InventoryImage, Row, rowsFor, truckLabel,
 } from '../components/ResultPage/inventory';
+import { useFreshPhotos } from '../components/EstimatePage/useFreshPhotos';
+import { photoKey } from '../utils/photoUrl';
 import { useTruckEstimate } from '../components/ResultPage/useTruckEstimate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
@@ -45,6 +47,7 @@ export default function Result({ navigation }: Props) {
   const images: InventoryImage[] = requestData?.analysisResult?.data?.images ?? [];
   const entries = useMemo(() => images.flatMap(img => img.furnitureList ?? []), [images]);
   const views = useMemo(() => entriesByPhoto(images), [images]);
+  const { urls, refresh: refreshPhotos } = useFreshPhotos(estimateId, images);
   const hasItems = entries.some(entry => entry.quantity > 0);
   const savedPlan = requestData?.loadPlan;
   const boxType = requestData?.boxType;
@@ -185,8 +188,9 @@ export default function Result({ navigation }: Props) {
               <InventoryPhoto
                 width={width}
                 label={`${index + 1}번째 사진`}
-                image={views[index]}
-                local={photos.find(photo => photo.firebaseUri === images[index].imageUrl) ?? photos[index]}
+                image={{ ...views[index], imageUrl: urls[index] }}
+                local={photos.find(photo => photo.firebaseUri === photoKey(images[index].imageUrl)) ?? photos[index]}
+                onExpired={refreshPhotos}
                 selected={selected}
                 onSelect={select}
               />

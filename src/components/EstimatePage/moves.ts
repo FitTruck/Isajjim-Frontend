@@ -137,8 +137,13 @@ export function paymentRows({ payment }: QuoteRequest, { price }: Quote) {
     .map(({ label, amount }) => ({ label, value: wonText(amount) }));
 }
 
-export const canResume = ({ estimate, request }: Move) =>
-  !request && estimate.aiStatus === 'COMPLETED' && estimate.images.length > 0;
+const isAnalyzed = ({ aiStatus, images }: EstimateData) => aiStatus === 'COMPLETED' && images.length > 0;
+
+export const canResume = ({ estimate, request }: Move) => !request && isAnalyzed(estimate);
+
+/** 업체를 고르기 전에 고객이 취소한 견적서는 고쳐서 다시 요청할 수 있다. */
+export const canRequestAgain = ({ estimate, request }: Move) =>
+  request?.status === 'CANCELED' && request.canceledBy === 'CUSTOMER' && !chosenQuote(request) && isAnalyzed(estimate);
 
 /** 이어서 작성할 내용. 앱에 남아 있는 같은 견적서의 입력은 서버 값으로 덮지 않는다. */
 export function resumeData(estimate: EstimateData, draft: Draft): RequestData {
@@ -148,7 +153,6 @@ export function resumeData(estimate: EstimateData, draft: Draft): RequestData {
     startLocation: estimate.startLocation,
     endLocation: estimate.endLocation,
     movingDate: estimate.preferredMovingDate,
-    images: estimate.images.map(({ imageUrl }) => ({ localUri: imageUrl, firebaseUri: imageUrl })),
   };
   if (draft?.estimateId !== estimate.estimateId) return saved;
   return { ...saved, ...draft, analysisResult: draft.analysisResult ?? saved.analysisResult };

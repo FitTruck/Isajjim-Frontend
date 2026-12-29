@@ -52,7 +52,6 @@ function EstimateCard({move}: {move?: Move}) {
         estimateId: latest.estimateId, analysisResult: {data: latest},
         startLocation: latest.startLocation, endLocation: latest.endLocation,
         movingDate: latest.preferredMovingDate,
-        images: latest.images.map(({imageUrl}) => ({localUri: imageUrl, firebaseUri: imageUrl})),
       });
     }
     navigation.navigate('Result');

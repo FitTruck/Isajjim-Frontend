@@ -5,13 +5,13 @@ import { Card, CardScreen, InfoRow } from '../components/common/Cards';
 import { PageState } from '../components/common/PageState';
 import { font } from '../components/common/typography';
 import { CompanySummary, ReviewCard } from '../components/Home/CompanyParts';
-import { companies, reviews, sampleNotice } from '../components/Home/sampleCompanies';
+import { companies, reviews, sampleNotice, showSamples } from '../components/Home/sampleCompanies';
 import type { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CompanyDetail'>;
 
 export default function CompanyDetailPage({ navigation, route }: Props) {
-  const company = companies.find(({ name }) => name === route.params.name);
+  const company = showSamples && companies.find(({ name }) => name === route.params.name);
   return (
     <CardScreen title="업체 상세" onBack={navigation.goBack}>
       {!company ? <PageState icon="search48" title="업체를 찾을 수 없어요" description="업체 목록에서 다시 선택해 주세요" /> : (

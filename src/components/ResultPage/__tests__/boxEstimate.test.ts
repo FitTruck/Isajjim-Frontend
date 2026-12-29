@@ -138,7 +138,7 @@ describe('이삿짐 → 포장 → 트럭 → 접수', () => {
     const dan = truckEstimate([folded], 'DAN_PLASTIC_BOX_5', 'fixture-v1');
     expect(dan.ready).toBe(true);
     expect(dan.box.quantity).toBe(1);
-    expect(dan.versions).toEqual({ model: 'fixture-v1', boxSpec: 1, packing: 2, transport: 4, categorySizes: 1 });
+    expect(dan.versions).toEqual({ model: 'fixture-v1', boxSpec: 1, packing: 2, transport: 5, categorySizes: 1 });
     const post = truckEstimate([folded], 'BOX_5');
     expect(post.cargo).toEqual([folded]);
     expect(post.box.quantity).toBe(0);

@@ -29,6 +29,7 @@
     "@react-navigation/native-stack": "^7.11.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
+    "@sentry/react-native": "~7.2.0",
     "@stomp/stompjs": "^7.3.0",
     "axios": "^1.13.6",
     "expo": "~54.0.37",
@@ -77,6 +78,8 @@
   "devDependencies": {
     "@jest/globals": "^29.7.0",
     "@react-native-community/cli": "latest",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/react": "~19.1.10",
@@ -91,6 +94,7 @@
     "eslint-config-expo": "~10.0.0",
     "express": "^5.3.0",
     "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
     "prettier": "^3.10.3",
     "typescript": "^5.9.3"
   },
