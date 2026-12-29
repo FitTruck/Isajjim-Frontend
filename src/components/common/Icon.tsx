@@ -36,11 +36,11 @@ const icons = {
 
 export type IconName = keyof typeof icons;
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, tintColor }: { name: IconName; tintColor?: string }) {
   const { box, width, height, source } = icons[name];
   return (
     <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
-      <Image source={source} style={{ width, height }} />
+      <Image source={source} tintColor={tintColor} style={{ width, height }} />
     </View>
   );
 }
