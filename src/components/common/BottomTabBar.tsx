@@ -22,7 +22,7 @@ interface Props {
   onTabPress?: (tab: TabKey) => void;
 }
 
-const tabList = Platform.OS === 'web' ? 'tablist' : 'tabbar';
+const tabList = Platform.OS === 'ios' ? 'tabbar' : 'tablist';
 
 export default function BottomTabBar({ activeTab = 'home', unread = 0, onTabPress }: Props) {
   const {bottom} = useSafeAreaInsets();
