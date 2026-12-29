@@ -6,7 +6,7 @@ import type { Quote, QuotePayment, QuoteRequest } from '../../../types/quote';
 jest.mock('../../../api/axiosInstance', () => ({}));
 
 const {
-  canResume, chosenQuote, dateLabel, detailNote, draftSummary, joinMoves, listNote, paymentRows, paymentState,
+  canRequestAgain, canResume, chosenQuote, dateLabel, detailNote, draftSummary, joinMoves, listNote, paymentRows, paymentState,
   resumeData, statusOf, summaryOf,
 } = require('../moves') as typeof import('../moves');
 
@@ -128,6 +128,17 @@ describe('이어서 작성하기', () => {
     expect(canResume({ estimate: estimate({ aiStatus: 'FAILED' }) })).toBe(false);
     expect(canResume({ estimate: estimate({ images: [] }) })).toBe(false);
     expect(canResume({ estimate: estimate(), request: request({ status: 'CANCELED' }) })).toBe(false);
+  });
+
+  it('업체를 고르기 전에 고객이 취소한 견적서만 다시 요청한다', () => {
+    const again = (patch: Partial<QuoteRequest>, saved: Partial<EstimateData> = {}) =>
+      canRequestAgain({ estimate: estimate(saved), request: request({ status: 'CANCELED', canceledBy: 'CUSTOMER', ...patch }) });
+    expect(again({})).toBe(true);
+    expect(again({}, { images: [] })).toBe(false);
+    expect(again({ status: 'OPEN', canceledBy: null })).toBe(false);
+    expect(again({ canceledBy: 'PARTNER' })).toBe(false);
+    expect(again({ quotes: [quote({ status: 'CANCELED' })] })).toBe(false);
+    expect(canRequestAgain({ estimate: estimate() })).toBe(false);
   });
 
   it('앱에 입력한 주소와 분석 결과를 서버 값으로 덮지 않는다', () => {

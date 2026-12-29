@@ -18,8 +18,11 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
+jest.mock('../../../api/axiosInstance', () => ({ __esModule: true, default: {} }));
+
 const { clearAllMoveDrafts, clearMoveDraft, loadMoveDraft, mergeMoveDraft, saveMoveDraft, transferMoveDraft } = require('../moveDraft');
 const { emptyLocation } = require('../moveDetails');
+const { resumeData } = require('../../EstimatePage/moves');
 
 const start = { ...emptyLocation, address: '역삼로 1', detailAddress: '101호', floorNumber: '3', floor: 'FL_3' };
 const draft = { startLocation: start, endLocation: emptyLocation, movingDate: '2027-01-05', movingTimes: ['오전 9시'] };
@@ -62,16 +65,31 @@ describe('작성 중인 이사 정보 저장', () => {
     expect(Object.keys(JSON.parse(saved)).sort()).toEqual(['endLocation', 'movingDate', 'movingTimes', 'startLocation']);
   });
 
-  it('서버에 있는 값은 저장값으로 덮지 않고, 서버에 없는 시간은 날짜가 같을 때만 채운다', async () => {
+  it('취소한 견적을 고치다 앱을 껐다 켜면 서버의 지난 요청보다 고친 내용을 먼저 쓴다', async () => {
+    const estimate = {
+      estimateId: 7, images: [], preferredMovingDate: '2027-02-01',
+      startLocation: { ...start, address: '서버로 1' }, endLocation: { ...start, address: '서버로 2' },
+    };
+    const server = resumeData(estimate, null);
+    expect(mergeMoveDraft(server, await loadMoveDraft(1, 7))).toMatchObject({
+      startLocation: { address: '서버로 1' }, endLocation: { address: '서버로 2' }, movingDate: '2027-02-01',
+    });
+    await saveMoveDraft(1, 7, draft);
+    expect(mergeMoveDraft(server, await loadMoveDraft(1, 7))).toMatchObject({
+      startLocation: start, endLocation: { address: '서버로 2' }, movingDate: '2027-01-05', movingTimes: ['오전 9시'],
+    });
+  });
+
+  it('이번 실행에서 입력한 값은 저장값으로 덮지 않고, 시간은 날짜가 같을 때만 채운다', async () => {
     await saveMoveDraft(1, 7, draft);
     const saved = await loadMoveDraft(1, 7);
-    const server = { ...analyzed, startLocation: { ...start, address: '서버로 1' }, movingDate: '2027-01-05' };
-    expect(mergeMoveDraft(server, saved)).toMatchObject({
-      startLocation: { address: '서버로 1' }, movingDate: '2027-01-05', movingTimes: ['오전 9시'],
+    const typed = { ...analyzed, startLocation: { ...start, address: '입력로 1' }, movingDate: '2027-01-05', movingTimes: [] };
+    expect(mergeMoveDraft(typed, saved)).toMatchObject({
+      startLocation: { address: '입력로 1' }, movingDate: '2027-01-05', movingTimes: ['오전 9시'],
     });
-    const moved = mergeMoveDraft({ ...server, movingDate: '2027-02-01' }, saved);
+    const moved = mergeMoveDraft({ ...typed, movingDate: '2027-02-01' }, saved);
     expect(moved.movingDate).toBe('2027-02-01');
-    expect(moved.movingTimes ?? []).toEqual([]);
+    expect(moved.movingTimes).toEqual([]);
   });
 
   it('사진을 다시 제출하면 새 견적으로 옮기고, 견적을 요청하면 지운다', async () => {
