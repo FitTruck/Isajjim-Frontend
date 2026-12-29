@@ -4,9 +4,11 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { RequestData } from '../../context/EstimateContext';
-import { translateLabel } from '../../utils/Translator';
+import { analysisUpdate } from './analysisUpdates';
 import { type AnalysisProblem, watchAnalysis } from './estimatePhotos';
+import type { IconName } from '../common/Icon';
 import { MobileHeader, PrimaryButton } from '../common/MobileUI';
+import { PageState } from '../common/PageState';
 
 function Meter({ progress, label }: { progress?: number; label?: string }) {
   const offset = useRef(new Animated.Value(0)).current;
@@ -58,64 +60,68 @@ export function UploadProgress({ completed, total }: { completed: number; total:
 interface Props {
   estimateId: number;
   expectedPhotos: number;
+  /** 주소 입력 화면에 가려지면 그 화면이 대신 감시한다. */
+  active: boolean;
   onBack: () => void;
   onClose: () => void;
   onEnterDetails: () => void;
   onComplete: (data: RequestData) => void;
 }
 
-const problems: Record<AnalysisProblem, string> = {
-  failed: '사진 분석에 실패했어요. 선택한 사진으로 돌아가 다시 제출할 수 있어요.',
-  incomplete: '모든 사진의 결과가 도착하지 않았어요. 같은 견적을 다시 확인해 주세요.',
-  connection: '연결을 확인하고 같은 견적을 다시 불러와 주세요.',
+const problems: Record<AnalysisProblem, { icon: IconName; description: string }> = {
+  failed: { icon: 'image48', description: '사진 분석에 실패했어요\n고른 사진으로 다시 제출할 수 있어요' },
+  incomplete: { icon: 'reset48', description: '일부 사진의 결과가 도착하지 않았어요\n보낸 사진은 그대로 있어요' },
+  connection: { icon: 'reset48', description: '연결을 확인하고 다시 불러와 주세요\n보낸 사진은 그대로 있어요' },
 };
 
-export default function AnalysisProgress({ estimateId, expectedPhotos, onBack, onClose, onComplete, onEnterDetails }: Props) {
+export default function AnalysisProgress({
+  estimateId, expectedPhotos, active, onBack, onClose, onComplete, onEnterDetails,
+}: Props) {
   const [attempt, setAttempt] = useState(0);
   const [problem, setProblem] = useState<AnalysisProblem>();
   const [completed, setCompleted] = useState<number>();
   useEffect(() => {
-    let active = true;
+    if (!active) return;
+    setProblem(undefined);
     setCompleted(undefined);
-    const stop = watchAnalysis(estimateId, analysisResult => {
-      if (!active) return;
-      const items = analysisResult.data.images.flatMap(img => (img.furnitureList ?? [])
-        .filter(item => item.quantity > 0)
-        .map(item => ({ name: translateLabel(item.label), quantity: item.quantity })));
-      onComplete({ items, analysisResult });
-    }, reason => { if (active) setProblem(reason); }, expectedPhotos,
-    count => { if (active) setCompleted(count); });
-    return () => {
-      active = false;
-      stop();
-    };
-  }, [estimateId, expectedPhotos, attempt, onComplete]);
+    return watchAnalysis(
+      estimateId, analysis => onComplete(analysisUpdate(analysis)), setProblem, expectedPhotos, setCompleted,
+    );
+  }, [active, estimateId, expectedPhotos, attempt, onComplete]);
+
+  if (problem) {
+    return (
+      <>
+        <MobileHeader step={2} title="분석 상태 확인" onBack={onBack} onClose={onClose} />
+        <PageState title="분석 결과를 불러오지 못했어요" {...problems[problem]} />
+        <View style={styles.footer}>
+          {problem === 'failed'
+            ? <PrimaryButton label="사진으로 돌아가기" onPress={onBack} />
+            : <PrimaryButton label="다시 확인" onPress={() => setAttempt(n => n + 1)} />}
+        </View>
+      </>
+    );
+  }
 
   return (
     <>
-      <MobileHeader step={2} title={problem ? '분석 상태 확인' : '분석 중'} onBack={onBack} onClose={onClose} />
+      <MobileHeader step={2} title="분석 중" onBack={onBack} onClose={onClose} />
       <ScrollView contentContainerStyle={styles.wrapper}>
-        <Image source={require('../../../assets/figma/93a5196b04fb6d5d.gif')} style={styles.illustration} />
+        <Image source={require('../../../assets/figma/93a5196b04fb6d5d.webp')} style={styles.illustration} />
         <View style={{ gap: 8 }}>
-          <Text style={styles.title}>{problem ? '분석 결과를 불러오지 못했어요' : 'AI가 이삿짐을 분석하고 있어요'}</Text>
-          <Text style={styles.body}>{problem ? problems[problem] : '분석이 완료될 때까지 기다리지 않아도 괜찮아요\n이사에 필요한 정보를 먼저 입력할 수 있어요'}</Text>
+          <Text style={styles.title}>AI가 이삿짐을 분석하고 있어요</Text>
+          <Text style={styles.body}>{'분석이 완료될 때까지 기다리지 않아도 괜찮아요\n이사에 필요한 정보를 먼저 입력할 수 있어요'}</Text>
         </View>
         <View style={{ gap: 8 }}>
-          {problem === 'failed' ? <PrimaryButton label="사진으로 돌아가기" onPress={onBack} /> : problem ? (
-            <PrimaryButton label="다시 확인" onPress={() => { setProblem(undefined); setAttempt(n => n + 1); }} />
-          ) : (
-            <>
-              {completed === undefined || expectedPhotos <= 0 ? <Meter /> : (
-                <Meter
-                  progress={Math.round(completed * 100 / expectedPhotos)}
-                  label={completed === expectedPhotos ? '짐 목록 정리 중' : `사진 분석 중  ${completed} / ${expectedPhotos}장`}
-                />
-              )}
-              <Pressable style={styles.details} onPress={onEnterDetails} accessibilityRole="button">
-                <Text style={[styles.label, { color: '#666' }]}>분석 중 이사 정보 입력하기</Text>
-              </Pressable>
-            </>
+          {completed === undefined || expectedPhotos <= 0 ? <Meter /> : (
+            <Meter
+              progress={Math.round(completed * 100 / expectedPhotos)}
+              label={completed === expectedPhotos ? '짐 목록 정리 중' : `사진 분석 중  ${completed} / ${expectedPhotos}장`}
+            />
           )}
+          <Pressable style={styles.details} onPress={onEnterDetails} accessibilityRole="button">
+            <Text style={[styles.label, { color: '#666' }]}>분석 중 이사 정보 입력하기</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </>
@@ -131,6 +137,7 @@ const styles = StyleSheet.create({
   meter: { borderRadius: 26, backgroundColor: '#ccc', alignItems: 'center', justifyContent: 'center', height: 52, flexDirection: 'row', gap: 4, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#ff480e' },
   label: { color: '#fff', fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
+  footer: { paddingHorizontal: 16, paddingVertical: 8 },
   details: { height: 52, alignItems: 'center', justifyContent: 'center' },
   illustration: { flexGrow: 1, height: 190, borderRadius: 24, marginBottom: 4 },
 });

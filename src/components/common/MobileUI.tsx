@@ -5,13 +5,11 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { readHiddenRooms, filterRooms } from '../MyChatPage/roomList';
-import { getRooms } from '../../api/chatApi';
+import { getUnreadNotificationCount } from '../../api/notificationApi';
 import { useAuth } from '../../context/AuthContext';
 import { setRedirectPath } from '../../auth/tokenStorage';
 import type { RootStackParamList } from '../../types/navigation';
 import { liquidGlass } from './liquidGlass';
-import { openTab } from './openTab';
 
 export const brand = '#FF480E';
 const glass = ['#fff', '#eee', '#f6f6f6', '#fff'] as const;
@@ -87,20 +85,18 @@ export function NotificationBell() {
     let active = true;
     if (!isAuthenticated) setUnread(0);
     else {
-      Promise.all([getRooms(), readHiddenRooms()]).then(([rooms, hidden]) => {
-        if (active) setUnread(filterRooms(rooms, hidden).reduce((n, room) => n + (room.unreadCount || 0), 0));
-      }).catch(() => { });
+      getUnreadNotificationCount().then(count => { if (active) setUnread(count); }).catch(() => { });
     }
     return () => { active = false; };
   }, [isAuthenticated]));
   const open = () => {
-    if (isAuthenticated) openTab(navigation, 'chat');
+    if (isAuthenticated) navigation.navigate('Notifications');
     else {
-      setRedirectPath('MyChat');
+      setRedirectPath('Notifications');
       navigation.navigate('Login');
     }
   };
-  return <RoundButton label={`채팅 알림 ${unread}개`} onPress={open} icon="bell" badge={unread} />;
+  return <RoundButton label={`알림 ${unread}개`} onPress={open} icon="bell" badge={unread} />;
 }
 
 interface HeaderProps {

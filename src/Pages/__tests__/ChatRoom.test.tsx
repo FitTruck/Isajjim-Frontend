@@ -13,28 +13,29 @@ const pick = jest.fn<() => Promise<object>>();
 const presign = jest.fn<(names: string[]) => Promise<{ presignedUrl: string; fileUrl: string }[]>>();
 const upload = jest.fn<() => Promise<void>>();
 let chat: Record<string, unknown>;
+let room: Record<string, unknown>;
 let navigation: Navigation;
 
 const message = (messageId: number, senderId: number, content: string) => ({
   messageId, roomId: 5, senderId, content, type: 'TEXT', createdAt: `2026-12-26T10:0${messageId}:00`,
 });
 
-function show(params: Record<string, unknown> = { roomId: 5, targetName: '한결익스프레스' }) {
+async function show(params: Record<string, unknown> = { roomId: 5, targetName: '한결익스프레스' }) {
   jest.resetModules();
   navigation = mockNavigation();
   mockScreenEnvironment(navigation);
   jest.doMock('../../components/MyChatPage/useChatMessages', () => ({ useChatMessages: () => chat }));
   jest.doMock('../../api/chatSocket', () => ({ chatSocket: { send } }));
-  jest.doMock('../../api/chatApi', () => ({ getChatPresignedUrls: presign, getRooms: async () => [], MESSAGE_PAGE_SIZE: 30 }));
+  jest.doMock('../../api/chatApi', () => ({ getChatPresignedUrls: presign, getRooms: async () => [], getRoom: async () => room, MESSAGE_PAGE_SIZE: 30 }));
   jest.doMock('../../api/uploadFile', () => ({ uploadFile: upload }));
   jest.doMock('../../auth/tokenStorage', () => ({ getMyUserId: () => 1, subscribeUserChange: () => () => {} }));
   jest.doMock('expo-image-picker', () => ({ launchImageLibraryAsync: pick }));
   jest.doMock('expo-media-library', () => ({}));
   jest.doMock('expo-file-system/legacy', () => ({}));
   jest.doMock('../../components/common/ImageViewerModal', () => ({ __esModule: true, default: () => null }));
-  jest.doMock('../../components/MyChatPage/MoveSummary', () => ({ __esModule: true, default: () => <p>이사 정보 요약</p> }));
   const ChatRoom = require('../ChatRoom').default;
   render(<ChatRoom navigation={navigation} route={{ key: 'ChatRoom', name: 'ChatRoom', params }} />);
+  await act(async () => {});
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -46,6 +47,7 @@ function type(text: string) {
 describe('채팅방 화면', () => {
   beforeEach(() => {
     [send, retry, pick, presign, upload].forEach(fn => fn.mockReset());
+    room = { roomId: 5, target: { userId: 2, name: '한결익스프레스' }, blockedByMe: false };
     chat = {
       roomId: 5, target: { name: '한결익스프레스' }, status: 'loaded', hasMore: false, isLoadingMore: false,
       loadMore: jest.fn(), retry,
@@ -53,31 +55,31 @@ describe('채팅방 화면', () => {
     };
   });
 
-  it('주고받은 메시지와 상대 이름을 보여 준다', () => {
-    show();
+  it('주고받은 메시지와 상대 이름을 보여 준다', async () => {
+    await show();
     expect(screen.getByText('안녕하세요, 견적 문의 감사합니다')).toBeTruthy();
     expect(screen.getByText('언제 방문 가능하세요?')).toBeTruthy();
     expect(screen.getAllByText('한결익스프레스').length).toBeGreaterThan(0);
   });
 
-  it('채팅방을 불러오지 못하면 다시 시도할 수 있다', () => {
+  it('채팅방을 불러오지 못하면 다시 시도할 수 있다', async () => {
     chat = { ...chat, status: 'error', messages: [] };
-    show();
+    await show();
     expect(screen.getByText('채팅방을 불러오지 못했어요')).toBeTruthy();
     fireEvent.click(button('다시 시도'));
     expect(retry).toHaveBeenCalled();
   });
 
-  it('입력한 메시지를 소켓으로 보낸다', () => {
-    show();
+  it('입력한 메시지를 소켓으로 보낸다', async () => {
+    await show();
     type('내일 오후 2시 괜찮아요');
     fireEvent.click(button('메시지 보내기'));
     expect(send).toHaveBeenCalledWith(5, '내일 오후 2시 괜찮아요', 'TEXT', expect.any(Function));
   });
 
-  it('보내지 못한 메시지는 실패로 표시하고 다시 보낼 수 있다', () => {
+  it('보내지 못한 메시지는 실패로 표시하고 다시 보낼 수 있다', async () => {
     send.mockImplementationOnce((_room, _content, _type, failed) => failed());
-    show();
+    await show();
     type('연결이 끊긴 메시지');
     act(() => { fireEvent.click(button('메시지 보내기')); });
     expect(screen.getByText('전송 실패')).toBeTruthy();
@@ -96,7 +98,7 @@ describe('채팅방 화면', () => {
       { presignedUrl: 'https://put/b', fileUrl: 'https://photo/b.jpg' },
     ]);
     upload.mockResolvedValue();
-    show();
+    await show();
     await act(async () => { fireEvent.click(button('사진 보내기')); });
     expect(presign).toHaveBeenCalledWith(['a.jpg', 'b.jpg']);
     expect(upload).toHaveBeenCalledTimes(2);
@@ -106,21 +108,22 @@ describe('채팅방 화면', () => {
   it('사진을 올리지 못하면 알리고 메시지는 보내지 않는다', async () => {
     pick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg', fileName: 'a.jpg' }] });
     presign.mockRejectedValue(new Error('offline'));
-    show();
+    await show();
     await act(async () => { fireEvent.click(button('사진 보내기')); });
     expect(screen.getByText('사진을 보내지 못했어요. 다시 시도해 주세요.')).toBeTruthy();
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('예시 대화에서는 메시지를 보낼 수 없다고 알린다', () => {
-    show({ targetName: '한결익스프레스', mockInitialMessage: '견적서를 보내드렸어요' });
-    expect(screen.getByText('견적서를 보내드렸어요')).toBeTruthy();
-    expect(screen.getByText('예시 대화 · 메시지를 보낼 수 없어요')).toBeTruthy();
+  it('차단한 상대와의 방에서는 입력란 대신 차단 해제를 보여 준다', async () => {
+    room = { ...room, blockedByMe: true };
+    await show();
+    expect(screen.getByText('차단한 상대와는 메시지를 주고받을 수 없어요')).toBeTruthy();
+    expect(button('차단 해제')).toBeTruthy();
     expect(screen.queryByLabelText('메시지 입력')).toBeNull();
   });
 
-  it('더 보기에서 알림 설정으로 간다', () => {
-    show();
+  it('더 보기에서 알림 설정으로 간다', async () => {
+    await show();
     fireEvent.click(button('더 보기'));
     fireEvent.click(button('알림 설정'));
     expect(navigation.navigate).toHaveBeenCalledWith('NotificationSettings');

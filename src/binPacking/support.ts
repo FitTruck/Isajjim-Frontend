@@ -21,7 +21,7 @@ export function calculate2DOverlap(
   const xOverlap = Math.max(0, Math.min(xMax1, xMax2) - Math.max(xMin1, xMin2));
   const zOverlap = Math.max(0, Math.min(zMax1, zMax2) - Math.max(zMin1, zMin2));
 
-  return xOverlap * zOverlap;
+  return xOverlap > TOLERANCE && zOverlap > TOLERANCE ? xOverlap * zOverlap : 0;
 }
 
 export function checkSupport(
@@ -33,28 +33,37 @@ export function checkSupport(
   placedBoxes: PlacedBox[],
   minRatio: number = DEFAULT_SUPPORT_RATIO
 ): boolean {
-  if (y < FLOOR_THRESHOLD) {
-    return true;
-  }
+  return findSupports(x, y, z, w, d, placedBoxes, minRatio) !== null;
+}
 
+export function findSupports(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  d: number,
+  placedBoxes: PlacedBox[],
+  minRatio: number = DEFAULT_SUPPORT_RATIO
+): PlacedBox[] | null {
+  if (y < FLOOR_THRESHOLD) return [];
   const baseArea = w * d;
-  if (baseArea <= 0) {
-    return false;
-  }
+  if (baseArea <= 0) return null;
 
+  const supports: PlacedBox[] = [];
   let supportedArea = 0;
 
   for (const box of placedBoxes) {
     const boxTopY = box.y + box.height;
     if (Math.abs(boxTopY - y) < TOLERANCE) {
       const overlap = calculate2DOverlap(x, z, w, d, box);
-      if (box.stackable === false && overlap > TOLERANCE ** 2) return false;
+      if (!overlap) continue;
+      if (box.stackable === false) return null;
+      supports.push(box);
       supportedArea += overlap;
     }
   }
 
-  const supportRatio = supportedArea / baseArea;
-  return supportRatio >= minRatio;
+  return supports.length && supportedArea + TOLERANCE >= baseArea * minRatio ? supports : null;
 }
 
 export function checkOverlap(
@@ -64,30 +73,18 @@ export function checkOverlap(
   w: number,
   d: number,
   h: number,
-  placedBoxes: PlacedBox[]
+  placedBoxes: PlacedBox[],
+  fromDoor = false
 ): boolean {
-  const newXMin = x - w / 2 + TOLERANCE;
-  const newXMax = x + w / 2 - TOLERANCE;
-  const newYMin = y + TOLERANCE;
-  const newYMax = y + h - TOLERANCE;
-  const newZMin = z - d / 2 + TOLERANCE;
-  const newZMax = z + d / 2 - TOLERANCE;
-
+  const front = z - d / 2;
+  const back = fromDoor ? Infinity : z + d / 2;
   for (const box of placedBoxes) {
-    const boxXMin = box.x - box.width / 2 + TOLERANCE;
-    const boxXMax = box.x + box.width / 2 - TOLERANCE;
-    const boxYMin = box.y + TOLERANCE;
-    const boxYMax = box.y + box.height - TOLERANCE;
-    const boxZMin = box.z - box.depth / 2 + TOLERANCE;
-    const boxZMax = box.z + box.depth / 2 - TOLERANCE;
-
     if (
-      newXMin < boxXMax &&
-      newXMax > boxXMin &&
-      newYMin < boxYMax &&
-      newYMax > boxYMin &&
-      newZMin < boxZMax &&
-      newZMax > boxZMin
+      front < box.z + box.depth / 2 - TOLERANCE &&
+      Math.abs(x - box.x) < (w + box.width) / 2 - TOLERANCE &&
+      y < box.y + box.height - TOLERANCE &&
+      y + h > box.y + TOLERANCE &&
+      back > box.z - box.depth / 2 + TOLERANCE
     ) {
       return true;
     }
@@ -107,17 +104,7 @@ export function checkBoundary(
   truckD: number,
   truckH: number
 ): boolean {
-  const halfW = w / 2;
-  const halfD = d / 2;
-
-  if (x - halfW < -truckW / 2) return false;
-  if (x + halfW > truckW / 2) return false;
-
-  if (z - halfD < -truckD / 2) return false;
-  if (z + halfD > truckD / 2) return false;
-
-  if (y < 0) return false;
-  if (y + h > truckH) return false;
-
-  return true;
+  return Math.abs(x) + w / 2 <= truckW / 2 + TOLERANCE
+    && Math.abs(z) + d / 2 <= truckD / 2 + TOLERANCE
+    && y >= 0 && y + h <= truckH + TOLERANCE;
 }

@@ -98,11 +98,11 @@ describe('분석 결과 화면', () => {
     expect(button('다음').hasAttribute('disabled') || button('다음').getAttribute('aria-disabled') === 'true').toBe(true);
   });
 
-  it('트럭 견적을 확인한 뒤 계속하면 견적을 저장하고 이사 정보 입력으로 간다', () => {
+  it('트럭 견적을 확인한 뒤 계속하면 견적을 저장하고 이사 정보 입력으로 간다', async () => {
     show(estimate([{ imageUrl: 'a.jpg', furnitureList: [sofa, table] }]));
     fireEvent.click(button('다음'));
     expect(screen.getByText('분석 결과')).toBeTruthy();
-    fireEvent.click(button('저장하고 계속'));
+    fireEvent.click(await screen.findByRole('button', { name: '저장하고 계속' }));
     expect(latest.loadPlan).toBeTruthy();
     expect(latest.truckInfo.quantity).toBeGreaterThan(0);
     expect(navigation.navigate).toHaveBeenCalledWith('UserSelect', { estimateId: 7 });

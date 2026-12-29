@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BackHandler, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
-  StyleSheet, Text, View,
+  ActivityIndicator, BackHandler, Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -11,6 +10,7 @@ import { BlurView } from 'expo-blur';
 import api from '../api/axiosInstance';
 import { RootStackParamList } from '../types/navigation';
 import { useEstimate } from '../context/EstimateContext';
+import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
 import { emptyPhotoNotice } from '../components/ResultPage/emptyPhotos';
 import PhotoPager from '../components/MainPage/PhotoPager';
@@ -18,10 +18,11 @@ import InventoryList from '../components/ResultPage/InventoryList';
 import InventoryPhoto from '../components/ResultPage/InventoryPhoto';
 import { entriesByPhoto } from '../components/ResultPage/observations';
 import TruckSummary from '../components/ResultPage/TruckSummary';
-import { BoxType, DEFAULT_BOX_TYPE } from '../packing/boxSpecs';
+import type { BoxType } from '../packing/boxSpecs';
 import {
-  addedBox, Entry, InventoryImage, Row, rowsFor, truckEstimate, truckLabel,
+  addedBox, Entry, InventoryImage, Row, rowsFor, truckLabel,
 } from '../components/ResultPage/inventory';
+import { useTruckEstimate } from '../components/ResultPage/useTruckEstimate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
 
@@ -46,12 +47,12 @@ export default function Result({ navigation }: Props) {
   const views = useMemo(() => entriesByPhoto(images), [images]);
   const hasItems = entries.some(entry => entry.quantity > 0);
   const savedPlan = requestData?.loadPlan;
-  const boxType = savedPlan?.box.type ?? requestData?.boxType ?? DEFAULT_BOX_TYPE;
+  const boxType = requestData?.boxType;
   const modelVersion = requestData?.analysisResult?.data.modelVersion;
-  const estimate = useMemo(() => {
-    if (!review || !hasItems) return null;
-    return savedPlan ?? truckEstimate(entries, boxType, modelVersion);
-  }, [review, hasItems, savedPlan, entries, boxType, modelVersion]);
+  const reviewing = review && hasItems;
+  const { estimate, calculating } = useTruckEstimate({
+    enabled: reviewing, saved: savedPlan, entries, boxType, modelVersion,
+  });
   const rows = rowsFor(grouped ? entries : views[current]?.furnitureList ?? [], grouped, true);
   const hasBoxes = entries.some(entry => entry.type === 'box');
   const renamed = entries.some(entry => entry.displayName);
@@ -130,20 +131,20 @@ export default function Result({ navigation }: Props) {
     setSelected(prev => prev === id ? null : id);
   }
 
-  function changeBox(type: BoxType) {
+  function changeBox(type?: BoxType) {
     if (type === boxType) return;
     setRequestData(prev => prev && prev.estimateId === estimateId
       ? { ...prev, boxType: type, loadPlan: undefined, truckInfo: null } : prev);
   }
 
   function rememberPlan() {
-    if (!estimate?.ready) return;
+    if (calculating || !estimate?.ready) return;
     const truckInfo = {
       type: estimate.trucks.map(t => truckLabel(t.type)).join(' + '),
       quantity: estimate.trucks.reduce((sum, truck) => sum + truck.quantity, 0),
     };
     setRequestData(prev => prev && prev.estimateId === estimateId
-      ? { ...prev, boxType: estimate.box.type, loadPlan: estimate, truckInfo } : prev);
+      ? { ...prev, loadPlan: estimate, truckInfo } : prev);
   }
 
   const editor = (
@@ -183,6 +184,7 @@ export default function Result({ navigation }: Props) {
             renderPhoto={(index, width) => (
               <InventoryPhoto
                 width={width}
+                label={`${index + 1}번째 사진`}
                 image={views[index]}
                 local={photos.find(photo => photo.firebaseUri === images[index].imageUrl) ?? photos[index]}
                 selected={selected}
@@ -212,17 +214,14 @@ export default function Result({ navigation }: Props) {
         </View>
       </ScrollView>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      <View style={styles.footer}>
-        <PrimaryButton label="다음" disabled={busy || !hasItems} onPress={() => setReview(true)} />
+      <View style={styles.footer} pointerEvents={busy ? 'none' : 'auto'}>
+        <PrimaryButton label="다음" disabled={!hasItems} onPress={() => setReview(true)} />
       </View>
     </>
   );
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.container, { paddingTop: top }]}
-    >
+    <KeyboardAvoider style={[styles.container, { paddingTop: top }]}>
       <View style={[styles.frame, { paddingBottom: Math.max(8, bottom) }]}>
         <MobileHeader title={review ? '분석 결과' : '이삿짐 확인'} step={2} onBack={onBack} onClose={() => setClosing(true)} />
         {!estimateId || !images.length ? (
@@ -230,15 +229,24 @@ export default function Result({ navigation }: Props) {
             <Text style={styles.title}>분석할 사진이 없어요</Text>
             <PrimaryButton label="사진 추가하기" onPress={() => navigation.replace('Upload')} />
           </View>
-        ) : estimate ? (
-          <TruckSummary
-            estimate={estimate} onChangeBox={changeBox} onEdit={() => setReview(false)}
-            onChangeTransport={(entry, transportChoice) => patchEntries([entry], { transportChoice })}
-            onContinue={() => {
-              rememberPlan();
-              navigation.navigate('UserSelect', { estimateId });
-            }}
-          />
+        ) : reviewing ? (
+          <View style={styles.review}>
+            {estimate && <TruckSummary
+              estimate={estimate} automatic={!boxType} onChangeBox={changeBox} onEdit={() => setReview(false)}
+              onChangeTransport={(entry, patch) => patchEntries([entry], patch)}
+              onContinue={() => {
+                if (calculating) return;
+                rememberPlan();
+                navigation.navigate('UserSelect', { estimateId });
+              }}
+            />}
+            {calculating && (
+              <View accessibilityRole="progressbar" aria-live="polite" style={styles.calculating}>
+                <ActivityIndicator color="#ff480e" />
+                <Text style={styles.description}>짐에 맞는 트럭을 계산하고 있어요</Text>
+              </View>
+            )}
+          </View>
         ) : editor}
       </View>
       {closing && (
@@ -268,11 +276,16 @@ export default function Result({ navigation }: Props) {
           </View>
         </Modal>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 
 const styles = StyleSheet.create({
+  review: { flex: 1 },
+  calculating: {
+    ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+  },
   container: { flex: 1, backgroundColor: '#fff' },
   frame: { flex: 1, alignSelf: 'center', width: '100%', maxWidth: 560 },
   segment: { marginHorizontal: 16, height: 40, borderRadius: 20, backgroundColor: '#ebebeb', padding: 2, flexDirection: 'row' },

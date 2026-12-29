@@ -15,7 +15,7 @@ export default function Main() {
     <View style={styles.textContent}>
       <Text style={styles.title}>
         AI 견적 산출 서비스{'\n'}
-        <Text style={{ color: '#F0893B' }}>이삿찜</Text>
+        <Text style={{ color: '#F0893B' }}>이사찜</Text>
       </Text>
       <Text style={styles.subtitle}>
         이삿짐 사진을 업로드하면{'\n'}

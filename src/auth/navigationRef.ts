@@ -5,33 +5,30 @@ import { getAccessToken, setRedirectPath } from './tokenStorage';
 
 export const navigationRef = createRef<NavigationContainerRef<RootStackParamList>>();
 
-type ChatRoomParams = RootStackParamList['ChatRoom'];
-type StartState = {
-  index: number;
-  routes: ({ name: 'Main' } | { name: 'ChatRoom'; params: ChatRoomParams })[];
-};
+type PushedRoute =
+  | { name: 'ChatRoom'; params: RootStackParamList['ChatRoom'] }
+  | { name: 'EstimateDetail'; params: RootStackParamList['EstimateDetail'] };
+type StartState = { index: number; routes: ({ name: 'Main' } | PushedRoute)[] };
 
-let pendingChatRoom: ChatRoomParams | null = null;
+let pendingRoute: PushedRoute | null = null;
 
 // 스플래시가 끝날 때 화면 기록을 초기화하므로, 그 전에 온 요청은 takeStartState가 처리한다.
-export const openChatRoom = (params: ChatRoomParams) => {
+export const openRoute = (route: PushedRoute) => {
   const navigation = navigationRef.current;
-  if (navigation?.isReady() && navigation.getCurrentRoute()?.name !== 'Splash') {
-    navigation.navigate('ChatRoom', params);
-  } else {
-    pendingChatRoom = params;
-  }
+  if (!navigation?.isReady() || navigation.getCurrentRoute()?.name === 'Splash') pendingRoute = route;
+  else if (route.name === 'ChatRoom') navigation.navigate(route.name, route.params);
+  else navigation.navigate(route.name, route.params);
 };
 
 export const takeStartState = (): StartState => {
-  const params = pendingChatRoom;
-  pendingChatRoom = null;
-  if (!params || !getAccessToken()) return { index: 0, routes: [{ name: 'Main' }] };
-  return { index: 1, routes: [{ name: 'Main' }, { name: 'ChatRoom', params }] };
+  const route = pendingRoute;
+  pendingRoute = null;
+  if (!route || !getAccessToken()) return { index: 0, routes: [{ name: 'Main' }] };
+  return { index: 1, routes: [{ name: 'Main' }, route] };
 };
 
 export const resetToLogin = () => {
-  pendingChatRoom = null;
+  pendingRoute = null;
   if (navigationRef.current?.isReady()) {
     const currentRoute = navigationRef.current.getCurrentRoute();
     if (currentRoute) {

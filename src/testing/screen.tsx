@@ -41,6 +41,7 @@ export function mockScreenEnvironment(navigation: Navigation = mockNavigation())
     useRoute: () => ({ params: {} }),
   }));
   jest.doMock('../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+  jest.doMock('../context/EstimateContext', () => ({ useEstimate: () => ({ requestData: null, submitted: null, setRequestData: () => {} }) }));
   jest.doMock('../components/MyChatPage/roomList', () => ({
     readHiddenRooms: async () => ({}),
     filterRooms: <T,>(rooms: T[]) => rooms,
