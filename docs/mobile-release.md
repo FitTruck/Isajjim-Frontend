@@ -35,6 +35,7 @@ macOS에서는 `openssl base64 -A -in <파일경로> | pbcopy`로 Base64 값을 
 
 - Android는 Play Console에 앱을 만들고 테스트 그룹을 설정합니다. 신규 앱은 [첫 빌드를 콘솔에서 직접 업로드](https://docs.fastlane.tools/actions/upload_to_play_store/)한 후 API 배포를 사용합니다.
 - iOS는 App Store Connect 앱과 Apple Developer의 App ID, 배포 인증서, 프로비저닝 프로파일이 같은 팀에 속해야 합니다. CI가 프로파일에서 팀 ID와 UUID를 읽습니다.
+- iOS 빌드와 업로드는 인텔 맥(`macos-26-intel`)에서 실행합니다. 애플 칩 러너(`macos-26`)가 부족해 배정받지 못하고 취소되기 때문입니다. 빌드는 최대 120분까지 걸릴 수 있습니다.
 - 앱 표시 버전은 `app.json`의 `expo.version`입니다. 기본 빌드 번호는 각 플랫폼의 GitHub 실행 순번에 1을 더한 값입니다. 재실행하면 순번이 같습니다. 이미 스토어에 등록한 번호가 더 크면 `build_number`에 새 번호를 직접 입력합니다. 수동 지정은 다음 실행의 자동 번호에 영향을 주지 않습니다.
 
 ## 로컬 확인
