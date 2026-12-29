@@ -15,6 +15,7 @@ import { canReview } from '../components/UserSelectPage/moveDetails';
 import { clearMoveDraft } from '../components/UserSelectPage/moveDraft';
 import { getMyUserId } from '../auth/tokenStorage';
 import { submitMove } from '../components/EstimatePage/moveApi';
+import { useFreshPhotos } from '../components/EstimatePage/useFreshPhotos';
 import { quoteErrorText } from '../api/quoteApi';
 import { fullDayText } from '../utils/moveText';
 
@@ -42,7 +43,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
   const pending = useRef(false);
   const attempted = useRef<RequestData | null>(null);
 
-  const photos = (draft?.analysisResult?.data.images ?? []).map(image => image.imageUrl).filter(Boolean);
+  const { urls, refresh: refreshPhotos } = useFreshPhotos(estimateId, draft?.analysisResult?.data.images ?? []);
   const entries = loadPlan?.cargo ?? [];
   const curtain = loadPlan && curtainNotice(loadPlan);
   const rows = useMemo(() => rowsFor(entries, true), [entries]);
@@ -139,7 +140,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
                 <Text style={styles.count}>{row.quantity}개</Text>
               </View>
             ))}
-            {expanded && <PhotoStrip urls={photos} />}
+            {expanded && <PhotoStrip urls={urls.filter(Boolean)} onExpired={refreshPhotos} />}
             <Pressable
               accessibilityRole="button" accessibilityState={{ expanded }}
               style={[styles.row, styles.more]} onPress={() => setExpanded(!expanded)}
