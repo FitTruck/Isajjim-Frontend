@@ -1,10 +1,11 @@
 import { canLoadInOrder, loadingRoom, requiredWidth } from './access';
 import {
-  DEFAULT_TRUCK_COSTS, EXTRA_ROOM_CM, TOLERANCE, TRUCK_ORDER, TRUCK_PRESETS,
+  DEFAULT_TRUCK_COSTS, EXTRA_ROOM_CM, REORDER_FLOOR_RATIO, REORDER_TRIES, TOLERANCE, TRUCK_ORDER, TRUCK_PRESETS,
   WORK_CLEARANCE_CM, WORK_SUPPORT_RATIO, WORK_VOLUME_RATIO,
 } from './constants';
 import { extremePointsPack, fittingPoses, loadingKey, sideWallPose } from './loadTruck';
 import { rotatedSize, UPRIGHT } from './orientation';
+import { floorNeed, reorderLoad } from './reorder';
 import { retryFloor } from './retryFloor';
 import {
   type MultiTruckResult, type OBBItem, type PackingOptions,
@@ -401,6 +402,89 @@ function search(items: OBBItem[], vehicles: Vehicle[], best?: Fleet, automatic?:
   return { trucks: [], remaining: items, cost: 0, bound: 0 };
 }
 
+function combinations(vehicles: Vehicle[], cost: number) {
+  const options: Vehicle[][] = [];
+  for (const first of vehicles) {
+    options.push([first]);
+    for (const second of vehicles) if (second.cost <= first.cost) options.push([first, second]);
+  }
+  const price = (trucks: Vehicle[]) => trucks.reduce((sum, truck) => sum + truck.cost, 0);
+  return options.map(trucks => ({ trucks, cost: price(trucks) })).filter(option => option.cost < cost)
+    .sort((a, b) => a.cost - b.cost || a.trucks.length - b.trucks.length);
+}
+
+// 부피, 무게, 바닥 면적만으로도 실을 수 없는 조합은 배치를 시도하지 않는다.
+function mayHold(items: OBBItem[], trucks: Vehicle[]) {
+  const [first] = trucks;
+  if (!items.every(item => trucks.some(truck => fitsAlone(item, truck)))) return false;
+  const total = (value: (item: OBBItem) => number) => items.reduce((sum, item) => sum + value(item), 0);
+  const room = (value: (truck: Vehicle) => number) => trucks.reduce((sum, truck) => sum + value(truck), 0);
+  return total(volume) <= room(t => t.capacity)
+    && total(item => item.weightG ?? 0) <= room(t => t.space.payloadG!)
+    && total(item => item.floorOnly && fitsAlone(item, first) ? floorNeed(item, first.space) : 0)
+      <= room(t => t.space.width * t.space.depth) * REORDER_FLOOR_RATIO;
+}
+
+// 한두 대에 나눠 실은 짐을 다시 섞어 더 싼 차로 옮길 수 있는지 확인한다.
+function repack(items: OBBItem[], vehicles: Vehicle[], cost: number, budget: { tries: number }) {
+  const options = combinations(vehicles, cost).filter(option => mayHold(items, option.trucks));
+  for (const [i, { trucks: [first, second] }] of options.entries()) {
+    const tries = Math.ceil(budget.tries / (options.length - i));
+    let found: TruckPlacement[] | undefined;
+    let attempts = 4;
+    const load = items.filter(item => fitsAlone(item, first));
+    const oversized = items.filter(item => !load.includes(item));
+    budget.tries -= reorderLoad(load, first.space, { ...first.rules, order: undefined }, tries, result => {
+      const missing = new Set(result.unplacedItems);
+      const rest = oversized.concat(load.filter(item => missing.has(item.id)));
+      const placed = (truck: Vehicle, { placedItems }: PackingResult) => ({
+        type: truck.type, placements: placedItems,
+        utilization: Math.round(placedItems.reduce((sum, box) => sum + volume(box), 0) / volume(truck.actual) * 1000) / 10,
+      });
+      if (!rest.length) {
+        found = [placed(first, result)];
+        return true;
+      }
+      if (!second || !attempts || !fitsTotals(rest, second)) return false;
+      attempts--;
+      const other = bestSingle(rest, second);
+      if (!other.success) return false;
+      found = [placed(first, result), placed(second, other)];
+      return true;
+    });
+    if (found) return found;
+    if (budget.tries <= 0) return;
+  }
+}
+
+function improveFleet(fleet: Fleet, items: OBBItem[], vehicles: Vehicle[]): Fleet {
+  const byId = new Map(items.map(item => [item.id, item]));
+  const costOf = (trucks: TruckPlacement[]) =>
+    trucks.reduce((sum, t) => sum + vehicles.find(v => v.type === t.type)!.cost, 0);
+  const budget = { tries: REORDER_TRIES };
+  let trucks = fleet.trucks;
+  let improved = true;
+  while (improved && budget.tries > 0) {
+    improved = false;
+    const groups = trucks.length === 1 ? [[0]]
+      : trucks.flatMap((_, a) => trucks.slice(a + 1).map((_, i) => [a, a + 1 + i]));
+    for (const group of groups) {
+      const current = group.map(i => trucks[i]);
+      const cargo = current.flatMap(t => t.placements.map(p => byId.get(p.itemId)!));
+      if (cargo.length < 2 || new Set(cargo.map(loadingKey)).size < 2) continue;
+      const replacement = repack(cargo, vehicles, costOf(current), budget);
+      if (replacement) {
+        trucks = trucks.filter((_, i) => !group.includes(i)).concat(replacement);
+        improved = true;
+        break;
+      }
+      if (budget.tries <= 0) break;
+    }
+  }
+  const cost = costOf(trucks);
+  return trucks === fleet.trucks ? fleet : { ...fleet, trucks, cost, bound: cost };
+}
+
 export function cheaperSingleTruck(items: OBBItem[], cost: number, options: PackingOptions, tight = false) {
   if (!options.practical || !items.length) return;
   const weight = items.reduce((sum, item) => sum + (item.weightG ?? 0), 0);
@@ -431,6 +515,9 @@ export function packMultiTruck(items: OBBItem[], options: PackingOptions = {}): 
   const singleCompared = retry && fleet.trucks.length === 1 && fleet.cost <= vehicles[0].cost * 2;
   if (hasAlternatives && fleet.cost > vehicles[0].cost && !singleCompared) {
     fleet = search(eligible, vehicles, fleet);
+  }
+  if (options.practical && !options.order && !fleet.remaining.length) {
+    fleet = improveFleet(fleet, eligible, vehicles);
   }
   const trucks = fleet.trucks
     .filter(t => !options.practical || canLoadInOrder(t.placements, vehicles.find(v => v.type === t.type)!.space))
