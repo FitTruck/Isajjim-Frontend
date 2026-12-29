@@ -1,37 +1,45 @@
 {
   "project_info": {
-    "project_number": "395829892592",
-    "firebase_url": "https://isajjim-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "project_id": "isajjim",
-    "storage_bucket": "isajjim.firebasestorage.app"
+    "project_number": "644063087310",
+    "project_id": "isajjim-c129a",
+    "storage_bucket": "isajjim-c129a.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:395829892592:android:1ad8ce92988ea2da8d7935",
+        "mobilesdk_app_id": "1:644063087310:android:d1e553810e6d31470f1e9f",
         "android_client_info": {
           "package_name": "com.isajjim"
         }
       },
-      "oauth_client": [
-        {
-          "client_id": "395829892592-o7qp8toq10ugdal312h09rinugg9lm7u.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
+      "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyChJ2VXN6cUZOSef8fvin8hfzF7TA40hG8"
+          "current_key": "AIzaSyAklxlPCI32npUmA_sW-2WL8YnHnoqGyTY"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "395829892592-o7qp8toq10ugdal312h09rinugg9lm7u.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:644063087310:android:1b3af8b3698b518a0f1e9f",
+        "android_client_info": {
+          "package_name": "com.isajjim.partner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAklxlPCI32npUmA_sW-2WL8YnHnoqGyTY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
         }
       }
     }
