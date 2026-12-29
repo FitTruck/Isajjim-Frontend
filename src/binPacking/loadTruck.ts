@@ -17,7 +17,8 @@ interface Placement {
   preference: number;
 }
 
-type LoadOptions = PackingOptions & {
+export type LoadOptions = PackingOptions & {
+  sequence?: ReadonlyMap<string, number>;
   preferWall?: boolean;
   rear?: LaneLayout;
   wideFirst?: boolean;
@@ -261,9 +262,10 @@ export function extremePointsPack(
       for (const candidate of candidates) candidate.size = Math.max(...candidate.poses.map(p => p.width));
     }
     const panelOrder = options.rear === 'inline' ? -1 : 1;
-    candidates.sort((a, b) => priority(a.item) - priority(b.item)
+    const { sequence } = options;
+    candidates.sort((a, b) => (sequence ? 0 : priority(a.item) - priority(b.item))
       || (options.rear ? panelOrder * (Number(b.item.carry === 'panel') - Number(a.item.carry === 'panel')) : 0)
-      || b.size - a.size);
+      || (sequence ? sequence.get(a.item.id)! - sequence.get(b.item.id)! : b.size - a.size));
     const ordered: (typeof candidates[number] & { point?: ExtremePoint })[] = carry && options.rear
       ? rearLanes(candidates, truckDims, options.rear, options.extraRoom ?? 0) : candidates;
 

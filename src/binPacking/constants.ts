@@ -28,3 +28,8 @@ export const DEFAULT_SUPPORT_RATIO = 0.7;
 export const TOLERANCE = 1e-8;
 
 export const FLOOR_THRESHOLD = 0.001;
+
+// 더 싼 차를 찾으려고 싣는 순서를 바꿔 보는 최대 횟수. 늘리면 정확해지지만 느려진다.
+export const REORDER_TRIES = 600;
+// 바닥을 이보다 더 채워야 하는 조합은 성공할 가능성이 낮아 시도하지 않는다.
+export const REORDER_FLOOR_RATIO = 0.95;

@@ -7,7 +7,7 @@ import { fitsInBox, measured, type SmallItem } from './packSmallItems';
 
 export { foldCurtain } from './folding';
 
-export const TRANSPORT_RULE_VERSION = 4;
+export const TRANSPORT_RULE_VERSION = 5;
 
 export type TransportChoice = 'WHOLE' | 'FOLDED_CURTAIN' | 'FOLDED_TEXTILE' | 'BOXED'
   | 'ALLOW_SIDE' | 'FLAT_MIRROR' | '094.167.59' | '802.177.98';
