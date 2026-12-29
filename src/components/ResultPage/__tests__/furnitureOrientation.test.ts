@@ -141,7 +141,7 @@ describe('가구별 자동 방향과 차량 추천', () => {
   it('세운 책상 위에는 적층하지 않고 기본 방향인 책상만 받침으로 쓴다', () => {
     const plan = truckEstimate([
       { ...desk, width: 1100, depth: 650, quantity: 2 },
-      { ...bed, width: 1050, depth: 1100, height: 1300 },
+      { ...bed, width: 1050, depth: 1100, height: 1300, maxTopLoadG: 0 },
       { ...sofa, label: 'PILLOW', width: 600, depth: 650, height: 300, weightG: 10000, quantity: 3 },
     ]);
     expect(plan.trucks).toEqual(oneTon);
