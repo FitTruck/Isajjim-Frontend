@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import { Image } from 'expo-image';
@@ -18,19 +18,27 @@ export type TabKey = typeof tabs[number]['key'] | 'partner';
 
 interface Props {
   activeTab?: TabKey;
+  unread?: number;
   onTabPress?: (tab: TabKey) => void;
 }
 
-export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) {
+const tabList = Platform.OS === 'web' ? 'tablist' : 'tabbar';
+
+export default function BottomTabBar({ activeTab = 'home', unread = 0, onTabPress }: Props) {
   const {bottom} = useSafeAreaInsets();
   const startEstimate = useStartEstimate();
   const items = tabs.map(({key, label, icon, selected}) => {
     const active = activeTab === key;
+    const badge = key === 'chat' && unread > 0;
     return (
       <Pressable accessibilityRole="tab" accessibilityState={{selected: active}} key={key}
+        accessibilityLabel={badge ? `채팅, 안 읽은 메시지 ${unread}개` : label}
         onPress={() => !active && onTabPress?.(key)} style={[styles.item, active && styles.active]}>
-        <Image source={active && selected ? selected : icon} style={styles.icon}
-          tintColor={active && !selected ? brand : undefined} />
+        <View>
+          <Image source={active && selected ? selected : icon} style={styles.icon}
+            tintColor={active && !selected ? brand : undefined} />
+          {badge && <View style={styles.badge}><Text style={styles.count}>{unread > 99 ? '99+' : unread}</Text></View>}
+        </View>
         <Text style={[styles.label, active && styles.highlight]}>{label}</Text>
       </Pressable>
     );
@@ -38,8 +46,8 @@ export default function BottomTabBar({ activeTab = 'home', onTabPress }: Props) 
   return (
     <View pointerEvents="box-none" style={[styles.bar, {bottom: Math.max(bottom, 16)}]}>
       {liquidGlass
-        ? <GlassView colorScheme="light" style={styles.tabs}>{items}</GlassView>
-        : <BlurView tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
+        ? <GlassView accessibilityRole={tabList} colorScheme="light" style={styles.tabs}>{items}</GlassView>
+        : <BlurView accessibilityRole={tabList} tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{items}</BlurView>}
       <Pressable accessibilityRole="button" accessibilityLabel="이삿짐 촬영" onPress={startEstimate}
         style={({pressed}) => [styles.scan, pressed && {opacity: 0.8}]}>
         <Image source={require('../../../assets/figma/2719e668297488eb.svg')} style={{width: 32, height: 32}} />
@@ -55,6 +63,8 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 54, borderRadius: 99 },
   active: { backgroundColor: 'rgba(0,0,0,0.075)' },
   icon: { width: 28, height: 28 },
+  badge: { position: 'absolute', top: -4, left: 17, height: 18, minWidth: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: brand },
+  count: { fontFamily: 'Pretendard-SemiBold', color: 'white', fontSize: 11, lineHeight: 14 },
   label: { fontFamily: 'Pretendard-Medium', color: 'black', fontSize: 12, lineHeight: 14, letterSpacing: -0.12 },
   highlight: { color: brand },
   scan: { width: 62, height: 62, backgroundColor: brand, borderRadius: 99, alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 4px #ff9568 inset, 0 -2px 4px #ff784b inset' },

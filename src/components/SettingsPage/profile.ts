@@ -18,6 +18,7 @@ const accounts = {
   google: { name: 'Google', color: '#F6F6F6', source: require('../../../assets/figma/2e3b9d694db363ed.svg'), width: 14, height: 14 },
   apple: { name: 'Apple', color: '#000', source: require('../../../assets/figma/0eaf5073568b368b.svg'), width: 14, height: 16 },
 };
+export type Account = typeof accounts[keyof typeof accounts];
 
 export function useProfile() {
   const [profile, setProfile] = useState<Profile>();

@@ -6,69 +6,59 @@ import { colorsFor, DIMMED_OPACITY } from './furnitureColors';
 import { buildModel } from './furnitureGeometry';
 import type { ColorGroup, Shape } from './furnitureShapes';
 
-const DROP_HEIGHT = 1.5;
-const DROP_MS = 270;
-
-function easeOutBack(t: number): number {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
+import { entryPosition, LOAD_STEP_MS } from './loadingMotion';
 
 interface FurnitureModelProps {
   shape: Shape;
   color: ColorGroup;
   placement: PlacedBox;
+  truckDepthM: number;
+  instant: boolean;
   loaded: boolean;
   visible: boolean;
   lit: boolean;
   dimmed: boolean;
 }
 
-export default function FurnitureModel({ shape, color, placement, loaded, visible, lit, dimmed }: FurnitureModelProps) {
+export default function FurnitureModel({
+  shape, color, placement, truckDepthM, instant, loaded, visible, lit, dimmed,
+}: FurnitureModelProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const hasAppeared = useRef(false);
   const redraw = useThree(state => state.invalidate);
-  const { width, height, depth } = placement;
+  const { width, height, depth, orientation } = placement;
   const colors = colorsFor(color, lit);
   const { faces, edges } = useMemo(
-    () => buildModel(shape, width, height, depth, loaded, colors), [shape, width, height, depth, loaded, colors],
+    () => buildModel(shape, { width, height, depth, orientation }, loaded, colors),
+    [shape, width, height, depth, orientation, loaded, colors],
   );
   useEffect(() => () => { faces.dispose(); edges.dispose(); }, [faces, edges]);
-  const targetY = placement.y / 100;
-
+  const target = placement.z;
   useLayoutEffect(() => {
-    if (visible && groupRef.current && !hasAppeared.current) {
-      groupRef.current.position.y = targetY + DROP_HEIGHT;
-    }
-  }, [visible, targetY]);
-
-  useEffect(() => {
     if (!visible || !groupRef.current) return;
-    if (!hasAppeared.current) {
-      groupRef.current.position.y = targetY + DROP_HEIGHT;
-      hasAppeared.current = true;
+    if (instant) {
+      groupRef.current.position.z = target / 100;
+      redraw();
+      return;
     }
-    const startY = groupRef.current.position.y;
     const startTime = performance.now();
     let frame = 0;
     const animate = () => {
       const group = groupRef.current;
       if (!group) return;
-      const progress = Math.min((performance.now() - startTime) / DROP_MS, 1);
-      group.position.y = progress < 1 ? startY + (targetY - startY) * easeOutBack(progress) : targetY;
+      const progress = (performance.now() - startTime) / LOAD_STEP_MS;
+      group.position.z = entryPosition(truckDepthM, depth, target, progress);
       redraw();
       if (progress < 1) frame = requestAnimationFrame(animate);
     };
     animate();
     return () => cancelAnimationFrame(frame);
-  }, [visible, targetY, redraw]);
+  }, [visible, instant, target, depth, truckDepthM, redraw]);
 
   if (!visible) return null;
   const fade = { transparent: dimmed, opacity: dimmed ? DIMMED_OPACITY : 1, depthWrite: !dimmed, toneMapped: false };
 
   return (
-    <group ref={groupRef} position-x={placement.x / 100} position-z={placement.z / 100}>
+    <group ref={groupRef} position-x={placement.x / 100} position-y={placement.y / 100}>
       <mesh geometry={faces}>
         <meshBasicMaterial key={`faces-${dimmed}`} {...fade} vertexColors polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
       </mesh>

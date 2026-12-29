@@ -1,0 +1,208 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { answerPriceChange, completeMove, quoteErrorText } from '../api/quoteApi';
+import { ActionSheet } from '../components/common/AccountUI';
+import { BelongingsCard, Card, CardScreen, Notice, PhotoStrip, TextButton } from '../components/common/Cards';
+import { PrimaryButton } from '../components/common/MobileUI';
+import { PageLoading, PageState } from '../components/common/PageState';
+import { Toast } from '../components/common/Toast';
+import { font } from '../components/common/typography';
+import { CompanyCard, OfferCard, PaymentCard, SummaryCard } from '../components/EstimatePage/MoveCards';
+import {
+  canResume, chosenQuote, detailNote, type Move, type PaymentState, paymentState, summaryOf, UNSET,
+} from '../components/EstimatePage/moves';
+import { useMove } from '../components/EstimatePage/useMove';
+import { useResume } from '../components/EstimatePage/useResume';
+import { dateKey } from '../components/UserSelectPage/moveDetails';
+import { useEstimate } from '../context/EstimateContext';
+import type { RootStackParamList } from '../types/navigation';
+import type { Quote, QuoteRequest } from '../types/quote';
+import { belongingsOf, wonText } from '../utils/moveText';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'EstimateDetail'>;
+type ReservationAction = { kind: 'complete' } | { kind: 'price'; previous: number; proposed: number };
+
+const reservedNotices: Record<PaymentState, string> = {
+  confirming: '결제 승인을 확인하고 있어요\n잠시 뒤 다시 확인해 주세요',
+  unpaid: '이사 당일부터 이사 완료를 요청할 수 있어요\n앱 결제가 필요한 예약은 결제를 먼저 마쳐 주세요',
+  paid: '이사가 끝나면 ‘이사 완료’를 눌러 주세요\n3영업일 안에 결제 금액이 업체에 전달돼요',
+};
+
+function Offers({ request, onChat }: { request: QuoteRequest; onChat: (quote: Quote) => void }) {
+  const { quotes, acceptingQuotes } = request;
+  return (
+    <>
+      <Text style={font(20, 28, 'SemiBold')}>도착한 견적 {quotes.length}</Text>
+      {quotes.map(quote => <OfferCard key={quote.quoteId} quote={quote} onChat={() => onChat(quote)} />)}
+      {!quotes.length && (
+        <Card>
+          <Text style={font(15, 22, 'Regular', '#666')}>
+            {acceptingQuotes ? '아직 도착한 견적이 없어요\n견적이 도착하면 알림으로 알려드려요' : '접수가 끝날 때까지 도착한 견적이 없어요'}
+          </Text>
+        </Card>
+      )}
+    </>
+  );
+}
+
+function MoveContents({ move, onChat }: { move: Move; onChat: (quote: Quote) => void }) {
+  const { requestData } = useEstimate();
+  const { estimate, request } = move;
+  const summary = summaryOf(move, requestData);
+  const quote = chosenQuote(request);
+  const belongings = belongingsOf(estimate);
+  const reserved = request?.status === 'RESERVED';
+  return (
+    <>
+      <SummaryCard move={move} summary={summary} note={detailNote(move, requestData)} />
+      {request?.status === 'CANCELED' && !!request.cancelReason && <Notice>{`취소 이유: ${request.cancelReason}`}</Notice>}
+      {request?.status === 'OPEN' && <Offers request={request} onChat={onChat} />}
+      {request && quote && (
+        <>
+          <CompanyCard quote={quote} reserved={reserved} onChat={() => onChat(quote)} />
+          <PaymentCard request={request} quote={quote} />
+        </>
+      )}
+      {estimate.images.length > 0 && (
+        <Card title="올린 사진"><PhotoStrip urls={estimate.images.map(image => image.imageUrl)} /></Card>
+      )}
+      {(belongings.length > 0 || !!summary.vehicles) && (
+        <BelongingsCard vehicles={summary.vehicles || UNSET} items={belongings} />
+      )}
+      {reserved && (
+        <Notice>
+          {paymentState(request) === 'paid' && request.movingDate > dateKey(new Date())
+            ? '이사 당일부터 이사를 완료할 수 있어요\n예약 취소는 이사 전날까지만 가능해요'
+            : reservedNotices[paymentState(request)]}
+        </Notice>
+      )}
+    </>
+  );
+}
+
+export default function EstimateDetailPage(props: Props) {
+  const target = props.route.params;
+  const key = 'quoteRequestId' in target ? 'quote:' + target.quoteRequestId : 'estimate:' + target.estimateId;
+  return <EstimateDetail key={key} {...props} />;
+}
+
+function EstimateDetail({ navigation, route }: Props) {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const { move, loading, failed, reload, update, dismissFailure } = useMove(route.params);
+  const resume = useResume();
+  const [dialog, setDialog] = useState<ReservationAction>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+  const request = move?.request;
+
+  const submit = async (action: { kind: 'complete' } | { kind: 'price'; proposed: number; accepted: boolean }) => {
+    if (!request || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const next = action.kind === 'complete'
+        ? await completeMove(request.quoteRequestId)
+        : await answerPriceChange(request.quoteRequestId, action.proposed, action.accepted);
+      if (!mounted.current) return;
+      update(next);
+      setError('');
+      if (action.kind === 'complete' && navigation.isFocused()) navigation.popTo('MyEstimate');
+    } catch (failure) {
+      if (!mounted.current) return;
+      setError(quoteErrorText(failure, action.kind === 'complete'
+        ? '이사를 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'
+        : '금액 변경 요청에 답하지 못했어요. 최신 금액을 확인해 주세요.'));
+      reload();
+    } finally {
+      pending.current = false;
+      setBusy(false);
+      setDialog(undefined);
+    }
+  };
+
+  const reservedFooter = (reserved: QuoteRequest) => {
+    const { quoteRequestId } = reserved;
+    const quote = chosenQuote(reserved);
+    const payment = paymentState(reserved);
+    const beforeMove = reserved.movingDate > dateKey(new Date());
+    const proposed = quote?.proposedPrice;
+    const confirmMove = () => setDialog({ kind: 'complete' });
+    const mainAction = () => {
+      if (payment === 'confirming') return <PrimaryButton label="결제 상태 다시 확인" onPress={reload} disabled={loading} />;
+      if (quote && proposed != null) {
+        return <PrimaryButton label="금액 변경 요청 확인" disabled={loading}
+          onPress={() => setDialog({ kind: 'price', previous: quote.price, proposed })} />;
+      }
+      if (payment === 'paid') return <PrimaryButton label="이사 완료" disabled={beforeMove || loading} onPress={confirmMove} />;
+      return quote && <PrimaryButton label="결제하기" onPress={() => navigation.navigate('Payment', { quoteRequestId, quoteId: quote.quoteId })} />;
+    };
+    return (
+      <>
+        {mainAction()}
+        {/* 앱 결제 사용 여부는 견적 응답에 없다. 전액 미결제 예약은 서버가 완료 가능 여부를 판단한다. */}
+        {!beforeMove && proposed == null && payment === 'unpaid' && reserved.payment?.paidAmount === 0 && (
+          <TextButton label="이사 완료" disabled={loading} onPress={confirmMove} />
+        )}
+        {beforeMove && (
+          <TextButton
+            label={reserved.payment?.paidAmount ? '결제 취소하기' : '예약 취소하기'}
+            onPress={() => navigation.navigate('PaymentCancel', { quoteRequestId })}
+          />
+        )}
+      </>
+    );
+  };
+
+  const footer = () => {
+    if (!move) return null;
+    if (request) return request.status === 'RESERVED' ? reservedFooter(request) : null;
+    if (canResume(move)) return <PrimaryButton label="이어서 작성하기" onPress={() => resume(move.estimate)} />;
+    if (move.estimate.aiStatus !== 'FAILED') return null;
+    return <PrimaryButton label="다시 신청하기" onPress={() => navigation.navigate('Upload')} />;
+  };
+
+  const notice = error || (move && failed ? '최신 상태를 불러오지 못했어요' : '');
+  return (
+    <View style={{ flex: 1 }}>
+      <CardScreen title="견적 상세" onBack={() => navigation.goBack()} footer={footer()}>
+        {move ? (
+          <MoveContents move={move} onChat={({ partnerId, companyName }) =>
+            navigation.navigate('ChatRoom', {
+              targetId: partnerId, targetName: companyName, quoteRequestId: move.request?.quoteRequestId,
+            })} />
+        ) : failed ? (
+          <PageState
+            title="견적을 불러오지 못했어요" description={'일시적인 문제가 발생했어요. 잠시 후\n다시 시도해 주세요.'}
+            action="다시 시도" onAction={reload}
+          />
+        ) : <PageLoading />}
+      </CardScreen>
+      {dialog?.kind === 'complete' && (
+        <ActionSheet
+          stacked title="이사를 완료할까요?"
+          description={request && paymentState(request) === 'paid'
+            ? '완료하면 결제 금액이 업체에 전달돼요\n짐이 모두 도착했는지 확인해 주세요'
+            : '짐이 모두 도착했는지 확인해 주세요\n앱 결제가 필요한 예약은 결제 후 완료할 수 있어요'}
+          confirm="이사 완료" cancel="조금 더 확인하기" busy={busy}
+          onClose={() => setDialog(undefined)} onConfirm={() => submit(dialog)}
+        />
+      )}
+      {dialog?.kind === 'price' && (
+        <ActionSheet stacked title="이사 금액을 변경할까요?"
+          description={`기존 금액 ${wonText(dialog.previous)} → 변경 금액 ${wonText(dialog.proposed)}\n거절하면 기존 금액이 유지돼요`}
+          confirm="변경에 동의하기" cancel="변경 거절하기" busy={busy}
+          onClose={() => setDialog(undefined)}
+          onCancel={() => submit({ ...dialog, accepted: false })}
+          onConfirm={() => submit({ ...dialog, accepted: true })}
+        />
+      )}
+      {!!notice && <Toast message={notice} onClose={() => { setError(''); dismissFailure(); }} />}
+    </View>
+  );
+}

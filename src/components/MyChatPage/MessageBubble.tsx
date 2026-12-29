@@ -30,7 +30,7 @@ export default function MessageBubble({ group, mine, preview, retry, onError }: 
 
   return (
     <>
-      {day && <DateDivider date={day} />}
+      {day && <View style={{ marginBottom: 20 }}><DateDivider date={day} /></View>}
       <View style={[styles.row, mine && styles.mine]}>
         {message.failed && (
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="메시지 다시 보내기" onPress={() => retry(message)}
@@ -75,7 +75,7 @@ export default function MessageBubble({ group, mine, preview, retry, onError }: 
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
-  date: { flexDirection: 'row', gap: 12, alignItems: 'center', marginBottom: 20 },
+  date: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   line: { height: 1, backgroundColor: '#F2F2F2', flex: 1 },
   mine: { flexDirection: 'row-reverse' },
   status: { alignItems: 'flex-end', gap: 2 },

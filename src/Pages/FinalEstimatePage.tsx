@@ -1,27 +1,24 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
-import { LocationInfo, useEstimate } from '../context/EstimateContext';
+import { type RequestData, useEstimate } from '../context/EstimateContext';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
-import ImageViewerModal from '../components/common/ImageViewerModal';
-import { curtainNotice, InventoryImage, rowsFor, truckLabel } from '../components/ResultPage/inventory';
+import { LocationRow, PhotoStrip } from '../components/common/Cards';
+import { curtainNotice, rowsFor, truckLabel } from '../components/ResultPage/inventory';
 import { PackingPreview } from '../components/ResultPage/PackingPreview';
 import TransportSummary from '../components/ResultPage/TransportSummary';
 import { BOX_SPECS } from '../packing/boxSpecs';
-import { canReview, estimateItems, locationPayload } from '../components/UserSelectPage/moveDetails';
-import api from '../api/axiosInstance';
+import { canReview } from '../components/UserSelectPage/moveDetails';
+import { clearMoveDraft } from '../components/UserSelectPage/moveDraft';
+import { getMyUserId } from '../auth/tokenStorage';
+import { submitMove } from '../components/EstimatePage/moveApi';
+import { quoteErrorText } from '../api/quoteApi';
+import { fullDayText } from '../utils/moveText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FinalEstimate'>;
-
-function formatDate(date?: string | null) {
-  if (!date) return '-';
-  const [year, month, day] = date.split('-').map(Number);
-  const weekday = '일월화수목금토'[new Date(year, month - 1, day).getDay()];
-  return `${year}년 ${month}월 ${day}일 ${weekday}요일`;
-}
 
 function CardHeader({ title, onEdit }: { title: string; onEdit: () => void }) {
   return (
@@ -35,79 +32,30 @@ function CardHeader({ title, onEdit }: { title: string; onEdit: () => void }) {
   );
 }
 
-function LocationRow({ location, departure }: { location: LocationInfo; departure?: boolean }) {
-  const { address, detailAddress, elevator, parking, ladderTruck } = location;
-  const features = [
-    ['엘리베이터', elevator == null ? '확인 필요' : elevator ? '있음' : '없음'],
-    ['트럭 주차', parking == null ? '확인 필요' : parking ? '가능' : '불가능'],
-    ['사다리차', ladderTruck === 'REQUIRED' ? '필요' : ladderTruck === 'NOT_REQUIRED' ? '불필요' : '확인 필요'],
-  ];
-  return (
-    <View style={styles.routeRow}>
-      <View style={styles.connector}>
-        <Image
-          style={styles.marker} contentFit="contain"
-          source={departure ? require('../../assets/figma/a011f19e42cdad7b.svg') : require('../../assets/figma/0f165da3864f3b6c.svg')}
-        />
-        {departure && <Image source={require('../../assets/figma/acfdd23ed0c619fc.svg')} style={styles.line} contentFit="fill" />}
-      </View>
-      <View style={[styles.locationInfo, departure && styles.departure]}>
-        <View style={styles.lines}>
-          <Text style={styles.caption}>{departure ? '출발지' : '도착지'}</Text>
-          <Text style={styles.value}>{address}</Text>
-          {!!detailAddress && <Text style={styles.detail}>{detailAddress}</Text>}
-        </View>
-        <View style={styles.row}>
-          {features.map(([label, value]) => (
-            <View key={label} style={styles.feature}>
-              <Text style={styles.caption}>{label}</Text>
-              <Text style={styles.featureValue}>{value}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function PhotoStrip({ images }: { images: InventoryImage[] }) {
-  const [current, setCurrent] = useState<number | null>(null);
-  const sources = images.map(image => image.imageUrl).filter(Boolean);
-  if (!sources.length) return null;
-  return (
-    <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
-        {sources.map((uri, i) => (
-          <Pressable key={i} accessibilityRole="button" accessibilityLabel={`사진 ${i + 1} 크게 보기`} onPress={() => setCurrent(i)}>
-            <Image source={{ uri }} style={styles.photo} />
-          </Pressable>
-        ))}
-      </ScrollView>
-      {current != null && (
-        <ImageViewerModal
-          visible initialIndex={current} count={sources.length} onClose={() => setCurrent(null)}
-          renderImage={(i, width, height) => <Image source={{ uri: sources[i] }} style={{ width, height }} contentFit="contain" />}
-        />
-      )}
-    </>
-  );
-}
-
 export default function FinalEstimatePage({ navigation, route }: Props) {
-  const { requestData, setRequestData } = useEstimate();
+  const { requestData, setRequestData, setSubmitted } = useEstimate();
   const draft = requestData?.estimateId === route.params?.estimateId ? requestData : null;
   const { estimateId, startLocation, endLocation, movingDate, movingTimes, loadPlan } = draft ?? {};
   const [expanded, setExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
+  const attempted = useRef<RequestData | null>(null);
 
-  const images: InventoryImage[] = draft?.analysisResult?.data.images ?? [];
+  const photos = (draft?.analysisResult?.data.images ?? []).map(image => image.imageUrl).filter(Boolean);
   const entries = loadPlan?.cargo ?? [];
   const curtain = loadPlan && curtainNotice(loadPlan);
   const rows = useMemo(() => rowsFor(entries, true), [entries]);
   const trucks = loadPlan?.trucks ?? [];
   const box = loadPlan?.box;
+
+  // 요청 중에 나가면 접수된 견적이 작성 중으로 남는다.
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !submitting });
+    if (!submitting) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => back.remove();
+  }, [navigation, submitting]);
 
   const edit = (editStep: 'departure' | 'date') => {
     if (pending.current || !estimateId) return;
@@ -115,7 +63,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
   };
 
   const confirm = async () => {
-    if (pending.current || !estimateId || !loadPlan?.ready) return;
+    if (pending.current || !draft || !loadPlan?.ready) return;
     if (!canReview(draft)) {
       setError('주소와 이사 희망 일정을 다시 확인해 주세요.');
       return;
@@ -123,21 +71,18 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
     pending.current = true;
     setSubmitting(true);
     setError('');
+    // 앞선 요청의 응답만 놓쳤고 내용이 그대로면, 서버에 저장된 내용과 지금 내용이 같다.
+    const repeated = attempted.current === draft;
+    attempted.current = draft;
     try {
-      const path = `/api/v1/estimates/${estimateId}`;
-      const details = await api.patch(path, {
-        date: movingDate,
-        startLocation: locationPayload(startLocation),
-        endLocation: locationPayload(endLocation),
-      });
-      if (details.data?.code && details.data.code !== 'OK') throw new Error('Estimate rejected');
-      const items = await api.patch(`${path}/items`, { items: estimateItems(loadPlan) });
-      if (items.data?.code && items.data.code !== 'OK') throw new Error('Items rejected');
+      const saved = await submitMove(draft);
       if (!navigation.isFocused()) return;
-      setRequestData(prev => prev?.estimateId === estimateId ? null : prev);
-      navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'EstimateOffers' }] });
-    } catch {
-      setError('견적 요청을 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+      if (draft.estimateId) void clearMoveDraft(getMyUserId(), draft.estimateId);
+      setSubmitted(saved || repeated ? draft : null);
+      setRequestData(prev => prev?.estimateId === draft.estimateId ? null : prev);
+      navigation.reset({ index: 1, routes: [{ name: 'Main' }, { name: 'EstimateOffers', params: route.params }] });
+    } catch (failure) {
+      setError(quoteErrorText(failure, '견적 요청을 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'));
     } finally {
       pending.current = false;
       setSubmitting(false);
@@ -166,7 +111,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
           <View style={styles.card}>
             <CardHeader title="이사 희망 일정" onEdit={() => edit('date')} />
             <View style={styles.lines}>
-              <Text style={styles.value}>{formatDate(movingDate)}</Text>
+              <Text style={styles.value}>{fullDayText(movingDate) || '-'}</Text>
               <Text style={styles.sub}>{movingTimes?.join(' · ')}</Text>
               <Text style={styles.caption}>견적서에는 날짜만 전송돼요. 희망 시간은 업체와 협의해 주세요.</Text>
             </View>
@@ -194,7 +139,7 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
                 <Text style={styles.count}>{row.quantity}개</Text>
               </View>
             ))}
-            {expanded && <PhotoStrip images={images} />}
+            {expanded && <PhotoStrip urls={photos} />}
             <Pressable
               accessibilityRole="button" accessibilityState={{ expanded }}
               style={[styles.row, styles.more]} onPress={() => setExpanded(!expanded)}
@@ -228,26 +173,15 @@ const styles = StyleSheet.create({
   edit: { backgroundColor: '#0000000d', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   pressed: { opacity: 0.55 },
   editText: { color: '#444', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
-  routeRow: { flexDirection: 'row', gap: 8 },
-  connector: { width: 18 },
-  marker: { width: 12, height: 18 },
-  line: { width: 12, flex: 1, marginVertical: -4 },
-  locationInfo: { flex: 1, gap: 12 },
-  departure: { paddingBottom: 20 },
   lines: { gap: 4 },
   caption: { fontFamily: 'Pretendard-Regular', fontSize: 13, lineHeight: 18, color: '#666', letterSpacing: -0.13 },
   value: { fontFamily: 'Pretendard-Medium', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
-  detail: { fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 22, color: '#666', letterSpacing: -0.15 },
-  feature: { flex: 1, gap: 2 },
-  featureValue: { fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
   note: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
   sub: { color: '#444', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
   sectionTitle: { fontFamily: 'Pretendard-SemiBold', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
   separator: { height: 1, backgroundColor: '#0000000d' },
   item: { flex: 1, fontFamily: 'Pretendard-Regular', fontSize: 16, lineHeight: 24, color: '#444', letterSpacing: -0.16 },
   count: { fontFamily: 'Pretendard-Regular', fontSize: 16, lineHeight: 24, letterSpacing: -0.16 },
-  photos: { gap: 8 },
-  photo: { width: 92, height: 92, borderRadius: 12 },
   more: { marginHorizontal: -16, paddingHorizontal: 16, borderTopColor: '#0000000d', borderTopWidth: 1, paddingTop: 16 },
   moreText: { fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 20, color: '#666' },
   chevron: { width: 20, height: 20 },
