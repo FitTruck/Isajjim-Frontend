@@ -6,14 +6,14 @@ import { Image } from 'expo-image';
 import type { RootStackParamList } from '../../types/navigation';
 import { font } from '../common/typography';
 import { CompanyList, ReviewCard } from './CompanyParts';
-import { companies, reviews } from './sampleCompanies';
+import { companies, reviews, showSamples } from './sampleCompanies';
 
-function SectionTitle({ title, description, onPress }: { title: string; description: string; onPress: () => void }) {
+function SectionTitle({ title, badge, description, onPress }: { title: string; badge: string; description: string; onPress: () => void }) {
   return (
     <View style={styles.heading}>
       <Pressable accessibilityRole="button" style={styles.row} onPress={onPress}>
         <Text style={[font(24, 32, 'SemiBold'), styles.title]}>{title}</Text>
-        <Text style={styles.sample}>예시</Text>
+        <Text style={styles.sample}>{badge}</Text>
         <Image source={require('../../../assets/figma/9399fd0eca84a93a.svg')} style={{ width: 24, height: 24 }} />
       </Pressable>
       <Text style={font(15, 20, 'Regular', '#666')}>{description}</Text>
@@ -23,11 +23,15 @@ function SectionTitle({ title, description, onPress }: { title: string; descript
 
 export default function Discover({ width }: { width: number }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const openCompanies = () => navigation.navigate('PartnerSearch');
   const openReviews = () => navigation.navigate('Reviews');
+  if (!showSamples) {
+    return <SectionTitle title="이사 업체 둘러보기" badge="준비 중" description="업체 소개를 준비하고 있어요" onPress={openCompanies} />;
+  }
   return (
     <>
-      <SectionTitle title="이사 업체 둘러보기" description="이사업체를 어떻게 비교하는지 예시로 확인해 보세요"
-        onPress={() => navigation.navigate('PartnerSearch')} />
+      <SectionTitle title="이사 업체 둘러보기" badge="예시" description="이사업체를 어떻게 비교하는지 예시로 확인해 보세요"
+        onPress={openCompanies} />
       <ScrollView horizontal snapToInterval={width - 24} decelerationRate="fast" showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list} style={styles.carousel}>
         {[0, 3, 6].map(offset => (
@@ -37,7 +41,7 @@ export default function Discover({ width }: { width: number }) {
           </View>
         ))}
       </ScrollView>
-      <SectionTitle title="이사찜 후기" description="고객들의 이사 경험을 예시로 확인해 보세요" onPress={openReviews} />
+      <SectionTitle title="이사찜 후기" badge="예시" description="고객들의 이사 경험을 예시로 확인해 보세요" onPress={openReviews} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.carousel}
         contentContainerStyle={[styles.list, { gap: 12 }]}>
         {reviews.slice(0, 2).map(review => (

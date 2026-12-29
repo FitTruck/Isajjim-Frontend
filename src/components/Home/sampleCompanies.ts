@@ -1,3 +1,6 @@
+// 실제 업체와 후기가 생길 때까지 예시를 고객에게 보여 주지 않는다.
+export const showSamples: boolean = false;
+
 export const sampleNotice = '업체와 후기는 예시 데이터입니다.';
 
 const profile = {
