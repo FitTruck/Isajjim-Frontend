@@ -1,4 +1,5 @@
 import { TRUCK_PRESETS } from '../binPacking/constants';
+import type { TransportChoice } from '../packing/transport';
 import type { MultiTruckResult } from '../binPacking/types';
 
 export interface SimulationFurniture {
@@ -9,7 +10,7 @@ export interface SimulationFurniture {
   width: number;
   depth: number;
   height: number;
-  transportChoice?: string;
+  transportChoice?: TransportChoice;
 }
 
 export type TruckType = '1ton' | '2.5ton' | '5ton';

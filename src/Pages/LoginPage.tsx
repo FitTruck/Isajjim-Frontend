@@ -9,6 +9,7 @@ import { getLastProvider, setLastProvider } from '../auth/tokenStorage';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../types/navigation';
 import { BrandMark, Wordmark } from '../components/common/Brand';
+import { Toast } from '../components/common/Toast';
 
 const providers = [
   { id: 'apple', label: 'Apple', backgroundColor: '#000', color: '#fff', source: require('../../assets/figma/0eaf5073568b368b.svg'), width: 17.3, height: 21.26 },
@@ -19,10 +20,18 @@ const providers = [
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
-export default function LoginPage({ navigation }: Props) {
+export default function LoginPage({ navigation, route }: Props) {
   const { isAuthenticated, isLoading } = useAuth();
   const [message, setMessage] = useState('');
   const lastProvider = getLastProvider();
+  const failed = route.params?.failed;
+
+  useEffect(() => {
+    if (!failed) return;
+    setMessage('로그인하지 못했어요\n다시 시도해 주세요');
+    // 한 번만 알리고, 웹 주소에도 남기지 않는다.
+    navigation.setParams({ failed: undefined });
+  }, [failed, navigation]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated && navigation.isFocused()) navigation.replace('Main');
@@ -30,7 +39,7 @@ export default function LoginPage({ navigation }: Props) {
 
   const openOAuth = async (provider: typeof providers[number]['id']) => {
     if (provider === 'apple') {
-      setMessage('Apple 로그인은 준비 중이에요. 다른 방법을 선택해 주세요.');
+      setMessage('Apple 로그인은 준비 중이에요\n다른 방법으로 로그인해 주세요');
       return;
     }
     setMessage('');
@@ -40,7 +49,7 @@ export default function LoginPage({ navigation }: Props) {
     if (Platform.OS === 'web') window.location.assign(url);
     else {
       try { await WebBrowser.openBrowserAsync(url); }
-      catch { setMessage('로그인 화면을 열 수 없어요. 다시 시도해 주세요.'); }
+      catch { setMessage('로그인 화면을 열 수 없어요\n다시 시도해 주세요'); }
     }
   };
 
@@ -55,7 +64,6 @@ export default function LoginPage({ navigation }: Props) {
           <Text style={styles.subtitle}>사진 한 장으로 끝내는 AI 이사 견적</Text>
         </View>
 
-        {message !== '' && <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
         <View style={styles.buttons}>
           {providers.map(({ id, label, backgroundColor, color, source, width, height }) => (
             <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={label + '로 시작하기' + (id === 'apple' ? ' (준비 중)' : '')}
@@ -72,6 +80,7 @@ export default function LoginPage({ navigation }: Props) {
           ))}
         </View>
       </ScrollView>
+      {message !== '' && <Toast message={message} onClose={() => setMessage('')} />}
     </SafeAreaView>
   );
 }
@@ -82,7 +91,6 @@ const styles = StyleSheet.create({
   hero: {flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 40, gap: 16},
   wordmark: {height: 48, justifyContent: 'center'},
   subtitle: {fontFamily: 'Pretendard-Regular', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#666'},
-  message: {fontFamily: 'Pretendard-Medium', color: '#666', fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 20},
   buttons: {width: '100%', maxWidth: 480, gap: 16, paddingVertical: 8},
   button: {minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 42},
   label: {fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17},

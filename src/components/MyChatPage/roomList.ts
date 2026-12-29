@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getPdfLink } from './conversation';
 import { ChatRoom } from '../../types/chat';
+import { getMessages, MESSAGE_PAGE_SIZE } from '../../api/chatApi';
 import { getMyUserId } from '../../auth/tokenStorage';
 
 export type HiddenRooms = Record<number, string>;
@@ -22,11 +23,45 @@ export async function hideRooms(rooms: ChatRoom[]) {
   return hidden;
 }
 
-export function filterRooms(rooms: ChatRoom[], hidden: HiddenRooms, search = '') {
-  const q = search.trim().toLowerCase();
-  return rooms.filter(room => hidden[room.roomId] !== (room.lastMessageAt ?? '') && (
-    !q || room.target.name.toLowerCase().includes(q) || preview(room.lastMessageContent).toLowerCase().includes(q)
+// 소켓과 DB에서 같은 메시지 시각의 소수점 자릿수가 다를 수 있다.
+const messageTime = (iso?: string) => iso ? Date.parse(iso) : 0;
+
+// 목록을 요청한 뒤 소켓으로 도착한 메시지를 느린 목록 응답으로 덮지 않는다.
+export function mergeRoomList(current: ChatRoom[], incoming: ChatRoom[]) {
+  const byId = new Map(current.map(room => [room.roomId, room]));
+  return incoming.map(room => {
+    const latest = byId.get(room.roomId);
+    if (!latest || messageTime(latest.lastMessageAt) <= messageTime(room.lastMessageAt)) return room;
+    const { lastMessageAt, lastMessageContent, unreadCount } = latest;
+    return { ...room, lastMessageAt, lastMessageContent, unreadCount };
+  }).sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
+}
+
+export function visibleRooms(rooms: ChatRoom[], hidden: HiddenRooms) {
+  return rooms.filter(room => room.myRole !== 'PARTNER' && (
+    hidden[room.roomId] == null || messageTime(hidden[room.roomId]) !== messageTime(room.lastMessageAt)
   ));
+}
+
+export function matchesRoom(room: ChatRoom, query: string) {
+  return !query || room.target.name.toLowerCase().includes(query) ||
+    preview(room.lastMessageContent).toLowerCase().includes(query);
+}
+
+const RECENT_ROOM_LIMIT = 5;
+export const searchHint = `최근 채팅방 ${RECENT_ROOM_LIMIT}개에서 각 ${MESSAGE_PAGE_SIZE}개 메시지까지 검색해요`;
+
+// 목록 API는 마지막 메시지만 준다. 검색을 제출했을 때만 최근 대화를 읽음 처리 없이 찾는다.
+export async function searchHistory(rooms: ChatRoom[], query: string, signal: AbortSignal) {
+  const hits: Record<number, string> = {};
+  for (const room of rooms.slice(0, RECENT_ROOM_LIMIT)) {
+    if (signal.aborted) break;
+    if (!room.lastMessageAt || matchesRoom(room, query)) continue;
+    const { messages } = await getMessages(room.roomId, 0, MESSAGE_PAGE_SIZE, signal);
+    const hit = messages.find(message => preview(message.content).toLowerCase().includes(query));
+    if (hit) hits[room.roomId] = preview(hit.content);
+  }
+  return hits;
 }
 
 export function preview(content = '') {

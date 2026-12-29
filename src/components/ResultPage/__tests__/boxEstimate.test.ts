@@ -77,16 +77,23 @@ describe('이삿짐 → 포장 → 트럭 → 접수', () => {
       .toEqual([200, 210]);
   });
 
-  it('남은 폭이 39cm인 1톤 적재함에는 우체국 5호만 들어간다', () => {
-    const large = { ...sofa, width: 1310, depth: 2800, height: 1700 };
+  it('작업 여유를 뺀 폭이 39cm 남으면 자동으로 1톤과 우체국 5호를 고르고 수동 선택도 보존한다', () => {
+    const large = { ...sofa, width: 1290, depth: 2760, height: 1480 };
     const entries = [large, addedBox()];
-    expect(estimateItems(truckEstimate(entries))[0]).toEqual({ ...truck, type: 'TRUCK_2_5_TON' });
+    expect(estimateItems(truckEstimate(entries, 'DAN_PLASTIC_BOX_5'))[0]).toEqual({ ...truck, type: 'TRUCK_2_5_TON' });
     expect(estimateItems(truckEstimate(entries, 'BOX_5'))[0]).toEqual(truck);
-    expect(estimateItems(truckEstimate(entries))[0]).toEqual({ ...truck, type: 'TRUCK_2_5_TON' });
+    expect(estimateItems(truckEstimate(entries))).toEqual([truck, { category: 'BOX', type: 'BOX_5', quantity: 1 }]);
   });
 
-  it('5톤 두 대를 채운 뒤 남은 박스만 1톤에 싣고 차종별 대수를 접수한다', () => {
-    const large = { ...sofa, quantity: 2, width: 2300, depth: 6200, height: 2400 };
+  it('최대 적재함과 정확히 같은 짐은 추가 확인 전까지 접수하지 않는다', () => {
+    const plan = truckEstimate([{ ...sofa, width: 2300, depth: 6200, height: 2400 }]);
+    expect(plan.packing.tightFit).toBe('5ton');
+    expect(plan.ready).toBe(false);
+    expect(estimateItems(plan)).toEqual([]);
+  });
+
+  it('작업 여유를 둔 5톤 두 대의 바닥을 채운 뒤 남은 박스만 1톤에 싣는다', () => {
+    const large = { ...sofa, quantity: 2, width: 2250, depth: 6150, height: 1900 };
     const plan = truckEstimate([large, { ...clothes, quantity: 2 }], 'BOX_5');
     expect(plan.ready).toBe(true);
     expect(plan.packing.trucks.map(t => t.placements.map(p => p.itemId)))
@@ -131,7 +138,7 @@ describe('이삿짐 → 포장 → 트럭 → 접수', () => {
     const dan = truckEstimate([folded], 'DAN_PLASTIC_BOX_5', 'fixture-v1');
     expect(dan.ready).toBe(true);
     expect(dan.box.quantity).toBe(1);
-    expect(dan.versions).toEqual({ model: 'fixture-v1', boxSpec: 1, packing: 1, transport: 1, categorySizes: 1 });
+    expect(dan.versions).toEqual({ model: 'fixture-v1', boxSpec: 1, packing: 2, transport: 4, categorySizes: 1 });
     const post = truckEstimate([folded], 'BOX_5');
     expect(post.cargo).toEqual([folded]);
     expect(post.box.quantity).toBe(0);
@@ -142,5 +149,6 @@ describe('이삿짐 → 포장 → 트럭 → 접수', () => {
     const result = truckEstimate([addedBox(), { ...sofa, width: 7000 }]);
     expect(result.unplaced).toBe(1);
     expect(result.ready).toBe(false);
+    expect(estimateItems(result)).toEqual([]);
   });
 });

@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { initialWindowMetrics, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import * as WebBrowser from 'expo-web-browser';
+import LegalScreen, { type LegalDocument } from '../Legal/LegalScreen';
 import { MobileHeader, PrimaryButton, brand } from './MobileUI';
 
-const terms = 'https://www.notion.so/35842810fb17802896e5cb20c8596218';
-const privacy = 'https://www.notion.so/35842810fb1780239b8cf7769880d809';
 const items = [
-  { key: 'age', label: '[필수] 만 14세 이상입니다', url: null },
-  { key: 'terms', label: '[필수] 서비스 이용약관 동의', url: terms },
-  { key: 'privacy', label: '[선택] 개인정보 수집 및 이용 동의', url: privacy },
-  { key: 'marketing', label: '[선택] 이벤트 및 혜택 정보 수신 동의', url: privacy },
+  { key: 'age', label: '[필수] 만 14세 이상입니다', document: null },
+  { key: 'terms', label: '[필수] 서비스 이용약관 동의', document: 'terms' },
+  { key: 'privacy', label: '[선택] 개인정보 수집 및 이용 동의', document: 'privacy' },
+  { key: 'marketing', label: '[선택] 이벤트 및 혜택 정보 수신 동의', document: 'privacy' },
 ] as const;
 
 interface Props {
@@ -24,6 +22,7 @@ export default function TermsModal({ visible, onConfirm, onBack }: Props) {
   const [checked, setChecked] = useState({ age: false, terms: false, privacy: false, marketing: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [reading, setReading] = useState<LegalDocument | null>(null);
   const ready = checked.age && checked.terms && !loading;
 
   const partial = checked.privacy !== checked.marketing;
@@ -43,45 +42,47 @@ export default function TermsModal({ visible, onConfirm, onBack }: Props) {
     }
   };
 
-  const viewDocument = (url: string) => {
-    if (Platform.OS === 'web') window.open(url, '_blank', 'noopener,noreferrer');
-    else WebBrowser.openBrowserAsync(url).catch(() => setError('문서를 열 수 없어요. 다시 시도해 주세요.'));
+  const back = () => {
+    if (reading) setReading(null);
+    else if (!loading) onBack();
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={() => !loading && onBack()}>
+    <Modal visible={visible} animationType="slide" onRequestClose={back}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-        <SafeAreaView style={styles.screen}>
-          <MobileHeader title="약관 동의" onBack={() => !loading && onBack()} />
-          <ScrollView contentContainerStyle={styles.body}>
-            <Text style={styles.title}>이사찜 이용을 위해{'\n'}약관에 동의해 주세요</Text>
-            <Text style={styles.subtitle}>서비스를 시작하기 전에 필요한 내용을 확인해 주세요</Text>
-            {items.map(({key, label, url}) => (
-              <View style={styles.row} key={key}>
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: checked[key] }}
-                  style={styles.option} disabled={loading}
-                  onPress={() => setChecked(prev => ({ ...prev, [key]: !prev[key] }))}>
-                  <View style={[styles.box, checked[key] && styles.active]}>
-                    <Image source={require('../../../assets/figma/5aad3c7962cb8ed5.svg')} style={{width: 16, height: 16}} />
-                  </View>
-                  <Text style={styles.label}>{label}</Text>
-                </Pressable>
-                {!!url && (
-                  <Pressable hitSlop={8} accessibilityRole="link" accessibilityLabel={label + ' 내용 보기'} onPress={() => viewDocument(url)}>
-                    <Image source={require('../../../assets/figma/9399fd0eca84a93a.svg')} style={{width: 24, height: 24}} />
+        {reading ? <LegalScreen document={reading} onBack={back} /> : (
+          <SafeAreaView style={styles.screen}>
+            <MobileHeader title="약관 동의" onBack={back} />
+            <ScrollView contentContainerStyle={styles.body}>
+              <Text style={styles.title}>이사찜 이용을 위해{'\n'}약관에 동의해 주세요</Text>
+              <Text style={styles.subtitle}>서비스를 시작하기 전에 필요한 내용을 확인해 주세요</Text>
+              {items.map(({key, label, document}) => (
+                <View style={styles.row} key={key}>
+                  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: checked[key] }}
+                    style={styles.option} disabled={loading}
+                    onPress={() => setChecked(prev => ({ ...prev, [key]: !prev[key] }))}>
+                    <View style={[styles.box, checked[key] && styles.active]}>
+                      <Image source={require('../../../assets/figma/5aad3c7962cb8ed5.svg')} style={{width: 16, height: 16}} />
+                    </View>
+                    <Text style={styles.label}>{label}</Text>
                   </Pressable>
-                )}
-              </View>
-            ))}
-            {error !== '' && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-          </ScrollView>
-          <View style={styles.actions}>
-            <PrimaryButton label={loading ? '처리 중…' : partial ? '선택한 항목에 동의하고 시작하기' : '모두 동의하고 시작하기'} disabled={!ready} onPress={() => confirm(true)} />
-            <Pressable disabled={!ready} accessibilityRole="button" style={styles.required} onPress={() => confirm(false)}>
-              <Text style={styles.requiredLabel}>필수 항목만 동의하고 시작하기</Text>
-            </Pressable>
-          </View>
-        </SafeAreaView>
+                  {document && (
+                    <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={label + ' 내용 보기'} onPress={() => setReading(document)}>
+                      <Image source={require('../../../assets/figma/9399fd0eca84a93a.svg')} style={{width: 24, height: 24}} />
+                    </Pressable>
+                  )}
+                </View>
+              ))}
+              {error !== '' && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+            </ScrollView>
+            <View style={styles.actions}>
+              <PrimaryButton label={loading ? '처리 중…' : partial ? '선택한 항목에 동의하고 시작하기' : '모두 동의하고 시작하기'} disabled={!ready} onPress={() => confirm(true)} />
+              <Pressable disabled={!ready} accessibilityRole="button" style={styles.required} onPress={() => confirm(false)}>
+                <Text style={styles.requiredLabel}>필수 항목만 동의하고 시작하기</Text>
+              </Pressable>
+            </View>
+          </SafeAreaView>
+        )}
       </SafeAreaProvider>
     </Modal>
   );
