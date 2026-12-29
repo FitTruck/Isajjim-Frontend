@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AppNotification } from '../../api/notificationApi';
 import { Icon } from '../common/Icon';
+import { brand } from '../common/MobileUI';
 import { font } from '../common/typography';
 import { formatTime } from '../MyChatPage/roomList';
 import { iconFor } from './notificationList';
@@ -20,11 +21,12 @@ export default function NotificationRow({ item, first, last, onPress }: Props) {
       <Pressable accessibilityRole="button" onPress={onPress}
         accessibilityLabel={[!item.read && '읽지 않음', item.title, description].filter(Boolean).join(', ')}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <View style={styles.icon}><Icon name={iconFor(item)} /></View>
+        <View style={styles.icon}><Icon name={iconFor(item)} tintColor={item.read ? undefined : brand} /></View>
         <View style={styles.text}>
           <Text style={font(17, 24, 'Medium')}>{item.title}</Text>
           <Text style={font(13, 18, 'Regular', '#666')}>{description}</Text>
         </View>
+        {!item.read && <View style={styles.unread} />}
       </Pressable>
       {!last && <View style={styles.divider} />}
     </View>
@@ -39,5 +41,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F6F6F6', alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
+  unread: { width: 8, height: 8, borderRadius: 4, backgroundColor: brand },
   divider: { height: 1, backgroundColor: '#F2F2F2', marginLeft: 60, marginRight: 12 },
 });
