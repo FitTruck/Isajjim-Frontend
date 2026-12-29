@@ -60,6 +60,11 @@ export const getEstimates = async (): Promise<EstimateData[]> => {
   return res.data?.data?.items ?? [];
 };
 
+export async function updateFurnitureQuantity(estimateId: number, furnitureId: number, quantity: number) {
+  const { data } = await api.patch(`/api/v1/estimates/${estimateId}/furniture`, { furnitureId, quantity });
+  if (data?.code && data.code !== 'OK') throw new Error('Quantity rejected');
+}
+
 export function mapAiStatus(aiStatus: AiStatus) {
   const map = {
     PENDING: 'pending',

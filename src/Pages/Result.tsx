@@ -7,7 +7,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
-import api from '../api/axiosInstance';
+import { updateFurnitureQuantity } from '../api/estimateApi';
 import { RootStackParamList } from '../types/navigation';
 import { useEstimate } from '../context/EstimateContext';
 import KeyboardAvoider from '../components/common/KeyboardAvoider';
@@ -107,8 +107,7 @@ export default function Result({ navigation }: Props) {
     try {
       if (typeof furnitureId === 'number') {
         setBusy(true);
-        const { data } = await api.patch(`/api/v1/estimates/${estimateId}/furniture`, { furnitureId, quantity });
-        if (data?.code && data.code !== 'OK') throw new Error('Quantity rejected');
+        await updateFurnitureQuantity(estimateId, furnitureId, quantity);
       }
       patchEntries([target], { quantity });
     } catch {
