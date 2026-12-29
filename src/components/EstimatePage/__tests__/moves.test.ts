@@ -136,6 +136,7 @@ describe('이어서 작성하기', () => {
     expect(resumeData(saved, typed)).toMatchObject({
       startLocation: { address: '입력한 주소' }, movingDate: '2026-12-01', analysisResult: { data: saved },
     });
+    expect(resumeData(saved, null).images).toBeUndefined();
     const edited: RequestData = { ...typed, analysisResult: { data: { images: [] } } };
     expect(resumeData(saved, edited).analysisResult).toBe(edited.analysisResult);
     expect(resumeData(saved, { ...typed, estimateId: 2 })).toEqual(resumeData(saved, null));

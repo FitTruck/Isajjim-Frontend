@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
+import { RemotePhoto } from '../common/RemotePhoto';
 import { releaseOriginals } from '../common/releaseOriginals';
 import { Entry, InventoryImage, PhotoSource, Row, rowsFor } from './inventory';
 import { photoMarkers } from './photoMarkers';
@@ -12,21 +12,22 @@ interface Props {
   selected: Entry['furnitureId'] | null;
   onSelect: (row: Row) => void;
   label?: string;
+  onExpired: () => void;
 }
 
-export default function InventoryPhoto({ width, image, local, selected, onSelect, label }: Props) {
+export default function InventoryPhoto({ width, image, local, selected, onSelect, label, onExpired }: Props) {
   const [remote, setRemote] = useState(false);
   const [natural, setNatural] = useState<{ width: number; height: number }>();
   const height = width * 4 / 3;
   const { width: sourceWidth, height: sourceHeight } = natural ?? local ?? {};
-  const uri = remote ? image.imageUrl : local?.localUri || image.imageUrl;
+  const localUri = remote ? undefined : local?.localUri;
   const rows = rowsFor(image.furnitureList ?? [], false);
   const markers = photoMarkers(rows, { width, height, sourceWidth, sourceHeight }, selected);
   return (
     <>
-      <Image
-        source={{ uri }} accessible={!!label} accessibilityLabel={label} style={StyleSheet.absoluteFill} contentFit="contain"
-        onError={() => setRemote(true)}
+      <RemotePhoto
+        uri={localUri || image.imageUrl} accessible={!!label} accessibilityLabel={label} style={StyleSheet.absoluteFill} contentFit="contain"
+        onFail={() => localUri ? setRemote(true) : onExpired()}
         onLoad={e => {
           setNatural({ width: e.source.width, height: e.source.height });
           releaseOriginals();

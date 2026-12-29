@@ -46,7 +46,7 @@ function Offers({ request, onChat }: { request: QuoteRequest; onChat: (quote: Qu
   );
 }
 
-function MoveContents({ move, onChat }: { move: Move; onChat: (quote: Quote) => void }) {
+function MoveContents({ move, onChat, reload }: { move: Move; onChat: (quote: Quote) => void; reload: () => unknown }) {
   const { requestData } = useEstimate();
   const { estimate, request } = move;
   const summary = summaryOf(move, requestData);
@@ -65,7 +65,7 @@ function MoveContents({ move, onChat }: { move: Move; onChat: (quote: Quote) => 
         </>
       )}
       {estimate.images.length > 0 && (
-        <Card title="올린 사진"><PhotoStrip urls={estimate.images.map(image => image.imageUrl)} /></Card>
+        <Card title="올린 사진"><PhotoStrip urls={estimate.images.map(image => image.imageUrl)} onExpired={reload} /></Card>
       )}
       {(belongings.length > 0 || !!summary.vehicles) && (
         <BelongingsCard vehicles={summary.vehicles || UNSET} items={belongings} />
@@ -172,7 +172,7 @@ function EstimateDetail({ navigation, route }: Props) {
     <View style={{ flex: 1 }}>
       <CardScreen title="견적 상세" onBack={() => navigation.goBack()} footer={footer()}>
         {move ? (
-          <MoveContents move={move} onChat={({ partnerId, companyName }) =>
+          <MoveContents move={move} reload={reload} onChat={({ partnerId, companyName }) =>
             navigation.navigate('ChatRoom', {
               targetId: partnerId, targetName: companyName, quoteRequestId: move.request?.quoteRequestId,
             })} />

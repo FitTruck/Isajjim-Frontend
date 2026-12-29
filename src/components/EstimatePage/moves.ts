@@ -148,7 +148,6 @@ export function resumeData(estimate: EstimateData, draft: Draft): RequestData {
     startLocation: estimate.startLocation,
     endLocation: estimate.endLocation,
     movingDate: estimate.preferredMovingDate,
-    images: estimate.images.map(({ imageUrl }) => ({ localUri: imageUrl, firebaseUri: imageUrl })),
   };
   if (draft?.estimateId !== estimate.estimateId) return saved;
   return { ...saved, ...draft, analysisResult: draft.analysisResult ?? saved.analysisResult };
