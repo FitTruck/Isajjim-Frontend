@@ -60,14 +60,19 @@ export async function transferMoveDraft(owner: number | null, from: number, to: 
   } catch { /* 입력값은 메모리에도 있고, 주소 화면을 나갈 때 다시 저장한다. */ }
 }
 
-/** 이미 있는 값(서버 또는 이번 실행에서 입력한 값)을 우선하고, 없는 값만 저장된 값으로 채운다. */
+/**
+ * 이번 실행에서 입력한 값, 이 기기에 저장한 값, 서버 값 순으로 쓴다.
+ * 요청하면 저장값을 지우므로, 남아 있는 저장값은 서버에 있는 지난 요청보다 나중에 고친 내용이다.
+ */
 export function mergeMoveDraft(current: RequestData, saved: MoveDraft): RequestData {
-  const movingDate = current.movingDate ?? saved.movingDate;
+  // 시간은 서버에 없고 주소 화면을 나갈 때 항상 채워지므로, 없으면 아직 서버 값 그대로다.
+  const [first, second]: MoveDraft[] = current.movingTimes ? [current, saved] : [saved, current];
+  const movingDate = first.movingDate ?? second.movingDate;
   return {
     ...current,
-    startLocation: current.startLocation?.address ? current.startLocation : saved.startLocation,
-    endLocation: current.endLocation?.address ? current.endLocation : saved.endLocation,
+    startLocation: first.startLocation?.address ? first.startLocation : second.startLocation,
+    endLocation: first.endLocation?.address ? first.endLocation : second.endLocation,
     movingDate,
-    movingTimes: current.movingTimes?.length || movingDate !== saved.movingDate ? current.movingTimes : saved.movingTimes,
+    movingTimes: first.movingTimes?.length || movingDate !== second.movingDate ? first.movingTimes : second.movingTimes,
   };
 }
