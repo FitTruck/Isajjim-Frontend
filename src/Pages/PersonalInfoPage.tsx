@@ -3,7 +3,7 @@ import { ActivityIndicator, BackHandler, Platform, StyleSheet, Text, TouchableOp
 import * as ImagePicker from 'expo-image-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
-import { deleteProfileImage, updateMyName, withdrawMyAccount } from '../api/userApi';
+import api from '../api/axiosInstance';
 import { useAuth } from '../context/AuthContext';
 import { ActionSheet, Avatar, MenuSheet } from '../components/common/AccountUI';
 import { NameInput } from '../components/SettingsPage/NameInput';
@@ -67,7 +67,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
 
   const removePhoto = async () => {
     await closeAndWait();
-    await save(deleteProfileImage);
+    await save(() => api.delete('/api/v1/users/profile-image'));
   };
 
   const withdraw = async () => {
@@ -75,7 +75,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
     setBusy(true);
     try {
       const owner = getMyUserId();
-      await withdrawMyAccount();
+      await api.delete('/api/v1/users/withdrawal');
       await clearAllMoveDrafts(owner);
       logout();
       setDialog('done');
@@ -115,7 +115,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
       {dialog === 'name' && (
         <ActionSheet title="이름 변경" confirm="저장" onClose={close} busy={busy}
           disabled={!name.trim() || name.trim() === profile?.name}
-          onConfirm={() => save(() => updateMyName(name.trim()))}>
+          onConfirm={() => save(() => api.patch('/api/v1/users/name', { name: name.trim() }))}>
           <NameInput value={name} onChange={setName} editable={!busy} />
         </ActionSheet>
       )}
