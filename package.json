@@ -27,6 +27,7 @@
     "@react-navigation/native-stack": "^7.11.0",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.5.0",
+    "@sentry/react-native": "~7.2.0",
     "@stomp/stompjs": "^7.3.0",
     "axios": "^1.13.6",
     "expo": "~54.0.37",
