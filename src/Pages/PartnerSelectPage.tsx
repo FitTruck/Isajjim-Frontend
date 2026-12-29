@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
-import { Brand } from '../components/common/Brand';
+import { PartnerHeader } from '../components/PartnerPage/PartnerScreen';
 import { useAuth } from '../context/AuthContext';
 import { setRedirectPath } from '../auth/tokenStorage';
 
@@ -26,11 +26,7 @@ export default function PartnerSelectPage({navigation}: Props) {
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Brand partner />
-          <View style={styles.divider} />
-          <Text style={styles.partner}>파트너스</Text>
-        </View>
+        <PartnerHeader />
         <Text style={styles.title}>진행 가능한 이사 규모를{'\n'}선택해 주세요</Text>
         <Text style={[styles.body, styles.subtitle]}>선택한 이사 규모에 맞는 고객의 견적 요청을 받을 수 있어요</Text>
         {services.map(({type, summary, artwork}) => (
@@ -55,10 +51,7 @@ export default function PartnerSelectPage({navigation}: Props) {
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: '#fff'},
   container: {width: '100%', alignSelf: 'center', maxWidth: 560, paddingHorizontal: 16, paddingBottom: 32},
-  header: {flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, marginBottom: 16},
-  divider: {width: 1, height: 20, backgroundColor: '#ddd'},
-  partner: {fontFamily: 'Pretendard-Medium', fontSize: 18, lineHeight: 26, letterSpacing: -0.18, color: '#666'},
-  title: {fontFamily: 'Pretendard-Bold', fontSize: 28, lineHeight: 36, letterSpacing: -0.28},
+  title: {marginTop: 16, fontFamily: 'Pretendard-Bold', fontSize: 28, lineHeight: 36, letterSpacing: -0.28},
   subtitle: {color: '#888', marginTop: 8, marginBottom: 32},
   card: {padding: 12, borderWidth: 1, borderColor: '#eee', borderRadius: 16, marginBottom: 16},
   art: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8},

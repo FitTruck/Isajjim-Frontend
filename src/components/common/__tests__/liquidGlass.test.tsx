@@ -29,14 +29,14 @@ function load(designEnabled: boolean, apiAvailable = designEnabled) {
   jest.doMock('@react-navigation/native', () => ({ useNavigation: () => ({}) }));
   jest.doMock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
   jest.doMock('../../../context/AuthContext', () => ({ useAuth: () => ({}) }));
-  jest.doMock('../../../api/chatApi', () => ({}));
-  jest.doMock('../../MyChatPage/roomList', () => ({}));
+  jest.doMock('../../../api/notificationApi', () => ({}));
   jest.doMock('../../../auth/tokenStorage', () => ({}));
   readdirSync(assets).forEach(file => jest.doMock(join(assets, file), () => file));
   const { RoundButton } = require('../MobileUI');
   const BottomTabBar = require('../BottomTabBar').default;
   return {
     button: renderToStaticMarkup(<RoundButton label="닫기" icon="close" onPress={() => {}} badge={120} />),
+    unread: renderToStaticMarkup(<BottomTabBar activeTab="home" unread={120} />),
     tabBar: renderToStaticMarkup(<BottomTabBar activeTab="chat" />),
   };
 }
@@ -55,6 +55,14 @@ describe('리퀴드 글래스', () => {
 
   it('디자인이나 API 중 하나라도 없으면 기존 모양으로 그린다', () => {
     [load(true, false), load(false, true)].forEach(html => expect(html).toEqual(plain));
+  });
+
+  it('채팅 탭은 안 읽은 메시지가 있을 때만 개수를 표시하고 큰 수를 줄여 쓴다', () => {
+    for (const view of [glass, plain]) {
+      expect(view.tabBar).not.toContain('안 읽은 메시지');
+      expect(view.unread).toContain('채팅, 안 읽은 메시지 120개');
+      expect(content(view.unread)?.filter(value => value === '99+')).toHaveLength(1);
+    }
   });
 
   it('글래스 버튼은 눌러도 흐려지지 않는다', () => {

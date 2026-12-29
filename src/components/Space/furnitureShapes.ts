@@ -1,5 +1,8 @@
+import { rotatedSize } from '../../binPacking/orientation';
+import type { PlacedBox } from '../../binPacking/types';
+
 export const SHAPES = [
-  'block', 'carton', 'sofa', 'chair', 'table', 'bed', 'bunkBed', 'cabinet', 'drawers', 'shelf',
+  'block', 'carton', 'sofa', 'chair', 'table', 'bed', 'bunkBed', 'mattress', 'cabinet', 'drawers', 'shelf',
   'fridge', 'appliance', 'tv', 'plant', 'lamp', 'frame', 'piano',
 ] as const;
 export type Shape = typeof SHAPES[number];
@@ -16,6 +19,7 @@ const labels: [Shape, ColorGroup, string][] = [
   ['table', 'wood', 'STOOL STEP_STOOL FOOTSTOOL BENCH TABLE DINING_TABLE COFFEE_TABLE KITCHEN_TABLE DESK'],
   ['bed', 'wood', 'BED CRIB'],
   ['bunkBed', 'wood', 'BUNK_BED'],
+  ['mattress', 'other', 'MATTRESS'],
   ['cabinet', 'wood', 'CUPBOARD WARDROBE CABINET ARMOIRE LOCKER'],
   ['drawers', 'wood', 'DRESSER DRAWER FILE_CABINET NIGHTSTAND'],
   ['shelf', 'wood', 'BOOKCASE SHELF'],
@@ -38,7 +42,8 @@ interface Item { label: string; type?: string | null; transportChoice?: string }
 export function appearanceOf({ label, type, transportChoice }: Item): { shape: Shape; color: ColorGroup } {
   if (type === 'box') return { shape: 'carton', color: 'carton' };
   const found = appearances.get(label) ?? { shape: 'block', color: 'other' };
-  return transportChoice && transportChoice !== 'WHOLE' ? { shape: 'block', color: found.color } : found;
+  if (!transportChoice || ['WHOLE', 'ALLOW_SIDE', 'FLAT_MIRROR'].includes(transportChoice)) return found;
+  return { shape: 'block', color: found.color };
 }
 
 const CONTACT = 0.1;
@@ -109,6 +114,9 @@ const builders: Record<Shape, (w: number, h: number, d: number) => Part[]> = {
     const head = Math.min(6, w * 0.05);
     return [part(0, head, 0, h, 0, d), part(head, w, 0, h * 0.4, 0, d), ...mattress(head, w * 0.985, h * 0.4, h * 0.88, d)];
   },
+  mattress: (w, h, d) => [
+    part(0, w, 0, h * 0.15, 0, d, 'soft'), part(0, w, h * 0.15, h * 0.85, 0, d), part(0, w, h * 0.85, h, 0, d, 'soft'),
+  ],
   bunkBed: (w, h, d) => {
     const post = Math.min(6, w * 0.05);
     const level = (y: number) => [
@@ -195,15 +203,20 @@ export function loadedItems(placements: readonly (Placement & { itemId: string }
     && Math.abs(below.z - above.z) < (below.depth + above.depth) / 2 - CONTACT)).map(item => item.itemId));
 }
 
-export function placeParts(shape: Shape, { x, y, z, width, height, depth }: Placement, loaded = false): Part[] {
+export type ModelSize = Pick<PlacedBox, 'width' | 'depth' | 'height' | 'orientation'>;
+
+export function placeParts(shape: Shape, placement: Placement & ModelSize, loaded = false): Part[] {
+  const { x, y, z, width, height, depth, orientation } = placement;
   const left = x - width / 2, back = z - depth / 2;
-  const alongX = width >= depth;
-  return buildParts(shape, Math.max(width, depth), height, Math.min(width, depth), loaded).map(p => {
-    const across = { from: p.x0, to: p.x1 }, front = { from: p.z0, to: p.z1 };
-    const [onX, onZ] = alongX ? [across, front] : [front, across];
+  const axes = rotatedSize({ width: 'x', depth: 'z', height: 'y' } as const, orientation);
+  const original = { [axes.width]: width, [axes.depth]: depth, [axes.height]: height };
+  const [across, front] = original.x >= original.z ? ['x', 'z'] : ['z', 'x'];
+  return buildParts(shape, original[across], original.y, original[front], loaded).map(p => {
+    const bounds = { [across]: [p.x0, p.x1], [front]: [p.z0, p.z1], y: [p.y0, p.y1] };
+    const [x0, x1] = bounds[axes.width], [y0, y1] = bounds[axes.height], [z0, z1] = bounds[axes.depth];
     return {
       ...p,
-      x0: left + onX.from, x1: left + onX.to, y0: y + p.y0, y1: y + p.y1, z0: back + onZ.from, z1: back + onZ.to,
+      x0: left + x0, x1: left + x1, y0: y + y0, y1: y + y1, z0: back + z0, z1: back + z1,
     };
   });
 }

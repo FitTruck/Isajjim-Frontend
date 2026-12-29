@@ -12,10 +12,11 @@ const reasons: Record<PackingFailure, string> = {
 
 interface Props {
   estimate: LoadPlan;
-  onChangeBox: (type: BoxType) => void;
+  automatic: boolean;
+  onChangeBox: (type?: BoxType) => void;
 }
 
-export default function BoxSummary({ estimate, onChangeBox }: Props) {
+export default function BoxSummary({ estimate, automatic, onChangeBox }: Props) {
   const [expanded, setExpanded] = useState(false);
   const { box, boxes, separate, clothing } = estimate;
   if (!box.quantity && !separate.length && !clothing.missing.length) return null;
@@ -31,7 +32,7 @@ export default function BoxSummary({ estimate, onChangeBox }: Props) {
       <View style={styles.row}>
         <View style={styles.info} aria-live="polite">
           <Text style={styles.title}>{name} 박스 {box.quantity}개</Text>
-          <Text style={styles.caption}>외경 {sizes}cm</Text>
+          <Text style={styles.caption}>{automatic ? '자동 선택 · ' : ''}외경 {sizes}cm</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="박스 규격 변경"
           aria-expanded={expanded} onPress={() => setExpanded(!expanded)} style={styles.change}>
@@ -50,6 +51,11 @@ export default function BoxSummary({ estimate, onChangeBox }: Props) {
             );
           })}
         </View>
+      )}
+      {expanded && !automatic && (
+        <Pressable accessibilityRole="button" onPress={() => onChangeBox()} style={styles.change}>
+          <Text style={styles.action}>차량과 박스 다시 자동 선택</Text>
+        </Pressable>
       )}
       {!!manual && (
         <Text style={styles.caption}>{packed

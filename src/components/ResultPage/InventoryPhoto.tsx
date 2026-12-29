@@ -11,9 +11,10 @@ interface Props {
   local?: PhotoSource;
   selected: Entry['furnitureId'] | null;
   onSelect: (row: Row) => void;
+  label?: string;
 }
 
-export default function InventoryPhoto({ width, image, local, selected, onSelect }: Props) {
+export default function InventoryPhoto({ width, image, local, selected, onSelect, label }: Props) {
   const [remote, setRemote] = useState(false);
   const [natural, setNatural] = useState<{ width: number; height: number }>();
   const height = width * 4 / 3;
@@ -24,7 +25,7 @@ export default function InventoryPhoto({ width, image, local, selected, onSelect
   return (
     <>
       <Image
-        source={{ uri }} style={StyleSheet.absoluteFill} contentFit="contain"
+        source={{ uri }} accessible={!!label} accessibilityLabel={label} style={StyleSheet.absoluteFill} contentFit="contain"
         onError={() => setRemote(true)}
         onLoad={e => {
           setNatural({ width: e.source.width, height: e.source.height });

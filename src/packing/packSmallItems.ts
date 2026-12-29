@@ -1,6 +1,6 @@
 import type { BoxCapacity, SizeMm } from './boxSpecs';
 
-export const PACKING_RULE_VERSION = 1;
+export const PACKING_RULE_VERSION = 2;
 
 export interface SmallItem {
   sourceId: string | number;
@@ -28,11 +28,19 @@ interface OpenBox extends PackedBox {
   spaces: Space[];
 }
 
+interface Candidate {
+  item: SmallItem;
+  sizes: SizeMm[];
+  baseArea: number;
+}
+
+type Order = 'volume' | 'base';
+
 export function measured(size: Partial<SizeMm>): size is SizeMm {
   return [size.width, size.depth, size.height].every(n => n != null && Number.isFinite(n) && n > 0);
 }
 
-function orientations({ sizeMm, rotation }: SmallItem): SizeMm[] {
+function orientations(sizeMm: SizeMm, rotation?: SmallItem['rotation']): SizeMm[] {
   const { width: w, depth: d, height: h } = sizeMm;
   if (rotation === 'fixed') return [sizeMm];
   const bases = [sizeMm, { width: d, depth: w, height: h }];
@@ -44,28 +52,28 @@ function orientations({ sizeMm, rotation }: SmallItem): SizeMm[] {
   ];
 }
 
-function bestOrientation(sizes: SizeMm[], space: SizeMm) {
+function fits(size: SizeMm, space: SizeMm) {
+  return size.width <= space.width && size.depth <= space.depth && size.height <= space.height;
+}
+
+export function fitsInBox(size: SizeMm, inner: SizeMm, rotation?: SmallItem['rotation']): boolean {
+  return measured(size) && measured(inner) && orientations(size, rotation).some(s => fits(s, inner));
+}
+
+function bestOrientation(sizes: SizeMm[], space: SizeMm, order: Order) {
   let best: SizeMm | undefined;
   let most = 0;
   for (const size of sizes) {
+    if (!fits(size, space)) continue;
+    if (order === 'base' && best && size.height > best.height) continue;
     const count = Math.floor(space.width / size.width) * Math.floor(space.depth / size.depth)
       * Math.floor(space.height / size.height);
-    if (count > most) {
+    if (count > most || (order === 'base' && best && size.height < best.height)) {
       best = size;
       most = count;
     }
   }
   return best;
-}
-
-function findSpace(boxes: OpenBox[], item: SmallItem, sizes: SizeMm[], maxWeightG: number) {
-  for (const box of boxes) {
-    if (box.group !== item.group || box.weightG + item.weightG > maxWeightG) continue;
-    for (let index = 0; index < box.spaces.length; index++) {
-      const size = bestOrientation(sizes, box.spaces[index]);
-      if (size) return { box, index, size };
-    }
-  }
 }
 
 function remaining(space: Space, { width, depth, height }: SizeMm): Space[] {
@@ -80,13 +88,39 @@ function volume({ width, depth, height }: SizeMm) {
   return width * depth * height;
 }
 
-export function packSmallItems(items: readonly SmallItem[], { innerMm, maxWeightG }: BoxCapacity) {
+function packGroup(candidates: Candidate[], { innerMm, maxWeightG }: BoxCapacity, order: Order) {
+  const boxes: OpenBox[] = [];
+  for (const { item, sizes } of candidates) {
+    const { group, weightG, quantity, sourceId } = item;
+    let copyIndex = 0;
+    for (let i = 0; copyIndex < quantity; i++) {
+      const box = boxes[i] ??= { group, weightG: 0, contents: [], spaces: [{ ...innerMm, x: 0, y: 0, z: 0 }] };
+      let index = 0;
+      while (index < box.spaces.length && copyIndex < quantity && box.weightG + weightG <= maxWeightG) {
+        const space = box.spaces[index];
+        const size = bestOrientation(sizes, space, order);
+        if (!size) {
+          index++;
+          continue;
+        }
+        box.contents.push({ ...size, sourceId, copyIndex, x: space.x, y: space.y, z: space.z });
+        copyIndex++;
+        box.weightG += weightG;
+        box.spaces.splice(index, 1, ...remaining(space, size));
+      }
+    }
+  }
+  return boxes.map(({ spaces, ...box }) => box);
+}
+
+export function packSmallItems(items: readonly SmallItem[], capacity: BoxCapacity) {
+  const { innerMm, maxWeightG } = capacity;
   if (!measured(innerMm) || !Number.isFinite(maxWeightG) || maxWeightG <= 0) {
     throw new RangeError('박스 내경과 허용 중량은 양수여야 합니다.');
   }
-  const boxes: OpenBox[] = [];
+  const boxes: PackedBox[] = [];
   const separate: { sourceId: SmallItem['sourceId']; reason: PackingFailure }[] = [];
-  const candidates = [];
+  const groups = new Map<string, Candidate[]>();
   for (const item of items) {
     if (!Number.isSafeInteger(item.quantity) || item.quantity < 0) {
       throw new RangeError('포장 단위 수량은 0 이상의 정수여야 합니다.');
@@ -97,31 +131,28 @@ export function packSmallItems(items: readonly SmallItem[], { innerMm, maxWeight
       separate.push({ sourceId, reason: 'UNMEASURED' });
       continue;
     }
-    const sizes = orientations(item);
-    const first = bestOrientation(sizes, innerMm);
-    if (!first || weightG > maxWeightG) {
-      separate.push({ sourceId, reason: first ? 'OVERWEIGHT' : 'TOO_LARGE' });
+    const sizes = orientations(sizeMm, item.rotation).filter(s => fits(s, innerMm));
+    if (!sizes.length || weightG > maxWeightG) {
+      separate.push({ sourceId, reason: sizes.length ? 'OVERWEIGHT' : 'TOO_LARGE' });
       continue;
     }
-    candidates.push({ item, sizes, first });
+    const group = groups.get(item.group) ?? [];
+    group.push({ item, sizes, baseArea: Math.max(...sizes.map(s => s.width * s.depth)) });
+    groups.set(item.group, group);
   }
 
-  candidates.sort((a, b) => volume(b.item.sizeMm) - volume(a.item.sizeMm));
-  for (const { item, sizes, first } of candidates) {
-    const { sourceId, group, weightG, quantity } = item;
-    for (let copyIndex = 0; copyIndex < quantity; copyIndex++) {
-      let slot = findSpace(boxes, item, sizes, maxWeightG);
-      if (!slot) {
-        const box: OpenBox = { group, weightG: 0, contents: [], spaces: [{ ...innerMm, x: 0, y: 0, z: 0 }] };
-        boxes.push(box);
-        slot = { box, index: 0, size: first };
-      }
-      const { box, index, size } = slot;
-      const space = box.spaces[index];
-      box.contents.push({ ...size, sourceId, copyIndex, x: space.x, y: space.y, z: space.z });
-      box.weightG += weightG;
-      box.spaces.splice(index, 1, ...remaining(space, size));
+  for (const group of groups.values()) {
+    group.sort((a, b) => volume(b.item.sizeMm) - volume(a.item.sizeMm));
+    let best = packGroup(group, capacity, 'volume');
+    const totalVolume = group.reduce((sum, { item }) => sum + volume(item.sizeMm) * item.quantity, 0);
+    const totalWeight = group.reduce((sum, { item }) => sum + item.weightG * item.quantity, 0);
+    const minimum = Math.ceil(Math.max(totalVolume / volume(innerMm), totalWeight / maxWeightG));
+    if (best.length > minimum) {
+      group.sort((a, b) => b.baseArea - a.baseArea);
+      const flat = packGroup(group, capacity, 'base');
+      if (flat.length < best.length) best = flat;
     }
+    for (const box of best) boxes.push(box);
   }
-  return { boxes: boxes.map(({ spaces, ...box }) => box), separate };
+  return { boxes, separate };
 }
