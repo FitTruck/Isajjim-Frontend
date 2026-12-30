@@ -62,4 +62,37 @@ describe('지도에서 위치 고르기', () => {
     expect(text()).toContain('지도를 불러오지 못했어요');
     expect(button('다시 시도하기')).toBeTruthy();
   });
+
+  it('지도가 응답하지 않으면 기다리다 멈추지 않고 알린다', async () => {
+    await act(async () => root.unmount());
+    jest.useFakeTimers();
+    try {
+      const LocationSheet = require('../LocationSheet').default;
+      root = createRoot(document.body.appendChild(document.createElement('div')));
+      await act(async () => root.render(<LocationSheet label="출발지" onClose={() => {}} onSelect={onSelect} />));
+      await act(async () => button('위치 확인하기')!.click());
+      expect(text()).toContain('주소를 찾고 있어요');
+      await act(async () => { jest.advanceTimersByTime(10_000); });
+      expect(text()).toContain('지도를 불러오지 못했어요');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('주소를 한 번 찾은 뒤에는 오래 움직여도 지도를 닫지 않는다', async () => {
+    await act(async () => root.unmount());
+    jest.useFakeTimers();
+    try {
+      const LocationSheet = require('../LocationSheet').default;
+      root = createRoot(document.body.appendChild(document.createElement('div')));
+      await act(async () => root.render(<LocationSheet label="출발지" onClose={() => {}} onSelect={onSelect} />));
+      await act(async () => button('위치 확인하기')!.click());
+      await act(async () => map.onAddress('서울 강남구 테헤란로 1'));
+      await act(async () => map.onMove());
+      await act(async () => { jest.advanceTimersByTime(20_000); });
+      expect(text()).toContain('주소를 찾고 있어요');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
