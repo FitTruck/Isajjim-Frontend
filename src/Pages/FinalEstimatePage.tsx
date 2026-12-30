@@ -11,7 +11,7 @@ import { curtainNotice, rowsFor, truckLabel } from '../components/ResultPage/inv
 import { PackingPreview } from '../components/ResultPage/PackingPreview';
 import TransportSummary from '../components/ResultPage/TransportSummary';
 import { BOX_SPECS } from '../packing/boxSpecs';
-import { canReview } from '../components/UserSelectPage/moveDetails';
+import { canReview, hasUnknown } from '../components/UserSelectPage/moveDetails';
 import { clearMoveDraft } from '../components/UserSelectPage/moveDraft';
 import { getMyUserId } from '../auth/tokenStorage';
 import { submitMove } from '../components/EstimatePage/moveApi';
@@ -108,6 +108,9 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
               {startLocation && <LocationRow location={startLocation} departure />}
               {endLocation && <LocationRow location={endLocation} />}
             </View>
+            {(hasUnknown(startLocation) || hasUnknown(endLocation)) && (
+              <Text style={styles.caption}>‘잘 모르겠어요’를 고른 엘리베이터와 트럭 주차는 업체에 ‘불가능’으로 접수돼요.</Text>
+            )}
           </View>
           <View style={styles.card}>
             <CardHeader title="이사 희망 일정" onEdit={() => edit('date')} />

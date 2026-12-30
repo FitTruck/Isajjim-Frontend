@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { RequestData } from '../../../context/EstimateContext';
 import { addedBox, truckEstimate } from '../../ResultPage/inventory';
-import { canReview, dateKey, estimateItems, isAvailable, locationPayload, MoveLocation, timesText } from '../moveDetails';
+import { canReview, dateKey, estimateItems, hasLocation, hasUnknown, isAvailable, locationPayload, MoveLocation, timesText } from '../moveDetails';
 
 const start: MoveLocation = {
   address: '테스트로 1', alternateAddress: '별칭', detailAddress: '101호', floorNumber: '1',
@@ -29,6 +29,20 @@ describe('최종 접수 정보', () => {
       { category: 'TRUCK', type: 'TRUCK_1_TON', quantity: 1 },
       { category: 'BOX', type: 'BOX_5', quantity: 2 },
     ]);
+  });
+
+  it('엘리베이터와 정차를 모른다고 골라도 넘어가고 서버에는 불가능으로 보낸다', () => {
+    const blank = { ...start, elevator: null, parking: null };
+    expect(hasLocation(blank)).toBe(false);
+    expect(hasUnknown(blank)).toBe(false);
+    expect(hasLocation({ ...blank, elevatorUnknown: true })).toBe(false);
+    const unsure = { ...blank, elevatorUnknown: true, parkingUnknown: true };
+    expect(hasLocation(unsure)).toBe(true);
+    expect(hasUnknown(unsure)).toBe(true);
+    const sent = locationPayload(unsure);
+    expect(sent).toMatchObject({ elevator: false, parking: false });
+    expect(sent).not.toHaveProperty('elevatorUnknown');
+    expect(sent).not.toHaveProperty('parkingUnknown');
   });
 
   it('이사 당일은 남은 시간이 있어도 견적 접수가 불가능하다', () => {

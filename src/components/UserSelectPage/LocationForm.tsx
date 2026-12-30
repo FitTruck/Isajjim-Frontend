@@ -45,21 +45,19 @@ function Choices({ options, value, onChange }: {
   );
 }
 
-function Availability({ title, yesLabel, value, onChange }: {
-  title: string; yesLabel: string; value: boolean | null; onChange: (value: boolean | null) => void;
+function Availability({ title, yesLabel, value, unknown, onChange }: {
+  title: string; yesLabel: string; value: boolean | null; unknown?: boolean;
+  onChange: (value: boolean | null, unknown: boolean) => void;
 }) {
-  const [unknown, setUnknown] = useState(false);
+  const unsure = value == null && !!unknown;
   return (
     <Question title={title}>
       <Choices
         options={{ yes: yesLabel, no: '불가능', unknown: '잘 모르겠어요' }}
-        value={value == null ? (unknown ? 'unknown' : null) : value ? 'yes' : 'no'}
-        onChange={choice => {
-          setUnknown(choice === 'unknown');
-          onChange(choice === 'unknown' ? null : choice === 'yes');
-        }}
+        value={value == null ? (unsure ? 'unknown' : null) : value ? 'yes' : 'no'}
+        onChange={choice => onChange(choice === 'unknown' ? null : choice === 'yes', choice === 'unknown')}
       />
-      {unknown && <Text style={styles.hint}>견적 요청 전에 건물 관리실에 가능 여부를 확인해 주세요.</Text>}
+      {unsure && <Text style={styles.hint}>업체에는 ‘불가능’으로 접수돼요. 건물 관리실에 확인한 뒤 바꿔 주세요.</Text>}
     </Question>
   );
 }
@@ -159,12 +157,14 @@ export default function LocationForm({ value, arrival, onChange, onEditAddress }
       <View style={styles.block}>
         <Text style={styles.title}>이사 환경</Text>
         <Availability title="엘리베이터로 짐을 옮길 수 있나요?" yesLabel="가능"
-          value={value.elevator} onChange={elevator => onChange({ elevator })} />
+          value={value.elevator} unknown={value.elevatorUnknown}
+          onChange={(elevator, elevatorUnknown) => onChange({ elevator, elevatorUnknown })} />
         <Question title="사다리차가 필요한가요?">
           <Choices options={ladderOptions} value={value.ladderTruck} onChange={ladderTruck => onChange({ ladderTruck })} />
         </Question>
         <Availability title="이삿짐 차량이 건물 앞에 정차할 수 있나요?" yesLabel="건물 앞 가능"
-          value={value.parking} onChange={parking => onChange({ parking })} />
+          value={value.parking} unknown={value.parkingUnknown}
+          onChange={(parking, parkingUnknown) => onChange({ parking, parkingUnknown })} />
         <Question title="[선택] 추가로 계단을 이용해야 하나요?" hint="해당하는 곳을 모두 선택해주세요">
           <View style={styles.chips}>
             <Chip label="건물 입구 계단" selected={!!value.groundStair} onPress={() => onChange({ groundStair: !value.groundStair })} />
