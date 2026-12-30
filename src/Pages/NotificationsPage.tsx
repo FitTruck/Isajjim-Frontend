@@ -57,7 +57,7 @@ function NotificationList({ navigation }: Pick<Props, 'navigation'>) {
               <NotificationRow item={item} first={index === 0} last={index === section.data.length - 1} onPress={() => open(item)} />
             )}
             renderSectionFooter={() => <View style={styles.sectionEnd} />}
-            ListEmptyComponent={<PageState icon="alert48" title="아직 알림이 없어요" description="최근 90일간 받은 견적과 이사 소식이 여기에 표시돼요" />}
+            ListEmptyComponent={<PageState icon="alert48" title="아직 알림이 없어요" description="견적과 이사 소식을 90일간 보여 드려요" />}
             ListFooterComponent={footer}
             contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
             stickySectionHeadersEnabled={false}
