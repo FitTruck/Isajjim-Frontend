@@ -32,6 +32,8 @@ const { useTruckEstimate } = require('../useTruckEstimate') as typeof import('..
 let cleanup: void | (() => void);
 function render(source: Parameters<typeof useTruckEstimate>[0]) {
   mockStateIndex = mockMemoIndex = 0;
+  // 훅을 컴포넌트 밖에서 직접 불러 검사한다.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
   const result = useTruckEstimate(source);
   cleanup?.();
   cleanup = mockEffect?.();

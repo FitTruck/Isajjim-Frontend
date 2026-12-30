@@ -23,3 +23,25 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/mobile-setup
+
+  format:
+    name: 새 파일 형식 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: 이 PR에서 새로 만든 파일의 Prettier 형식 확인
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=A "$BASE" HEAD -- '*.ts' '*.tsx' '*.js' '*.mjs' '*.json')
+          if [ ${#files[@]} -eq 0 ]; then echo "새로 만든 파일이 없습니다"; exit 0; fi
+          npx prettier --check "${files[@]}"
