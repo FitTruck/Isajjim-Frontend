@@ -82,7 +82,19 @@ describe('분석 결과 화면', () => {
     expect(screen.queryByRole('button', { name: '조명 수량 늘리기' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: '전체 목록' }));
     expect(button('소파 수량 늘리기')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '조명 수량 늘리기' })).toBeNull();
+    fireEvent.click(button('조명·장식, 1종 · 1개'));
     expect(button('조명 수량 늘리기')).toBeTruthy();
+    fireEvent.click(button('조명·장식, 1종 · 1개'));
+    expect(screen.queryByRole('button', { name: '조명 수량 늘리기' })).toBeNull();
+  });
+
+  it('전체 목록에서 박스를 추가하면 접어 둔 박스 묶음을 펼친다', () => {
+    show(estimate([{ imageUrl: 'a.jpg', furnitureList: [sofa, { ...lamp, label: 'UNKNOWN' }] }]));
+    fireEvent.click(screen.getByRole('tab', { name: '전체 목록' }));
+    fireEvent.click(button('박스·기타, 1종 · 1개'));
+    fireEvent.click(button('추가'));
+    expect(button('박스 수량 늘리기')).toBeTruthy();
   });
 
   it('추가를 누르면 지금 보는 사진에 박스를 넣는다', () => {
