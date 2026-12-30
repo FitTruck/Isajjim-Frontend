@@ -11,6 +11,7 @@ import { AccountRow, Section, SettingsScreen, Row } from '../components/Settings
 import { clearAllMoveDrafts } from '../components/UserSelectPage/moveDraft';
 import { getMyUserId } from '../auth/tokenStorage';
 import { useProfile, uploadProfileImage } from '../components/SettingsPage/profile';
+import { useLogout } from '../components/SettingsPage/useLogout';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PersonalInfo'>;
 type Dialog = 'name' | 'photo' | 'phone' | 'account' | 'withdraw' | 'done' | 'error';
@@ -21,7 +22,8 @@ const SHEET_CLOSE_MS = Platform.OS === 'ios' ? 600 : 0;
 
 export default function PersonalInfoPage({ navigation }: Props) {
   const { profile, account, error, reload } = useProfile();
-  const { logout } = useAuth();
+  const { logout: endSession } = useAuth();
+  const { leaving, logout } = useLogout();
   const [dialog, setDialog] = useState<Dialog>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,7 +79,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
       const owner = getMyUserId();
       await api.delete('/api/v1/users/withdrawal');
       await clearAllMoveDrafts(owner);
-      logout();
+      endSession();
       setDialog('done');
     } catch {
       setDialog('error');
@@ -129,8 +131,18 @@ export default function PersonalInfoPage({ navigation }: Props) {
         <ActionSheet title="휴대전화 번호" description="연결된 소셜 계정의 설정에서 휴대전화 번호를 확인해 주세요." onClose={close} />
       )}
       {dialog === 'account' && (
-        <ActionSheet title="로그인 계정" description={account ? undefined : accountLabel} onClose={close}>
+        <ActionSheet title="로그인 계정" description={account ? undefined : accountLabel} confirm="닫기"
+          busy={leaving} onClose={close}>
           {account && <View style={styles.account}><AccountRow account={account} /></View>}
+          <View style={styles.accountActions}>
+            <TouchableOpacity accessibilityRole="button" disabled={leaving} style={styles.accountAction}
+              onPress={() => logout({ switchAccount: true })}>
+              <Text style={styles.accountActionText}>다른 계정으로 로그인</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" disabled={leaving} style={styles.accountAction} onPress={() => logout()}>
+              <Text style={[styles.accountActionText, styles.logout]}>로그아웃</Text>
+            </TouchableOpacity>
+          </View>
         </ActionSheet>
       )}
       {dialog === 'withdraw' && (
@@ -155,4 +167,8 @@ const styles = StyleSheet.create({
   change: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#E9E9E9' },
   label: { fontFamily: 'Pretendard-Medium', lineHeight: 20, fontSize: 15, letterSpacing: -0.15, color: '#444' },
   account: { marginTop: 12 },
+  accountActions: { gap: 8, marginTop: 4 },
+  accountAction: { minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9E9E9' },
+  accountActionText: { fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
+  logout: { color: '#FF383C' },
 });
