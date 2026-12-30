@@ -1,11 +1,14 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { brand } from '../common/MobileUI';
 import { font } from '../common/typography';
+import { useReduceMotion } from '../common/useReduceMotion';
 import type { LoadPlan } from '../ResultPage/inventory';
 import TruckDiagram from '../ResultPage/TruckDiagram';
 import { truckPage } from '../ResultPage/truckPage';
+import TruckMotion from './TruckMotion';
 import type { HomeLoad } from './useHomeLoad';
 
 const chevron = require('../../../assets/figma/6fb48191d15a671b.svg');
@@ -13,6 +16,9 @@ const Diagram = memo(TruckDiagram);
 
 function Trucks({ plan }: { plan: LoadPlan }) {
   const { trucks } = plan.packing;
+  const focused = useIsFocused();
+  const reduceMotion = useReduceMotion();
+  const moving = focused && !reduceMotion;
   const scroll = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState({ trucks, index: 0 });
@@ -36,7 +42,10 @@ function Trucks({ plan }: { plan: LoadPlan }) {
         {width > 0 && trucks.map((truck, i) => (
           <View key={i} style={[styles.page, { width }, trucks.length > 1 && styles.between]} accessible accessibilityRole="image"
             accessibilityLabel={`내 이삿짐의 예상 적재 모습${trucks.length > 1 ? `, ${i + 1}번 트럭` : ''}`}>
-            <Diagram truck={truck} entries={plan.cargo} />
+            <View style={{ flex: 1 }}>
+              <Diagram truck={truck} entries={plan.cargo} />
+              <TruckMotion type={truck.type} moving={moving && i === index} />
+            </View>
           </View>
         ))}
       </ScrollView>

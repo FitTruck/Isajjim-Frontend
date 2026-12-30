@@ -21,6 +21,10 @@ export interface TruckShape {
   front: number;
   /** 적재함 옆으로 나온 거울의 폭 */
   side: number;
+  /** 그림에서 보이는 쪽(+x) 바퀴의 바깥면 가운데 */
+  wheels: { center: Point; radius: number }[];
+  /** 뒤쪽 등의 테두리 */
+  lamps: Point[][];
 }
 
 const BODY: Record<string, { ground: number; wheel: number; cab: number; roof: number }> = {
@@ -213,8 +217,12 @@ function build(type: string): TruckShape {
     normal: [0, 0, 1], color: tail,
   });
 
+  const lamps = [rearLamp(-1), rearLamp(1)];
+
   return {
     ground, front: GAP + cab + BUMPER, side: MIRROR,
+    wheels: [[half + 6, frontAxle], [half + 2, rearAxle]].map(([x, z]) => ({ center: [x, axle, z] as Point, radius: wheel })),
+    lamps: lamps.map(lamp => lamp.points),
     // 그림은 이 순서대로 덧칠하므로 뒤에 있는 것부터 적는다.
     faces: [
       ...shadows,
@@ -227,7 +235,7 @@ function build(type: string): TruckShape {
       ...box(-half * 0.6, half * 0.6, railLow + 6, -12, back - 4, rear - 8, 4, dark),
       ...boxes(-1), ...boxes(1),
       ...tyre(1, rearAxle, half - 40, half - 1), ...hub(1, rearAxle, half - 1),
-      ...box(-half * 0.98, half * 0.98, -36, -16, rear - 14, rear, 5, dark), rearLamp(-1), rearLamp(1),
+      ...box(-half * 0.98, half * 0.98, -36, -16, rear - 14, rear, 5, dark), ...lamps,
       ...box(-half, half, -14, -0.5, -rear, rear, 4, body),
     ],
   };
