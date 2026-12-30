@@ -23,8 +23,11 @@ export const getQuoteRequest = async (id: number): Promise<QuoteRequest> =>
 export const selectQuote = async (id: number, quoteId: number, price: number): Promise<QuoteRequest> =>
   (await api.post(`${base}/${id}/select`, { quoteId, price })).data.data;
 
-export const cancelQuoteRequest = async (id: number, reason: string): Promise<QuoteRequest> =>
-  (await api.post(`${base}/${id}/cancel`, { reason })).data.data;
+/** 화면에서 본 상태를 함께 보내면, 그사이 상태가 바뀌었을 때 취소하지 않고 QUOTE-008로 거절된다. */
+export const cancelQuoteRequest = async (
+  id: number, reason: string, expectedStatus?: QuoteRequest['status'],
+): Promise<QuoteRequest> =>
+  (await api.post(`${base}/${id}/cancel`, { reason, expectedStatus })).data.data;
 
 export const answerPriceChange = async (id: number, price: number, accepted: boolean): Promise<QuoteRequest> =>
   (await api.post(`${base}/${id}/price-change/answer`, { price, accepted })).data.data;
