@@ -5,12 +5,11 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { RootStackParamList } from '../types/navigation';
 import { useAuth } from '../context/AuthContext';
-import { signOut } from '../auth/signOut';
-import { unregisterFCMToken } from '../utils/fcm';
 import { getMyRole } from '../api/userApi';
 import { Avatar } from '../components/common/AccountUI';
 import { AccountRow, Row, Section, SettingsScreen } from '../components/SettingsPage/SettingsUI';
 import { useProfile } from '../components/SettingsPage/profile';
+import { useLogout } from '../components/SettingsPage/useLogout';
 import app from '../../app.json';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -19,7 +18,7 @@ export default function SettingsPage({ navigation }: Props) {
   const { isAuthenticated } = useAuth();
   const { profile, account, error } = useProfile();
   const [isPartner, setIsPartner] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const { leaving, logout } = useLogout();
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -28,13 +27,6 @@ export default function SettingsPage({ navigation }: Props) {
     }
     return () => { active = false; };
   }, [isAuthenticated]));
-
-  const handleLogout = async () => {
-    setLeaving(true);
-    await unregisterFCMToken();
-    await signOut();
-    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
-  };
 
   const username = isAuthenticated ? profile?.name || '이사찜 회원' : '로그인';
   const openProfile = () => {
@@ -91,7 +83,7 @@ export default function SettingsPage({ navigation }: Props) {
       </Section>
 
       {isAuthenticated && (
-        <TouchableOpacity style={styles.logout} onPress={handleLogout} disabled={leaving} accessibilityRole="button">
+        <TouchableOpacity style={styles.logout} onPress={() => logout()} disabled={leaving} accessibilityRole="button">
           <Text style={styles.logoutText}>로그아웃</Text>
         </TouchableOpacity>
       )}

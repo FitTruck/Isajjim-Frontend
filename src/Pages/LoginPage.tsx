@@ -25,6 +25,7 @@ export default function LoginPage({ navigation, route }: Props) {
   const [message, setMessage] = useState('');
   const lastProvider = getLastProvider();
   const failed = route.params?.failed;
+  const switchAccount = route.params?.switchAccount;
 
   useEffect(() => {
     if (!failed) return;
@@ -45,7 +46,8 @@ export default function LoginPage({ navigation, route }: Props) {
     setMessage('');
     setLastProvider(provider);
     const redirect = Platform.OS === 'web' ? window.location.origin + '/oauth2/callback' : 'isajjim://oauth2/callback';
-    const url = `${BACKEND_DOMAIN}/oauth2/authorization/${provider}?redirect_uri=${encodeURIComponent(redirect)}`;
+    const url = `${BACKEND_DOMAIN}/oauth2/authorization/${provider}?redirect_uri=${encodeURIComponent(redirect)}`
+      + (switchAccount ? '&switch_account=true' : '');
     if (Platform.OS === 'web') window.location.assign(url);
     else {
       try { await WebBrowser.openBrowserAsync(url); }
