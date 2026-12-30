@@ -10,6 +10,7 @@ import { getRedirectPath, clearRedirectPath, getMyUserId } from '../auth/tokenSt
 import { readWebCallbackTokens } from '../auth/webCallback';
 import { registerFCMToken } from '../utils/fcm';
 import { getPreferences, savePreferences } from '../utils/notificationPreferences';
+import { postKakaoLogin, type Session } from '../api/kakaoLogin';
 import { getAgreeTerms, postAgreeTerms } from '../api/terms';
 import TermsModal from '../components/common/TermsModal';
 
@@ -22,11 +23,12 @@ export default function AuthCallbackPage({route, navigation}: Props) {
   );
   const access = tokens?.accessToken ?? '';
   const refresh = tokens?.refreshToken ?? '';
+  const kakaoIdToken = Platform.OS === 'web' ? undefined : route.params?.kakaoIdToken;
   const [status, setStatus] = useState<'checking' | 'terms' | 'error'>('checking');
 
-  const finish = () => {
+  const finish = (session: Session) => {
     if (!navigation.isFocused()) return;
-    login(access, refresh);
+    login(session.accessToken, session.refreshToken);
     const destination = getRedirectPath();
     clearRedirectPath();
     if (Platform.OS !== 'web') void registerFCMToken();
@@ -54,7 +56,10 @@ export default function AuthCallbackPage({route, navigation}: Props) {
   const check = async () => {
     setStatus('checking');
     try {
-      if (await getAgreeTerms(access)) finish();
+      const session = kakaoIdToken
+        ? await postKakaoLogin(kakaoIdToken, false)
+        : await getAgreeTerms(access) ? { accessToken: access, refreshToken: refresh } : null;
+      if (session) finish(session);
       else setStatus('terms');
     } catch {
       setStatus('error');
@@ -66,19 +71,22 @@ export default function AuthCallbackPage({route, navigation}: Props) {
     const start = async () => {
       await closeLoginBrowser();
       // 서버는 로그인 실패도 토큰 없이 이 주소로 알린다.
-      if (!access || !refresh) navigation.reset({index: 0, routes: [{name: 'Login', params: {failed: true}}]});
+      if (!kakaoIdToken && (!access || !refresh)) navigation.reset({index: 0, routes: [{name: 'Login', params: {failed: true}}]});
       else await check();
     };
     void start();
   }, []);
 
   const agree = async (options: {privacy: boolean; marketing: boolean}) => {
-    await postAgreeTerms(access);
-    const userId = getMyUserId(access);
+    let session: Session | null = { accessToken: access, refreshToken: refresh };
+    if (kakaoIdToken) session = await postKakaoLogin(kakaoIdToken, true);
+    else await postAgreeTerms(access);
+    if (!session) return;
+    const userId = getMyUserId(session.accessToken);
     const preferences = await getPreferences(userId);
     if (userId != null) await AsyncStorage.setItem('optionalPrivacy:' + userId, JSON.stringify(options.privacy));
     await savePreferences({...preferences, marketing: options.marketing}, userId);
-    finish();
+    finish(session);
   };
 
   return (
