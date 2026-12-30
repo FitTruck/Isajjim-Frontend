@@ -7,6 +7,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../api/axiosInstance';
 import { RootStackParamList } from '../types/navigation';
 import { useEstimate } from '../context/EstimateContext';
@@ -27,6 +28,8 @@ import { photoKey } from '../utils/photoUrl';
 import { useTruckEstimate } from '../components/ResultPage/useTruckEstimate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
+
+const FADE = 16;
 
 export default function Result({ navigation }: Props) {
   const { requestData, setRequestData } = useEstimate();
@@ -176,47 +179,50 @@ export default function Result({ navigation }: Props) {
         })}
       </View>
       {!!emptyNotice && <Text accessibilityRole="alert" style={styles.emptyNotice}>{emptyNotice}</Text>}
-      <ScrollView
-        ref={scroll} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scroll}
-      >
-        {!grouped && (
-          <PhotoPager
-            count={images.length}
-            onChange={index => { setCurrent(index); setSelected(null); }}
-            renderPhoto={(index, width) => (
-              <InventoryPhoto
-                width={width}
-                label={`${index + 1}번째 사진`}
-                image={{ ...views[index], imageUrl: urls[index] }}
-                local={photos.find(photo => photo.firebaseUri === photoKey(images[index].imageUrl)) ?? photos[index]}
-                onExpired={refreshPhotos}
-                selected={selected}
-                onSelect={select}
-              />
+      <View style={styles.scrollArea}>
+        <ScrollView
+          ref={scroll} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}
+        >
+          {!grouped && (
+            <PhotoPager
+              count={images.length}
+              onChange={index => { setCurrent(index); setSelected(null); }}
+              renderPhoto={(index, width) => (
+                <InventoryPhoto
+                  width={width}
+                  label={`${index + 1}번째 사진`}
+                  image={{ ...views[index], imageUrl: urls[index] }}
+                  local={photos.find(photo => photo.firebaseUri === photoKey(images[index].imageUrl)) ?? photos[index]}
+                  onExpired={refreshPhotos}
+                  selected={selected}
+                  onSelect={select}
+                />
+              )}
+            />
+          )}
+          <View style={styles.list}>
+            {!grouped && rows.some(row => (row.entries[0].evidence?.observations.length ?? 0) > 1) && (
+              <Text style={styles.notice}>같은 짐은 여러 장에 찍혀도 한 번만 세요.</Text>
             )}
-          />
-        )}
-        <View style={styles.list}>
-          {!grouped && rows.some(row => (row.entries[0].evidence?.observations.length ?? 0) > 1) && (
-            <Text style={styles.notice}>같은 짐은 여러 장에 찍혀도 한 번만 세요.</Text>
-          )}
-          <InventoryList
-            rows={rows} selected={selected} onSelect={select}
-            onChange={changeQuantity} busy={busy} grouped={grouped} autoFocusId={added}
-            onRename={(row, value) => patchEntries(row.entries, { displayName: value })}
-          />
-          <Pressable accessibilityRole="button" style={styles.add} onPress={addItem}>
-            <Image source={require('../../assets/figma/20618733bb0ca94c.svg')} style={{ width: 24, height: 24 }} />
-            <Text style={styles.label}>추가</Text>
-          </Pressable>
-          {renamed && (
-            <Text style={styles.notice}>
-              {hasBoxes && '추가한 짐은 박스 단위로 계산해요. '}수정한 이름은 현재 견적 화면에서만 표시돼요.
-            </Text>
-          )}
-        </View>
-      </ScrollView>
+            <InventoryList
+              rows={rows} selected={selected} onSelect={select}
+              onChange={changeQuantity} busy={busy} grouped={grouped} autoFocusId={added}
+              onRename={(row, value) => patchEntries(row.entries, { displayName: value })}
+            />
+            <Pressable accessibilityRole="button" style={styles.add} onPress={addItem}>
+              <Image source={require('../../assets/figma/20618733bb0ca94c.svg')} style={{ width: 24, height: 24 }} />
+              <Text style={styles.label}>추가</Text>
+            </Pressable>
+            {renamed && (
+              <Text style={styles.notice}>
+                {hasBoxes && '추가한 짐은 박스 단위로 계산해요. '}수정한 이름은 현재 견적 화면에서만 표시돼요.
+              </Text>
+            )}
+          </View>
+        </ScrollView>
+        <LinearGradient colors={['#fff', '#ffffff00']} style={styles.fade} pointerEvents="none" />
+      </View>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <View style={styles.footer} pointerEvents={busy ? 'none' : 'auto'}>
         <PrimaryButton label="다음" disabled={!hasItems} onPress={() => setReview(true)} />
@@ -298,7 +304,10 @@ const styles = StyleSheet.create({
   tabText: { color: '#444', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
   chosenText: { color: '#000', fontFamily: 'Pretendard-SemiBold' },
   emptyNotice: { marginTop: 8, marginHorizontal: 16, padding: 12, borderRadius: 16, backgroundColor: '#FFF0EC', color: '#AE381C', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
-  scroll: { paddingTop: 16, paddingBottom: 10, gap: 8 },
+  scrollArea: { flex: 1 },
+  // 스크롤한 사진이 탭 바로 아래에서 직각으로 잘려 보이지 않게 흐려지며 사라지게 한다.
+  fade: { position: 'absolute', top: 0, left: 0, right: 0, height: FADE },
+  scroll: { paddingTop: FADE, paddingBottom: 10, gap: 8 },
   list: { gap: 12, paddingHorizontal: 16 },
   footer: { paddingVertical: 8, paddingHorizontal: 16 },
   add: { height: 52, flexDirection: 'row', gap: 8, backgroundColor: '#0000000d', alignItems: 'center', justifyContent: 'center', borderRadius: 26 },
