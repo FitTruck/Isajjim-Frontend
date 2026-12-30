@@ -208,7 +208,7 @@ Isajjim-Frontend/
 │
 ├── src/
 │   ├── Pages/                       # 화면 컴포넌트
-│   │   ├── Main.tsx                 # 메인 (이미지 업로드)
+│   │   ├── MainScreen.tsx           # 이미지 업로드
 │   │   ├── UserSelect.tsx           # 사용자 정보 입력
 │   │   ├── Result.tsx               # 견적 결과 + 3D 시뮬레이션
 │   │   ├── MyEstimate.tsx           # 내 견적 목록
@@ -217,7 +217,10 @@ Isajjim-Frontend/
 │   │
 │   ├── components/
 │   │   ├── common/                  # 공통 컴포넌트
-│   │   │   └── Header.tsx
+│   │   │   └── MainTabBar.tsx       # 하단 메뉴바
+│   │   │
+│   │   ├── Home/                    # 홈 컴포넌트
+│   │   │   └── MobileHome.tsx       # 홈 화면
 │   │   │
 │   │   ├── MainPage/                # Main 페이지 컴포넌트
 │   │   │   └── estimatePhotos.ts    # 이미지 업로드 → 견적 요청 → SSE 수신

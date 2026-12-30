@@ -43,7 +43,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
 - **인증 플로우**: `Login` → `AuthCallback` (토큰 수신) → `Main`
   - 실패 시: `AuthFailed`
 - **메인 견적 플로우**: `Main` → `Upload` → `UserSelect` → `Result`
-  - Main (`Main.tsx`): 인트로/랜딩 페이지
+  - Main (`components/Home/MobileHome.tsx`): 홈. 휴대폰과 컴퓨터에서 같은 화면을 쓴다
   - Upload (`MainScreen.tsx`): 이미지 업로드
   - UserSelect: 출발지/도착지, 이사 날짜 입력
   - Result: 3D 시뮬레이션 + 견적 결과

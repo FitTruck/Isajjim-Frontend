@@ -22,7 +22,7 @@ import Result from './src/Pages/Result';
 import MyEstimate from './src/Pages/MyEstimate';
 import MyChat from './src/Pages/MyChat';
 import SimulationTest from './src/Pages/SimulationTest';
-import Main from './src/Pages/Main';
+import MobileHome from './src/components/Home/MobileHome';
 import LoginPage from './src/Pages/LoginPage';
 import AuthCallbackPage from './src/Pages/AuthCallbackPage';
 import AuthFailedPage from './src/Pages/AuthFailedPage';
@@ -144,7 +144,7 @@ export default function App() {
             }}
           >
             <Stack.Screen name="Splash" component={SplashPage} />
-            <Stack.Screen name="Main" component={Main} />
+            <Stack.Screen name="Main" component={MobileHome} />
             <Stack.Screen name="Upload" component={UploadScreen} />
             <Stack.Screen name="UserSelect" component={UserSelect} />
             <Stack.Screen name="Result" component={Result} />
