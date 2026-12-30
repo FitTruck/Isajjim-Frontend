@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CardScreen } from '../components/common/Cards';
 import { Icon } from '../components/common/Icon';
 import { font } from '../components/common/typography';
 import { faqs } from '../components/SettingsPage/faqs';
 import type { RootStackParamList } from '../types/navigation';
+
+// 웹에서도 iOS처럼 단어 중간에서 줄을 나누지 않는다.
+const keepWords = Platform.OS === 'web' ? { wordBreak: 'keep-all' } as object : null;
 
 function FaqCard({ question, answer, initiallyOpen }: { question: string; answer: string; initiallyOpen: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
@@ -16,7 +19,7 @@ function FaqCard({ question, answer, initiallyOpen }: { question: string; answer
         <Text style={[font(17, 24, 'Medium'), { flex: 1 }]}>{question}</Text>
         <Icon name={open ? 'chevronUp20' : 'chevronDown20'} />
       </Pressable>
-      {open && <Text style={styles.answer}>{answer}</Text>}
+      {open && <Text style={[styles.answer, keepWords]} lineBreakStrategyIOS="hangul-word">{answer}</Text>}
     </View>
   );
 }
