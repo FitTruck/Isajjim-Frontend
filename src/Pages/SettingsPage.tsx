@@ -73,7 +73,6 @@ export default function SettingsPage({ navigation }: Props) {
       <Section>
         <Row title="이용약관" onPress={() => navigation.navigate('Terms')} />
         <Row title="개인정보처리방침" onPress={() => navigation.navigate('PrivacyPolicy')} />
-        <Row title="오픈소스 라이선스" onPress={() => navigation.navigate('Licenses')} />
         <Row title="버전 정보" right={<Text style={styles.version}>{app.expo.version}</Text>} last />
       </Section>
 
