@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActionSheet } from '../components/common/AccountUI';
+import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { MobileHeader } from '../components/common/MobileUI';
 import { type ConversationMessage, groupMessages } from '../components/MyChatPage/conversation';
 import MessageBubble from '../components/MyChatPage/MessageBubble';
@@ -38,7 +39,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoider style={styles.container}>
         <MobileHeader title="문의하기" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Settings')} />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.messages} showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
@@ -49,7 +50,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
         </ScrollView>
         <InquiryComposer paddingBottom={12 + (keyboard ? 0 : insets.bottom)} onSend={() => setNotice('unavailable')}
           onPickImages={() => setNotice('unavailable')} onVoiceHelp={() => setNotice('voice')} />
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
       {notice === 'unavailable' && (
         <ActionSheet title="문의 접수를 준비하고 있어요" confirm="채팅 열기" cancel="닫기" onClose={close} onConfirm={openChat}
           description={'아직 문의를 보낼 수 없어요.\n이사에 대한 문의는 업체와의 채팅에서 할 수 있어요.'} />
