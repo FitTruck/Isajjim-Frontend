@@ -5,11 +5,20 @@ export type Colors = Readonly<Record<Tone, Faces> & { line: string }>;
 
 export const DIMMED_OPACITY = 0.18;
 export const TRUCK_COLORS = { floor: '#EAF0F6', side: '#F4F7FA', back: '#EDF2F7', line: '#BAC9D6', front: '#8FA3B8' };
+
+export interface Paint { dark: string; light: string }
+/** 피그마 "가정 이사" 그림의 트럭 색 */
 export const TRUCK_BODY = {
-  body: ['#FFFFFF', '#F1F4F7', '#DDE4EB'], frame: ['#7C8B99', '#6B7986', '#586571'],
-  glass: '#6F879B', stripe: '#FF7A4D', tire: '#4A5561', hub: '#D5DDE5', lamp: '#FFE6A8', tail: '#F0584A',
-  shadow: '#EEF1F5', line: '#A9B8C6',
-} as const;
+  body: { dark: '#B9B1A4', light: '#FBF8F2' }, dark: { dark: '#2C2D30', light: '#5C5D62' }, tire: { dark: '#29292B', light: '#55555A' },
+  rim: { dark: '#A19C95', light: '#E2DED7' },
+  glass: '#34373C', glare: '#4A4F56', seam: '#C4BCAF', lamp: '#FFF3DC', signal: '#FF9A1F', tail: '#F0522D',
+  shadow: ['#FAFAFA', '#F5F5F5', '#EFEFEF', '#E8E8E9'],
+};
+
+export function mixColor(from: string, to: string, t: number): string {
+  const at = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map(i => Math.round(at(from, i) + (at(to, i) - at(from, i)) * t).toString(16).padStart(2, '0')).join('');
+}
 
 export const BASE_COLORS: Colors = {
   main: ['#F3F6F9', '#DCE4EC', '#C9D4DF'],
