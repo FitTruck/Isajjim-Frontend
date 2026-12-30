@@ -21,7 +21,7 @@
       [
         "@react-native-seoul/kakao-login",
         {
-          "kakaoAppKey": "KAKAO_NATIVE_APP_KEY"
+          "kakaoAppKey": "1a0f62adf1e054f3c2d447190948b668"
         }
       ],
       [

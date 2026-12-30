@@ -1,4 +1,4 @@
 <resources>
   <string name="app_name">이사찜</string>
-  <string name="kakao_app_key" translatable="false">KAKAO_NATIVE_APP_KEY</string>
+  <string name="kakao_app_key" translatable="false">1a0f62adf1e054f3c2d447190948b668</string>
 </resources>

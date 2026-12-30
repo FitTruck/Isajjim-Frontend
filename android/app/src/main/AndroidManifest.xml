@@ -45,7 +45,7 @@
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
-        <data android:host="oauth" android:scheme="kakaoKAKAO_NATIVE_APP_KEY"/>
+        <data android:host="oauth" android:scheme="kakao1a0f62adf1e054f3c2d447190948b668"/>
       </intent-filter>
     </activity>
   </application>
