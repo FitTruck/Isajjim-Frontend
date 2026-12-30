@@ -27,18 +27,19 @@ export interface EstimateTruckItem {
   quantity: number;
 }
 
+/** 고객이 모른다고 답한 평수·엘리베이터·주차는 서버가 보내지 않는다. */
 export interface EstimateLocation {
   address: string;
   detailAddress: string;
   buildingType: string;
-  roomSize: string;
+  roomSize?: string;
   floor: string;
-  elevator: boolean;
+  elevator?: boolean;
   ladderTruck: string;
   roomType: string;
   duplex: boolean;
   groundStair: boolean;
-  parking: boolean;
+  parking?: boolean;
 }
 
 export type AiStatus = 'PENDING' | 'PROCESSING' | 'FAILED' | 'ACTIVE' | 'MOVING' | 'COMPLETED' | 'CANCELLED';

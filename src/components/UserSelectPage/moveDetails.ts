@@ -13,15 +13,23 @@ export function locationPayload(location?: MoveLocation) {
 }
 
 export const emptyLocation: LocationInfo = {
-  address: null, detailAddress: null, buildingType: null, roomSize: null,
-  floor: null, elevator: null, ladderTruck: null, roomType: null,
-  parking: null, groundStair: false, duplex: false,
+  address: null, detailAddress: null, buildingType: null, roomSize: undefined,
+  floor: null, elevator: undefined, ladderTruck: null, roomType: null,
+  parking: undefined, groundStair: false, duplex: false,
 };
+
+/** 서버가 준 주소. 비어 있는 항목은 고객이 모른다고 답한 것이다. */
+export function savedLocation(location?: LocationInfo): LocationInfo | undefined {
+  return location && {
+    ...location,
+    roomSize: location.roomSize ?? null, elevator: location.elevator ?? null, parking: location.parking ?? null,
+  };
+}
 
 export function hasLocation(location?: LocationInfo) {
   return Boolean(location?.address?.trim() && location.detailAddress?.trim()
-    && location.buildingType && location.roomSize && location.roomType && location.floor
-    && location.ladderTruck && location.elevator != null && location.parking != null
+    && location.buildingType && location.roomSize !== undefined && location.roomType && location.floor
+    && location.ladderTruck && location.elevator !== undefined && location.parking !== undefined
     && location.duplex != null && location.groundStair != null);
 }
 
