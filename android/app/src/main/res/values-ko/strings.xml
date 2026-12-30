@@ -1,4 +1,4 @@
 <resources>
   <!-- 라이브러리의 한국어 글자가 values보다 먼저 쓰여 여기에서도 바꾼다. -->
-  <string name="crop_image_menu_crop">저장</string>
+  <string name="crop_image_menu_crop">자르고 저장</string>
 </resources>
