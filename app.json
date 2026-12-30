@@ -58,6 +58,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.isajjim",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,

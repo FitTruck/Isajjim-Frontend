@@ -32,6 +32,10 @@ if [[ ! "$uuid" =~ ^[0-9A-Fa-f-]{36}$ || ! "$team" =~ ^[A-Z0-9]{10}$ ||
   echo "Expected an App Store Connect profile for com.isajjim with push enabled" >&2
   exit 1
 fi
+if ! read_profile Entitlements:com.apple.developer.applesignin &>/dev/null; then
+  echo "The provisioning profile does not include Sign in with Apple; regenerate it and update IOS_PROFILE_BASE64" >&2
+  exit 1
+fi
 
 security create-keychain -p "$password" "$keychain"
 security set-keychain-settings -lut 7200 "$keychain"
