@@ -15,14 +15,23 @@ function urlOf(source: ImageRequireSource): string {
 }
 
 async function load(kind: FurnitureKind): Promise<Textures> {
-  const entries = await Promise.all(Object.entries(FURNITURE_IMAGES[kind]).map(([face, source]) =>
-    new Promise<[string, THREE.Texture] | null>(resolve => {
-      new THREE.TextureLoader().load(urlOf(source), texture => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.anisotropy = 4;
-        resolve([face, texture]);
-      }, undefined, () => resolve(null));
-    })));
+  const entries = await Promise.all(
+    Object.entries(FURNITURE_IMAGES[kind]).map(
+      ([face, source]) =>
+        new Promise<[string, THREE.Texture] | null>(resolve => {
+          new THREE.TextureLoader().load(
+            urlOf(source),
+            texture => {
+              texture.colorSpace = THREE.SRGBColorSpace;
+              texture.anisotropy = 4;
+              resolve([face, texture]);
+            },
+            undefined,
+            () => resolve(null),
+          );
+        }),
+    ),
+  );
   return Object.fromEntries(entries.filter(entry => !!entry));
 }
 
@@ -36,7 +45,9 @@ export function useFurnitureTextures(kind: FurnitureKind): Textures {
       ready.set(kind, loaded);
       if (active) setTextures(loaded);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [kind]);
   return textures;
 }

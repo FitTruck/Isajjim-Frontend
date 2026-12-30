@@ -16,7 +16,12 @@ interface Kind {
 const kinds = {
   sofa: { shape: 'sofa', fill: '#8FA3A8', line: '#64787D', labels: 'SOFA SOFA_BED LOVESEAT FUTON CHAISE_LONGUE' },
   armchair: { shape: 'sofa', fill: '#D59A6A', line: '#9C6A40', labels: 'ARMCHAIR RECLINER' },
-  chair: { shape: 'chair', fill: '#D9AE78', line: '#A87A44', labels: 'CHAIR ROCKING_CHAIR FOLDING_CHAIR DECK_CHAIR HIGHCHAIR' },
+  chair: {
+    shape: 'chair',
+    fill: '#D9AE78',
+    line: '#A87A44',
+    labels: 'CHAIR ROCKING_CHAIR FOLDING_CHAIR DECK_CHAIR HIGHCHAIR',
+  },
   stool: { shape: 'table', fill: '#E8C795', line: '#B98F57', labels: 'STOOL STEP_STOOL FOOTSTOOL OTTOMAN BENCH' },
   bed: { shape: 'bed', fill: '#D9AE78', line: '#A08A6A', labels: 'BED CRIB' },
   bunkBed: { shape: 'bunkBed', fill: '#E8C795', line: '#B98F57', labels: 'BUNK_BED' },
@@ -45,10 +50,20 @@ const kinds = {
 export type FurnitureKind = keyof typeof kinds;
 export const FURNITURE_KINDS: Record<FurnitureKind, Kind> = kinds;
 
-const kindOfLabel = new Map((Object.keys(kinds) as FurnitureKind[]).flatMap(kind =>
-  kinds[kind].labels.split(' ').filter(Boolean).map(label => [label, kind] as const)));
+const kindOfLabel = new Map(
+  (Object.keys(kinds) as FurnitureKind[]).flatMap(kind =>
+    kinds[kind].labels
+      .split(' ')
+      .filter(Boolean)
+      .map(label => [label, kind] as const),
+  ),
+);
 
-interface Item { label: string; type?: string | null; transportChoice?: string }
+interface Item {
+  label: string;
+  type?: string | null;
+  transportChoice?: string;
+}
 
 /** 목록에 없는 물건과 분해하거나 접은 짐은 포장한 짐으로 그린다. */
 export function kindOf({ label, type, transportChoice }: Item): FurnitureKind {
