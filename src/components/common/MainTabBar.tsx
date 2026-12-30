@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Platform, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, Platform, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
@@ -11,7 +11,7 @@ import { openTab } from './openTab';
 
 type RouteName = keyof RootStackParamList;
 
-const tabs: Partial<Record<RouteName, TabKey>> = {
+export const tabs: Partial<Record<RouteName, TabKey>> = {
   Main: 'home',
   MyEstimate: 'estimate',
   MyChat: 'chat',
@@ -20,18 +20,11 @@ const tabs: Partial<Record<RouteName, TabKey>> = {
   NotificationSettings: 'settings',
 };
 
-export function tabFor(route: RouteName, width: number, os: string): TabKey | undefined {
-  const wide = width >= 768;
-  if (wide && (route === 'MyEstimate' || (route === 'Main' && os === 'web'))) return undefined;
-  return tabs[route];
-}
-
 // 화면이 넘어가도 움직이지 않도록 내비게이터 위에 한 번만 그린다.
 export default function MainTabLayout({ route, children }: React.PropsWithChildren<{ route: RouteName }>) {
-  const { width } = useWindowDimensions();
   const { isAuthenticated } = useAuth();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const tab = tabFor(route, width, Platform.OS);
+  const tab = tabs[route];
   const shown = !!tab;
   const list = useRoomList(shown && (isAuthenticated || route === 'MyChat'), route === 'MyChat');
   const unread = isAuthenticated ? list.visible.reduce((sum, room) => sum + (room.unreadCount ?? 0), 0) : 0;
