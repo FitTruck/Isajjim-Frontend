@@ -9,13 +9,14 @@ const buildings = {
 const rooms = {
   STUDIO: '원룸', ONE_AND_HALF: '1.5룸', TWO_ROOM: '2룸', THREE_ROOM: '3룸', FOUR_ROOM: '4룸', FIVE_PLUS: '5룸 이상',
 };
+const unknownArea = '잘 모르겠어요';
 const areaGroups: Record<string, Record<string, string>> = {
   '10평 미만': { UNDER_10: '10평 미만' },
   '10~19평': { BETWEEN_10_15: '10~14평', BETWEEN_15_20: '15~19평' },
   '20~29평': { BETWEEN_20_25: '20~24평', BETWEEN_25_30: '25~29평' },
   '30~39평': { BETWEEN_30_40: '30~39평' },
   '40평 이상': { BETWEEN_40_50: '40~49평', OVER_50: '50평 이상' },
-  '잘 모르겠어요': {},
+  [unknownArea]: {},
 };
 const ladderOptions = { REQUIRED: '필요해요', NOT_REQUIRED: '필요 없어요', NEED_CONFIRM: '잘 모르겠어요' };
 
@@ -46,18 +47,15 @@ function Choices({ options, value, onChange }: {
 }
 
 function Availability({ title, yesLabel, value, onChange }: {
-  title: string; yesLabel: string; value: boolean | null; onChange: (value: boolean | null) => void;
+  title: string; yesLabel: string; value?: boolean | null; onChange: (value: boolean | null) => void;
 }) {
-  const [unknown, setUnknown] = useState(false);
+  const unknown = value === null;
   return (
     <Question title={title}>
       <Choices
         options={{ yes: yesLabel, no: '불가능', unknown: '잘 모르겠어요' }}
-        value={value == null ? (unknown ? 'unknown' : null) : value ? 'yes' : 'no'}
-        onChange={choice => {
-          setUnknown(choice === 'unknown');
-          onChange(choice === 'unknown' ? null : choice === 'yes');
-        }}
+        value={value === undefined ? null : unknown ? 'unknown' : value ? 'yes' : 'no'}
+        onChange={choice => onChange(choice === 'unknown' ? null : choice === 'yes')}
       />
       {unknown && <Text style={styles.hint}>견적 요청 전에 건물 관리실에 가능 여부를 확인해 주세요.</Text>}
     </Question>
@@ -72,7 +70,7 @@ interface Props {
 }
 
 export default function LocationForm({ value, arrival, onChange, onEditAddress }: Props) {
-  const [area, setArea] = useState(() => Object.keys(areaGroups).find(
+  const [area, setArea] = useState(() => value.roomSize === null ? unknownArea : Object.keys(areaGroups).find(
     label => value.roomSize && value.roomSize in areaGroups[label],
   ));
   const [underground, setUnderground] = useState(value.floor === 'SEMI_BASEMENT');
@@ -119,14 +117,14 @@ export default function LocationForm({ value, arrival, onChange, onEditAddress }
               <Chip key={label} label={label} selected={area === label} onPress={() => {
                 setArea(label);
                 const sizes = Object.keys(options);
-                onChange({ roomSize: sizes.length === 1 ? sizes[0] : null });
+                onChange({ roomSize: label === unknownArea ? null : sizes.length === 1 ? sizes[0] : undefined });
               }} />
             ))}
           </View>
           {!!areaOptions && Object.keys(areaOptions).length > 1 && (
             <Choices options={areaOptions} value={value.roomSize} onChange={roomSize => onChange({ roomSize })} />
           )}
-          {area === '잘 모르겠어요' && <Text style={styles.hint}>계약서의 전용면적(㎡)을 3.3으로 나눈 평수와 가까운 값을 선택해 주세요.</Text>}
+          {area === unknownArea && <Text style={styles.hint}>몰라도 다음으로 넘어갈 수 있어요. 계약서의 전용면적(㎡)을 3.3으로 나누면 평수를 알 수 있어요.</Text>}
         </Question>
         <Question title="몇 층에서 짐을 옮기나요?">
           <View style={styles.segment}>

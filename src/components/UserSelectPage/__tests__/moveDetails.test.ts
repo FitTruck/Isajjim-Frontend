@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { RequestData } from '../../../context/EstimateContext';
 import { addedBox, truckEstimate } from '../../ResultPage/inventory';
-import { canReview, dateKey, estimateItems, isAvailable, locationPayload, MoveLocation, timesText } from '../moveDetails';
+import { canReview, dateKey, emptyLocation, estimateItems, hasLocation, isAvailable, locationPayload, MoveLocation, timesText } from '../moveDetails';
 
 const start: MoveLocation = {
   address: '테스트로 1', alternateAddress: '별칭', detailAddress: '101호', floorNumber: '1',
@@ -29,6 +29,15 @@ describe('최종 접수 정보', () => {
       { category: 'TRUCK', type: 'TRUCK_1_TON', quantity: 1 },
       { category: 'BOX', type: 'BOX_5', quantity: 2 },
     ]);
+  });
+
+  it('답하지 않은 항목이 있으면 넘어갈 수 없고, 모른다고 답하면 넘어가서 null로 보낸다', () => {
+    const unknown = { ...start, roomSize: null, elevator: null, parking: null };
+    expect(hasLocation(unknown)).toBe(true);
+    expect(locationPayload(unknown)).toMatchObject({ roomSize: null, elevator: null, parking: null });
+    for (const field of ['roomSize', 'elevator', 'parking'] as const) {
+      expect(hasLocation({ ...unknown, [field]: emptyLocation[field] })).toBe(false);
+    }
   });
 
   it('이사 당일은 남은 시간이 있어도 견적 접수가 불가능하다', () => {

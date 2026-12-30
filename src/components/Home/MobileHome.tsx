@@ -10,7 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useEstimate } from '../../context/EstimateContext';
 import { getMyUserId } from '../../auth/tokenStorage';
 import { loadMoves } from '../EstimatePage/moveApi';
-import type { Move } from '../EstimatePage/moves';
+import { type Move, resumeData } from '../EstimatePage/moves';
 import { dayText, district, vehicleText } from '../../utils/moveText';
 import { Brand } from '../common/Brand';
 import { openTab } from '../common/openTab';
@@ -51,11 +51,7 @@ function EstimateCard({move}: {move?: Move}) {
         openTab(navigation, 'estimate');
         return;
       }
-      setRequestData({
-        estimateId: latest.estimateId, analysisResult: {data: latest},
-        startLocation: latest.startLocation, endLocation: latest.endLocation,
-        movingDate: latest.preferredMovingDate,
-      });
+      setRequestData(resumeData(latest, null));
     }
     navigation.navigate('Result');
   };

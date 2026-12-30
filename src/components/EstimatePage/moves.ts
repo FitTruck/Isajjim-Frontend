@@ -3,6 +3,7 @@ import type { RequestData } from '../../context/EstimateContext';
 import type { Quote, QuoteRequest, QuoteRequestStatus } from '../../types/quote';
 import { belongingsOf, belongingsText, dayText, district, vehicleText, wonText } from '../../utils/moveText';
 import type { MoveStatus } from '../common/Cards';
+import { savedLocation } from '../UserSelectPage/moveDetails';
 import { rowsFor, truckLabel } from '../ResultPage/inventory';
 
 export interface Move {
@@ -150,8 +151,8 @@ export function resumeData(estimate: EstimateData, draft: Draft): RequestData {
   const saved: RequestData = {
     estimateId: estimate.estimateId,
     analysisResult: { data: estimate },
-    startLocation: estimate.startLocation,
-    endLocation: estimate.endLocation,
+    startLocation: savedLocation(estimate.startLocation),
+    endLocation: savedLocation(estimate.endLocation),
     movingDate: estimate.preferredMovingDate,
   };
   if (draft?.estimateId !== estimate.estimateId) return saved;

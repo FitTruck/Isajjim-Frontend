@@ -3,18 +3,19 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import type { InventoryImage, LoadPlan, PhotoSource } from '../components/ResultPage/inventory';
 import type { BoxType } from '../packing/boxSpecs';
 
+/** 평수·엘리베이터·주차의 null은 '잘 모르겠어요', undefined는 아직 답하지 않음. */
 export interface LocationInfo {
   address: string | null;
   detailAddress: string | null;
   buildingType: string | null;
-  roomSize: string | null;
+  roomSize?: string | null;
   floor: string | null;
-  elevator: boolean | null;
+  elevator?: boolean | null;
   ladderTruck: string | null;
   roomType: string | null;
   duplex: boolean | null;
   groundStair: boolean | null;
-  parking: boolean | null;
+  parking?: boolean | null;
 }
 
 export interface Item {
