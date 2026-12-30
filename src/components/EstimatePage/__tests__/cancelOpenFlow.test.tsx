@@ -82,6 +82,7 @@ describe('견적 요청 취소', () => {
     mockPost.mockResolvedValue({ data: { data: canceled } });
     await openSheet().onConfirm();
     expect(mockPost.mock.calls.map(([url]) => url)).toEqual(['/api/v1/quote-requests/9/cancel']);
+    expect(mockPost.mock.calls[0][1]).toMatchObject({ expectedStatus: 'OPEN' });
     expect(update).toHaveBeenCalledWith(canceled);
     expect(navigation.popTo.mock.calls).toEqual([['MyEstimate']]);
   });
@@ -92,6 +93,16 @@ describe('견적 요청 취소', () => {
     await openSheet().onConfirm();
     expect(render()).toContain('견적 요청을 취소하지 못했어요');
     expect(mockScreen.sheet).toBeUndefined();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(navigation.popTo).not.toHaveBeenCalled();
+  });
+
+  it('다른 기기에서 예약돼 서버가 거절하면 이유를 알리고 최신 상태를 불러온다', async () => {
+    const message = '현재 상태에서는 처리할 수 없습니다. 새로고침 후 다시 확인해주세요.';
+    mockPost.mockRejectedValue({ response: { data: { code: 'QUOTE-008', message } } });
+    mockGet.mockResolvedValue({ data: { data: { ...open, status: 'RESERVED' } } });
+    await openSheet().onConfirm();
+    expect(render()).toContain(message);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(navigation.popTo).not.toHaveBeenCalled();
   });

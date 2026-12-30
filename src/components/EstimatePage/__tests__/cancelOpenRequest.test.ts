@@ -12,11 +12,11 @@ const lost = new Error('Network Error');
 beforeEach(() => { [mockGet, mockPost].forEach(mock => mock.mockReset()); });
 
 describe('업체를 고르기 전 취소', () => {
-  it('정해 둔 이유와 함께 취소하고 바뀐 요청을 돌려준다', async () => {
+  it('정해 둔 이유, 화면에서 본 상태와 함께 취소하고 바뀐 요청을 돌려준다', async () => {
     mockPost.mockResolvedValue(answer('CANCELED'));
     await expect(cancelOpenRequest(9)).resolves.toEqual({ quoteRequestId: 9, status: 'CANCELED' });
     expect(mockPost.mock.calls).toEqual([
-      ['/api/v1/quote-requests/9/cancel', { reason: '업체를 고르기 전에 취소했어요' }],
+      ['/api/v1/quote-requests/9/cancel', { reason: '업체를 고르기 전에 취소했어요', expectedStatus: 'OPEN' }],
     ]);
     expect(mockGet).not.toHaveBeenCalled();
   });
