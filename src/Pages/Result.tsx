@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import api from '../api/axiosInstance';
 import { RootStackParamList } from '../types/navigation';
@@ -263,7 +262,7 @@ export default function Result({ navigation }: Props) {
         <Modal transparent statusBarTranslucent animationType="fade" onRequestClose={() => setClosing(false)}>
           <View style={[styles.overlay, { paddingBottom: Math.max(10, bottom) }]}>
             <Pressable accessibilityLabel="닫기" style={StyleSheet.absoluteFill} onPress={() => setClosing(false)} />
-            <BlurView tint="light" intensity={60} style={styles.sheet}>
+            <View style={styles.sheet}>
               <View style={{ gap: 8 }}>
                 <Text style={styles.title}>견적 작성을 종료할까요?</Text>
                 <Text style={styles.description}>
@@ -282,7 +281,7 @@ export default function Result({ navigation }: Props) {
                   <Text style={[styles.label, { color: '#666' }]}>작성 화면으로 돌아가기</Text>
                 </Pressable>
               </View>
-            </BlurView>
+            </View>
           </View>
         </Modal>
       )}
@@ -316,7 +315,8 @@ const styles = StyleSheet.create({
   error: { fontFamily: 'Pretendard-Regular', fontSize: 15, color: '#a22100', textAlign: 'center' },
   empty: { flex: 1, padding: 16, justifyContent: 'center', gap: 20 },
   overlay: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 10, backgroundColor: '#0003' },
-  sheet: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: 16, paddingTop: 32, gap: 20, borderRadius: 40, overflow: 'hidden', backgroundColor: '#FFFFFFCC', boxShadow: '0 8px 48px #0004' },
+  // 안드로이드에서는 뒤 화면이 흐려지지 않아, 반투명하면 아래 '다음' 버튼이 비친다.
+  sheet: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: 16, paddingTop: 32, gap: 20, borderRadius: 40, backgroundColor: '#fff', boxShadow: '0 8px 48px #0004' },
   title: { color: '#000', fontSize: 24, lineHeight: 32, fontFamily: 'Pretendard-SemiBold', letterSpacing: -0.24, textAlign: 'center' },
   description: { fontFamily: 'Pretendard-Regular', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#666', textAlign: 'center' },
   cancel: { height: 52, justifyContent: 'center', alignItems: 'center' },
