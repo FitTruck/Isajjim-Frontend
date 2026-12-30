@@ -14,7 +14,7 @@ import { PinLabels, PinTracker, usePinPositions } from './BoxPins';
 import { CAMERA_FOV, fitCamera } from './cameraFit';
 import { MultiTruckScene } from './MultiTruckScene';
 import { AnimatedControls, PinchZoomController } from './SceneControls';
-import { appearanceOf } from './furnitureShapes';
+import { kindOf } from './furnitureKinds';
 import { loadingSequence, LOAD_STEP_MS, type LoadingStep } from './loadingMotion';
 import { pinsFor, sceneBox, truckCounts, truckOffset, viewCenter } from './sceneLayout';
 import { usePinchZoom } from './usePinchZoom';
@@ -42,7 +42,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   const fallback = useMemo(() => !packing && source ? truckEstimate(source) : null, [packing, source]);
   const furniture = fallback?.cargo ?? source;
   const loadedFurniture = useMemo(() => new Map(
-    furniture?.map(item => [String(item.furnitureId), appearanceOf(item)])
+    furniture?.map(item => [String(item.furnitureId), kindOf(item)])
   ), [furniture]);
   const [trucks, setTrucks] = useState<TruckPlacement[]>([]);
   const [currentTruckIndex, setCurrentTruckIndex] = useState(0);

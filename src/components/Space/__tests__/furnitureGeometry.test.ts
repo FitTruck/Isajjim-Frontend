@@ -1,44 +1,70 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
+import { existsSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { Vector3 } from 'three';
 import { Orientation } from '../../../binPacking/types';
-import { colorsFor } from '../furnitureColors';
+import { furnitureTranslations } from '../../../utils/Translator';
+import { furnitureFaces } from '../furnitureFaces';
 import { buildModel } from '../furnitureGeometry';
-import { buildParts, type Shape } from '../furnitureShapes';
+import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../furnitureKinds';
 
-jest.mock('three/examples/jsm/utils/BufferGeometryUtils.js', () => ({
-  mergeGeometries: jest.requireActual<typeof import('three-stdlib')>('three-stdlib').mergeBufferGeometries,
-}));
+const kinds = Object.keys(FURNITURE_KINDS) as FurnitureKind[];
+const upright = { width: 180, height: 90, depth: 80, orientation: Orientation.LWH };
 
-const BOX_VERTICES = 24;
-
-describe('3D 가구 모형', () => {
-  it.each<[Shape, number, number, number]>([
-    ['sofa', 210, 85, 90], ['cabinet', 180, 200, 60], ['drawers', 80, 120, 45], ['shelf', 80, 180, 30], ['table', 120, 75, 70],
-  ])('%s는 적재 그림과 같은 부품을 m 크기로 그린다', (shape, width, height, depth) => {
-    const size = { width, height, depth, orientation: Orientation.LWH };
-    const { faces, edges } = buildModel(shape, size, false, colorsFor('wood', false));
-    const parts = buildParts(shape, width, height, depth);
-
-    expect(faces.attributes.position.count).toBe(parts.length * BOX_VERTICES);
-    [faces, edges].forEach(geometry => {
-      geometry.computeBoundingBox();
-      const size = geometry.boundingBox!.getSize(new Vector3());
-      expect(size.x).toBeCloseTo(width / 100);
-      expect(size.y).toBeCloseTo(height / 100);
-      expect(size.z).toBeCloseTo(depth / 100);
-    });
+describe('가구 이미지 종류', () => {
+  it('목록에 없는 물건과 분해하거나 접은 짐은 포장한 짐으로 그린다', () => {
+    expect(kindOf({ label: 'SOFA' })).toBe('sofa');
+    expect(kindOf({ label: 'SOFA', transportChoice: 'ALLOW_SIDE' })).toBe('sofa');
+    expect(kindOf({ label: 'box', type: 'box' })).toBe('box');
+    expect(kindOf({ label: 'DESK', transportChoice: '094.167.59' })).toBe('wrapped');
+    expect(kindOf({ label: '알 수 없음' })).toBe('wrapped');
+    expect(kindOf({ label: 'constructor' })).toBe('wrapped');
   });
 
-  it('옆으로 세운 책상의 3D 면과 윤곽선에 수직 상판이 보인다', () => {
-    const size = { width: 75, height: 60, depth: 120, orientation: Orientation.HLW };
-    const { faces, edges } = buildModel('table', size, false, colorsFor('wood', false));
-    for (const geometry of [faces, edges]) {
-      const { position } = geometry.attributes;
-      const vertices = Array.from({ length: position.count }, (_, i) => [
-        position.getX(i), position.getY(i), position.getZ(i),
-      ]);
-      expect(vertices).toContainEqual([expect.closeTo(0.325), expect.closeTo(0.60), expect.closeTo(0.60)]);
-      expect(vertices).toContainEqual([expect.closeTo(0.375), expect.closeTo(0), expect.closeTo(-0.60)]);
+  it('이름을 붙인 품목은 모두 번역 목록에 있거나 백엔드가 쓰는 이름이다', () => {
+    const labels = kinds.flatMap(kind => FURNITURE_KINDS[kind].labels.split(' ').filter(Boolean));
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels.filter(label => !(label in furnitureTranslations))).toEqual(['NIGHTSTAND']);
+  });
+
+  it.each(kinds)('%s에 필요한 이미지 파일이 있고 코드에 연결돼 있다', kind => {
+    const source = readFileSync(join(__dirname, '../furnitureImages.ts'), 'utf8');
+    for (const face of FURNITURE_KINDS[kind].shape === 'cutout' ? ['front', 'side'] : ['front', 'side', 'top']) {
+      expect(existsSync(join(__dirname, `../../../../assets/furniture/${kind}/${face}.png`))).toBe(true);
+      expect(source).toContain(`assets/furniture/${kind}/${face}.png`);
+    }
+  });
+});
+
+describe('이미지를 입힌 가구', () => {
+  it.each(kinds)('%s 모형은 측정한 크기를 지킨다', kind => {
+    const { faces } = buildModel(kind, upright, false);
+    faces.computeBoundingBox();
+    const size = faces.boundingBox!.getSize(new Vector3());
+    expect([size.x, size.y, size.z]).toEqual([expect.closeTo(1.8), expect.closeTo(0.9), expect.closeTo(0.8)]);
+  });
+
+  it.each<[Orientation, number, number, number]>([
+    [Orientation.LWH, 180, 80, 90], [Orientation.WLH, 80, 180, 90], [Orientation.LHW, 180, 90, 80],
+    [Orientation.HLW, 90, 180, 80], [Orientation.WHL, 80, 90, 180], [Orientation.HWL, 90, 80, 180],
+  ])('%s 방향으로 놓아도 정면 이미지는 가구의 긴 쪽 면에 온다', (orientation, width, depth, height) => {
+    const [part] = furnitureFaces('fridge', { x: 0, y: 0, z: 0, width, depth, height, orientation });
+    const front = part.faces.find(face => face.image === 'front')!;
+    const [origin, right, down] = front.frame.map(p => new Vector3(...p));
+    expect(origin.distanceTo(right)).toBeCloseTo(180);
+    expect(origin.distanceTo(down)).toBeCloseTo(90);
+    expect(front.sign).toBe(1);
+  });
+
+  it('가구 일부를 그린 면에는 이미지에서 같은 자리를 쓴다', () => {
+    const parts = furnitureFaces('sofa', { x: 0, y: 0, z: 0, width: 220, depth: 90, height: 85, orientation: Orientation.LWH });
+    for (const face of parts.flatMap(part => part.faces)) {
+      const [origin, right, down] = face.frame.map(p => new Vector3(...p));
+      face.corners.forEach((corner, i) => {
+        const [u, v] = face.uvs[i];
+        const onImage = origin.clone().addScaledVector(right.clone().sub(origin), u).addScaledVector(down.clone().sub(origin), v);
+        expect(onImage.distanceTo(new Vector3(...corner))).toBeCloseTo(0);
+      });
     }
   });
 });

@@ -1,30 +1,54 @@
-import React, { useMemo } from 'react';
-import Svg, { Ellipse, G, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import React, { useId, useMemo } from 'react';
+import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { TRUCK_PRESETS } from '../../binPacking/constants';
 import type { TruckPlacement } from '../../binPacking/types';
 import type { SimulationFurniture } from '../../types/simulation';
-import { colorsFor, DIMMED_OPACITY, TRUCK_COLORS } from '../Space/furnitureColors';
-import { appearanceOf, loadedItems, type Part, placeParts } from '../Space/furnitureShapes';
+import { DIMMED_OPACITY, SHADE, TRUCK_COLORS } from '../Space/furnitureColors';
+import { type Face, type FacePart, furnitureFaces } from '../Space/furnitureFaces';
+import { FURNITURE_IMAGES } from '../Space/furnitureImages';
+import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../Space/furnitureKinds';
+import { loadedItems } from '../Space/furnitureShapes';
 import { truckShape } from '../Space/truckShape';
 import { boundsOf, facesViewer, paintOrder, project } from './isometric';
 
-const cos30 = Math.sqrt(3) / 2;
 const point = (x: number, y: number, z: number) => project(x, y, z).map(n => n.toFixed(1)).join(',');
 
-function PartFaces({ part, faces }: { part: Part; faces: readonly [string, string, string] }) {
-  const { x0, x1, y0, y1, z0, z1 } = part;
-  if (part.round) {
-    const [cx, cy] = project((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-    const x = (x1 - x0) / 2, y = (y1 - y0) / 2, z = (z1 - z0) / 2;
-    return <Ellipse cx={cx} cy={cy} rx={Math.hypot(x, z) * cos30} ry={Math.hypot(x / 2, z / 2, y)} fill={faces[1]} />;
-  }
-  return (
-    <>
-      <Polygon points={[point(x0, y1, z0), point(x1, y1, z0), point(x1, y1, z1), point(x0, y1, z1)].join(' ')} fill={faces[0]} />
-      <Polygon points={[point(x1, y1, z0), point(x1, y1, z1), point(x1, y0, z1), point(x1, y0, z0)].join(' ')} fill={faces[1]} />
-      <Polygon points={[point(x0, y1, z1), point(x1, y1, z1), point(x1, y0, z1), point(x0, y0, z1)].join(' ')} fill={faces[2]} />
-    </>
-  );
+const IMAGE_SIZE = 100;
+
+/** 이미지의 세 꼭짓점이 그림에서 놓일 자리로 옮기고 기울이는 변환 */
+function imageMatrix([origin, right, down]: Face['frame']) {
+  const [ox, oy] = project(...origin), [rx, ry] = project(...right), [dx, dy] = project(...down);
+  return [(rx - ox) / IMAGE_SIZE, (ry - oy) / IMAGE_SIZE, (dx - ox) / IMAGE_SIZE, (dy - oy) / IMAGE_SIZE, ox, oy];
+}
+
+const isWhole = ({ uvs }: Face) => uvs.every(([u, v], i) =>
+  Math.abs(u - (i === 1 || i === 2 ? 1 : 0)) < 1e-6 && Math.abs(v - (i > 1 ? 1 : 0)) < 1e-6);
+
+function ImageFaces({ part, kind, id, strokeWidth }: { part: FacePart; kind: FurnitureKind; id: string; strokeWidth: number }) {
+  const { shape, fill, line } = FURNITURE_KINDS[kind];
+  const cutout = shape === 'cutout';
+  return part.faces.filter(face => face.sign > 0).map((face, i) => {
+    const points = face.corners.map(corner => point(...corner)).join(' ');
+    const source = face.image && FURNITURE_IMAGES[kind][face.image];
+    const clip = !isWhole(face) && `${id}-${i}`;
+    return (
+      <React.Fragment key={i}>
+        {!cutout && <Polygon points={points} fill={fill} />}
+        {!!clip && <Defs><ClipPath id={clip}><Polygon points={points} /></ClipPath></Defs>}
+        {!!source && (
+          <G clipPath={clip ? `url(#${clip})` : undefined}>
+            <G transform={`matrix(${imageMatrix(face.frame).map(n => n.toFixed(4)).join(' ')})`}>
+              <SvgImage href={source} width={IMAGE_SIZE} height={IMAGE_SIZE} preserveAspectRatio="none" />
+            </G>
+          </G>
+        )}
+        {!cutout && (
+          <Polygon points={points} fill="#000" fillOpacity={SHADE[face.axis]}
+            stroke={line} strokeWidth={strokeWidth} strokeLinejoin="round" />
+        )}
+      </React.Fragment>
+    );
+  });
 }
 
 /** 색이 같은 면이 이어지면 한 도형으로 묶어 그릴 개수를 줄인다. */
@@ -58,14 +82,15 @@ interface Props {
 
 export default function TruckDiagram({ truck, entries, highlight, pins }: Props) {
   const { width: w, depth: d, height: h } = TRUCK_PRESETS[truck.type];
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const cargo = useMemo(() => {
-    const looks = new Map(entries.map(entry => [String(entry.furnitureId), appearanceOf(entry)]));
+    const looks = new Map(entries.map(entry => [String(entry.furnitureId), kindOf(entry)]));
     const loaded = loadedItems(truck.placements);
     return paintOrder(truck.placements.map(boundsOf)).map(index => {
       const item = truck.placements[index];
-      const { shape, color } = looks.get(item.itemId.replace(/_\d+$/, '')) ?? appearanceOf({ label: '' });
-      const parts = placeParts(shape, item, loaded.has(item.itemId));
-      return { item, color, parts: paintOrder(parts).map(i => parts[i]) };
+      const kind = looks.get(item.itemId.replace(/_\d+$/, '')) ?? 'wrapped';
+      const parts = furnitureFaces(kind, item, loaded.has(item.itemId));
+      return { item, kind, parts: paintOrder(parts).map(i => parts[i]) };
     });
   }, [truck, entries]);
 
@@ -86,13 +111,11 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
         <Polygon points={[at(-1, 0, -1), at(-1, 0, 1), at(-1, 1, 1), at(-1, 1, -1)].join(' ')} fill={TRUCK_COLORS.side} />
         <Polygon points={[at(-1, 0, -1), at(1, 0, -1), at(1, 1, -1), at(-1, 1, -1)].join(' ')} fill={TRUCK_COLORS.back} />
       </G>
-      {cargo.map(({ item, color, parts }) => {
+      {cargo.map(({ item, kind, parts }, index) => {
         const lit = !!highlight?.has(item.itemId);
-        const colors = colorsFor(color, lit);
         return (
-          <G key={item.itemId} opacity={highlight && !lit ? DIMMED_OPACITY : 1}
-            stroke={colors.line} strokeWidth={line * 0.7} strokeLinejoin="round">
-            {parts.map((part, i) => <PartFaces key={i} part={part} faces={colors[part.tone]} />)}
+          <G key={item.itemId} opacity={highlight && !lit ? DIMMED_OPACITY : 1}>
+            {parts.map((part, i) => <ImageFaces key={i} part={part} kind={kind} id={`${id}-${index}-${i}`} strokeWidth={line * 0.5} />)}
           </G>
         );
       })}

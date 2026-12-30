@@ -1,10 +1,10 @@
 import type { TruckPlacement } from '../../binPacking/types';
 import { SimulationTruckResult, TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import type { Pin } from './BoxPins';
-import type { appearanceOf } from './furnitureShapes';
+import type { FurnitureKind } from './furnitureKinds';
 import { truckShape } from './truckShape';
 
-export type LoadedFurniture = ReturnType<typeof appearanceOf>;
+export type LoadedFurniture = FurnitureKind;
 
 const TRUCK_SPACING_GAP = 1.5;
 
