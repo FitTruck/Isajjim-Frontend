@@ -17,6 +17,8 @@ import { openTab } from '../common/openTab';
 import { brand, NotificationBell, PrimaryButton, useStartEstimate } from '../common/MobileUI';
 import { timesText } from '../UserSelectPage/moveDetails';
 import Discover from './Discover';
+import HomePacking from './HomePacking';
+import { useHomeLoad } from './useHomeLoad';
 
 function EstimateCard({move}: {move?: Move}) {
   const latest = move?.estimate;
@@ -25,6 +27,7 @@ function EstimateCard({move}: {move?: Move}) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const start = useStartEstimate();
   const draft = isAuthenticated && requestData?.analysisResult ? requestData : null;
+  const load = useHomeLoad(draft, submitted, move);
   if (!draft && !latest) {
     return (
       <View style={styles.card}>
@@ -69,7 +72,7 @@ function EstimateCard({move}: {move?: Move}) {
 
   return (
     <View style={styles.card}>
-      <Image source={require('../../../assets/figma/04803a395923aa12.webp')} style={styles.simulation} />
+      <HomePacking {...load} />
       <View style={styles.action}>
         {from && to ? (
           <View style={styles.route}>
@@ -162,7 +165,6 @@ const styles = StyleSheet.create({
   header: {position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: '#f6f6f6df', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   card: {backgroundColor: '#fff', overflow: 'hidden', borderRadius: 20, marginHorizontal: 16, marginBottom: 16},
   illustration: {width: '100%', aspectRatio: 4/3, marginVertical: 8},
-  simulation: {width: '100%', aspectRatio: 1, marginBottom: -70},
   icon: {width: 24, height: 24},
   intro: {paddingHorizontal: 16, gap: 8},
   title: {fontFamily: 'Pretendard-SemiBold', fontSize: 24, lineHeight: 32, letterSpacing: -0.24, flexShrink: 1},
