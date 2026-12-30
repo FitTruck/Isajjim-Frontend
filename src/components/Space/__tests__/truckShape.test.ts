@@ -2,8 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 import { TRUCK_ORDER, TRUCK_PRESETS } from '../../../binPacking/constants';
 import { truckShape } from '../truckShape';
 
+/** 그림자가 차체 밖으로 번지는 폭 */
+const SHADOW = 30;
+
 describe.each(TRUCK_ORDER)('%s 트럭 모양', type => {
-  const { faces, ground, front } = truckShape(type);
+  const { faces, ground, front, side } = truckShape(type);
   const { width, depth } = TRUCK_PRESETS[type];
 
   it('운전석과 바퀴가 짐을 싣는 공간에 들어오지 않는다', () => {
@@ -15,18 +18,21 @@ describe.each(TRUCK_ORDER)('%s 트럭 모양', type => {
 
   it('알려준 높이와 길이를 벗어나지 않는다', () => {
     for (const [x, y, z] of faces.flatMap(face => face.points)) {
-      expect(Math.abs(x)).toBeLessThanOrEqual(width / 2 + 3);
-      expect(y).toBeGreaterThanOrEqual(-ground - 1e-6);
-      expect(z).toBeGreaterThanOrEqual(-depth / 2 - front - 1 - 1e-6);
-      expect(z).toBeLessThanOrEqual(depth / 2 + 1);
+      expect(Math.abs(x)).toBeLessThanOrEqual(width / 2 + Math.max(side, SHADOW));
+      expect(y).toBeGreaterThanOrEqual(-ground - 1);
+      expect(z).toBeGreaterThanOrEqual(-depth / 2 - front - SHADOW);
+      expect(z).toBeLessThanOrEqual(depth / 2 + SHADOW);
     }
   });
 
-  it('면이 향하는 방향은 면과 수직이다', () => {
-    for (const { points, normal, outlined } of faces) {
-      if (!outlined) continue;
-      const [a, b] = points;
-      expect(Math.abs(normal.reduce((sum, n, i) => sum + n * (b[i] - a[i]), 0))).toBeLessThan(1e-6);
+  it('면의 방향이 실제 모양과 맞는다', () => {
+    for (const { points, normal } of faces) {
+      const [a, b, c] = [points[0], points[Math.floor(points.length / 3)], points[Math.floor(points.length * 2 / 3)]];
+      const u = b.map((n, i) => n - a[i]), v = c.map((n, i) => n - a[i]);
+      const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const length = Math.hypot(...cross);
+      if (length < 1) continue;
+      expect(Math.abs(cross.reduce((sum, n, i) => sum + n * normal[i], 0)) / length / Math.hypot(...normal)).toBeGreaterThan(0.9);
     }
   });
 });

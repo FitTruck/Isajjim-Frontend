@@ -3,7 +3,7 @@ import Svg, { Ellipse, G, Path, Polygon, Rect, Text as SvgText } from 'react-nat
 import { TRUCK_PRESETS } from '../../binPacking/constants';
 import type { TruckPlacement } from '../../binPacking/types';
 import type { SimulationFurniture } from '../../types/simulation';
-import { colorsFor, DIMMED_OPACITY, TRUCK_BODY, TRUCK_COLORS } from '../Space/furnitureColors';
+import { colorsFor, DIMMED_OPACITY, TRUCK_COLORS } from '../Space/furnitureColors';
 import { appearanceOf, loadedItems, type Part, placeParts } from '../Space/furnitureShapes';
 import { truckShape } from '../Space/truckShape';
 import { boundsOf, facesViewer, paintOrder, project } from './isometric';
@@ -29,13 +29,13 @@ function PartFaces({ part, faces }: { part: Part; faces: readonly [string, strin
 
 /** 색이 같은 면이 이어지면 한 도형으로 묶어 그릴 개수를 줄인다. */
 function bodyPaths(type: string) {
-  const paths: { d: string; color: string; outlined: boolean }[] = [];
-  for (const { points, normal, color, outlined } of truckShape(type).faces) {
+  const paths: { d: string; color: string }[] = [];
+  for (const { points, normal, color } of truckShape(type).faces) {
     if (!facesViewer(normal)) continue;
     const d = `M${points.map(p => point(...p)).join(' L')} Z`;
     const last = paths[paths.length - 1];
-    if (last?.color === color && last.outlined === outlined) last.d += ' ' + d;
-    else paths.push({ d, color, outlined });
+    if (last?.color === color) last.d += ' ' + d;
+    else paths.push({ d, color });
   }
   return paths;
 }
@@ -79,9 +79,7 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
   return (
     <Svg width="100%" height="100%" viewBox={viewBox.join(' ')} pointerEvents="none">
       <G strokeLinejoin="round">
-        {body.map(({ d: path, color, outlined }, i) => (
-          <Path key={i} d={path} fill={color} stroke={outlined ? TRUCK_BODY.line : color} strokeWidth={line * (outlined ? 0.8 : 0.2)} />
-        ))}
+        {body.map(({ d: path, color }, i) => <Path key={i} d={path} fill={color} stroke={color} strokeWidth={line * 0.4} />)}
       </G>
       <G stroke={TRUCK_COLORS.line} strokeWidth={line} strokeLinejoin="round">
         <Polygon points={[at(-1, 0, -1), at(1, 0, -1), at(1, 0, 1), at(-1, 0, 1)].join(' ')} fill={TRUCK_COLORS.floor} />
