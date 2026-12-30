@@ -17,14 +17,23 @@ beforeEach(() => {
 
 it('처음 로그인하면 이름까지 돌려준다', async () => {
   mockSignIn.mockResolvedValue({
-    identityToken: 'id', authorizationCode: 'code', fullName: { familyName: '홍', givenName: '길동' },
+    identityToken: 'id',
+    authorizationCode: 'code',
+    fullName: { familyName: '홍', givenName: '길동' },
   });
-  await expect(loginWithAppleApp()).resolves.toEqual({ provider: 'APPLE', idToken: 'id', authCode: 'code', name: '홍길동' });
+  await expect(loginWithAppleApp()).resolves.toEqual({
+    provider: 'APPLE',
+    idToken: 'id',
+    authCode: 'code',
+    name: '홍길동',
+  });
 });
 
 it('다시 로그인할 때처럼 이름이 비어 있으면 이름을 보내지 않는다', async () => {
   mockSignIn.mockResolvedValue({
-    identityToken: 'id', authorizationCode: 'code', fullName: { familyName: null, givenName: null },
+    identityToken: 'id',
+    authorizationCode: 'code',
+    fullName: { familyName: null, givenName: null },
   });
   await expect(loginWithAppleApp()).resolves.toEqual({ provider: 'APPLE', idToken: 'id', authCode: 'code' });
 });
