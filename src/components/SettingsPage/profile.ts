@@ -10,6 +10,7 @@ interface Profile {
   name: string;
   profileImageUrl?: string | null;
   phoneNumber?: string;
+  socialProvider?: string;
 }
 
 const accounts = {
@@ -24,7 +25,8 @@ export function useProfile() {
   const [profile, setProfile] = useState<Profile>();
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const provider = getLastProvider();
+  // 마지막에 누른 로그인 버튼은 실제로 로그인한 계정과 다를 수 있어, 서버 값을 받으면 그 값을 쓴다.
+  const provider = profile?.socialProvider?.toLowerCase() ?? getLastProvider();
   const account = provider && Object.hasOwn(accounts, provider) ? accounts[provider as keyof typeof accounts] : null;
   useFocusEffect(useCallback(() => {
     let active = true;
