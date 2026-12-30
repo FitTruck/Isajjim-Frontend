@@ -57,7 +57,7 @@ function Availability({ title, yesLabel, value, unknown, onChange }: {
         value={value == null ? (unsure ? 'unknown' : null) : value ? 'yes' : 'no'}
         onChange={choice => onChange(choice === 'unknown' ? null : choice === 'yes', choice === 'unknown')}
       />
-      {unsure && <Text style={styles.hint}>업체에는 ‘불가능’으로 접수돼요. 건물 관리실에 확인한 뒤 바꿔 주세요.</Text>}
+      {unsure && <Text style={styles.hint}>‘불가능’으로 접수돼요. 건물 관리실에 확인해 주세요.</Text>}
     </Question>
   );
 }
