@@ -21,7 +21,7 @@ const licenses = [
 
 export default function LicensesPage({ navigation }: NativeStackScreenProps<RootStackParamList, 'Licenses'>) {
   return (
-    <CardScreen title="오픈소스 라이선스" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Settings')}>
+    <CardScreen title="오픈소스 라이선스" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Terms')}>
       <Section>
         {licenses.map(([name, license], index) => (
           <Row key={name} title={name} last={index === licenses.length - 1}

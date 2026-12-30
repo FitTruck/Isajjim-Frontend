@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { CardScreen } from '../common/Cards';
 import PrivacyDocument from './PrivacyDocument';
@@ -11,11 +11,11 @@ const documents = {
 
 export type LegalDocument = keyof typeof documents;
 
-export default function LegalScreen({ document, onBack }: { document: LegalDocument; onBack: () => void }) {
+export default function LegalScreen({ document, onBack, footer }: { document: LegalDocument; onBack: () => void; footer?: ReactNode }) {
   const { title, Content } = documents[document];
   return (
     <CardScreen white title={title} onBack={onBack}>
-      <View><Content /></View>
+      <View><Content />{footer}</View>
     </CardScreen>
   );
 }
