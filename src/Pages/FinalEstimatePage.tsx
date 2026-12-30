@@ -33,6 +33,15 @@ function CardHeader({ title, onEdit }: { title: string; onEdit: () => void }) {
   );
 }
 
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={styles.factValue}>{value}</Text>
+    </View>
+  );
+}
+
 export default function FinalEstimatePage({ navigation, route }: Props) {
   const { requestData, setRequestData, setSubmitted } = useEstimate();
   const draft = requestData?.estimateId === route.params?.estimateId ? requestData : null;
@@ -119,33 +128,33 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
           </View>
           <View style={styles.card}>
             <CardHeader title="이삿짐" onEdit={() => navigation.popTo('Result')} />
-            <View style={styles.lines}>
-              <Text style={styles.sub}>예상 운반 차량</Text>
-              <Text style={styles.value}>{trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join(' · ') || '업체 확인 필요'}</Text>
-              <Text style={styles.caption}>{curtain ?? '실제 필요한 차량은 이사업체에서 확인 후 결정해요'}</Text>
-              {loadPlan && <TransportSummary estimate={loadPlan} />}
-              {!!box?.quantity && <Text style={styles.value}>{BOX_SPECS[box.type].name} 박스 {box.quantity}개</Text>}
-              {!!loadPlan?.clothing.boxes.length && (
-                <Text style={styles.caption}>옷 포장 {loadPlan.clothing.boxes.length}개는 실측 전 추정치이며 무게는 확인되지 않았어요.</Text>
-              )}
+            <View style={styles.facts}>
+              <Fact label="예상 차량" value={trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join(' · ') || '업체 확인 필요'} />
+              {!!box?.quantity && <Fact label="박스" value={`${BOX_SPECS[box.type].name} ${box.quantity}개`} />}
+              <Fact label="짐" value={`${rows.length}종 · ${rows.reduce((total, item) => total + item.quantity, 0)}개`} />
             </View>
+            <Text style={styles.caption}>{curtain ?? '실제 필요한 차량은 이사업체에서 확인 후 결정해요'}</Text>
             <View style={styles.separator} />
-            <View style={styles.row}>
-              <Text style={styles.sectionTitle}>적재 목록</Text>
-              <Text style={styles.note}>{rows.length}종 · {rows.reduce((total, item) => total + item.quantity, 0)}개</Text>
-            </View>
             {(expanded ? rows : rows.slice(0, 4)).map(row => (
               <View style={styles.row} key={row.name}>
                 <Text style={styles.item}>{row.name}</Text>
                 <Text style={styles.count}>{row.quantity}개</Text>
               </View>
             ))}
+            {expanded && loadPlan && (
+              <View style={styles.lines}>
+                <TransportSummary estimate={loadPlan} />
+                {!!loadPlan.clothing.boxes.length && (
+                  <Text style={styles.caption}>옷 포장 {loadPlan.clothing.boxes.length}개는 실측 전 추정치이며 무게는 확인되지 않았어요.</Text>
+                )}
+              </View>
+            )}
             {expanded && <PhotoStrip urls={urls.filter(Boolean)} onExpired={refreshPhotos} />}
             <Pressable
               accessibilityRole="button" accessibilityState={{ expanded }}
               style={[styles.row, styles.more]} onPress={() => setExpanded(!expanded)}
             >
-              <Text style={styles.moreText}>{expanded ? '이삿짐 접기' : '이삿짐 전체 보기'}</Text>
+              <Text style={styles.moreText}>{expanded ? '이삿짐 접기' : '이삿짐과 운반 방법 모두 보기'}</Text>
               <Image source={require('../../assets/figma/4e4933bd4187dab1.svg')}
                 style={[styles.chevron, expanded && styles.up]} />
             </Pressable>
@@ -179,7 +188,10 @@ const styles = StyleSheet.create({
   value: { fontFamily: 'Pretendard-Medium', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
   note: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
   sub: { color: '#444', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
-  sectionTitle: { fontFamily: 'Pretendard-SemiBold', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
+  facts: { gap: 10 },
+  fact: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 },
+  factLabel: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 24, letterSpacing: -0.15 },
+  factValue: { flex: 1, textAlign: 'right', fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
   separator: { height: 1, backgroundColor: '#0000000d' },
   item: { flex: 1, fontFamily: 'Pretendard-Regular', fontSize: 16, lineHeight: 24, color: '#444', letterSpacing: -0.16 },
   count: { fontFamily: 'Pretendard-Regular', fontSize: 16, lineHeight: 24, letterSpacing: -0.16 },
