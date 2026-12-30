@@ -134,15 +134,9 @@ export default function PersonalInfoPage({ navigation }: Props) {
         <ActionSheet title="로그인 계정" description={account ? undefined : accountLabel} confirm="닫기"
           busy={leaving} onClose={close}>
           {account && <View style={styles.account}><AccountRow account={account} /></View>}
-          <View style={styles.accountActions}>
-            <TouchableOpacity accessibilityRole="button" disabled={leaving} style={styles.accountAction}
-              onPress={() => logout({ switchAccount: true })}>
-              <Text style={styles.accountActionText}>다른 계정으로 로그인</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" disabled={leaving} style={styles.accountAction} onPress={() => logout()}>
-              <Text style={[styles.accountActionText, styles.logout]}>로그아웃</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity accessibilityRole="button" disabled={leaving} style={styles.logout} onPress={logout}>
+            <Text style={styles.logoutText}>로그아웃</Text>
+          </TouchableOpacity>
         </ActionSheet>
       )}
       {dialog === 'withdraw' && (
@@ -167,8 +161,6 @@ const styles = StyleSheet.create({
   change: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#E9E9E9' },
   label: { fontFamily: 'Pretendard-Medium', lineHeight: 20, fontSize: 15, letterSpacing: -0.15, color: '#444' },
   account: { marginTop: 12 },
-  accountActions: { gap: 8, marginTop: 4 },
-  accountAction: { minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9E9E9' },
-  accountActionText: { fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
-  logout: { color: '#FF383C' },
+  logout: { marginTop: 4, minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9E9E9' },
+  logoutText: { color: '#FF383C', fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
 });

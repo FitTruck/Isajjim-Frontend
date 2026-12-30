@@ -44,14 +44,13 @@ describe('로그인 계정', () => {
     await press(/로그인 계정/);
     await press('로그아웃');
     expect(steps).toEqual(['알림 해제', '로그아웃']);
-    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Login', params: undefined }] });
+    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Login' }] });
   });
 
-  it('다른 계정으로 로그인하면 계정을 다시 고르도록 로그인 화면에 알린다', async () => {
+  it('한 사람이 계정 하나만 쓰도록 다른 계정 로그인은 권하지 않는다', async () => {
     await show();
     await press(/로그인 계정/);
-    await press('다른 계정으로 로그인');
-    expect(steps).toEqual(['알림 해제', '로그아웃']);
-    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Login', params: { switchAccount: true } }] });
+    expect(screen.getByRole('button', { name: '로그아웃' })).toBeTruthy();
+    expect(screen.queryByText('다른 계정으로 로그인')).toBeNull();
   });
 });

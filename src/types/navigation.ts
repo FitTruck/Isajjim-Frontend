@@ -42,7 +42,7 @@ export type RootStackParamList = {
   Faq: undefined;
   Licenses: undefined;
   Inquiry: undefined;
-  Login: { failed?: boolean; switchAccount?: boolean } | undefined;
+  Login: { failed?: boolean } | undefined;
   AuthCallback: { accessToken?: string; refreshToken?: string };
   AuthFailed: undefined;
 };

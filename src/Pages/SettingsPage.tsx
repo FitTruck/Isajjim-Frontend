@@ -83,7 +83,7 @@ export default function SettingsPage({ navigation }: Props) {
       </Section>
 
       {isAuthenticated && (
-        <TouchableOpacity style={styles.logout} onPress={() => logout()} disabled={leaving} accessibilityRole="button">
+        <TouchableOpacity style={styles.logout} onPress={logout} disabled={leaving} accessibilityRole="button">
           <Text style={styles.logoutText}>로그아웃</Text>
         </TouchableOpacity>
       )}

@@ -9,12 +9,12 @@ export function useLogout() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [leaving, setLeaving] = useState(false);
 
-  const logout = async (params?: RootStackParamList['Login']) => {
+  const logout = async () => {
     if (leaving) return;
     setLeaving(true);
     await unregisterFCMToken();
     await signOut();
-    navigation.reset({ index: 0, routes: [{ name: 'Login', params }] });
+    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
   };
   return { leaving, logout };
 }
