@@ -15,6 +15,7 @@ function open() {
   jest.doMock('../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false, isLoading: false }) }));
   jest.doMock('expo-web-browser', () => ({ openBrowserAsync: async () => {} }));
   jest.doMock('../../components/common/Brand', () => ({ BrandMark: () => null, Wordmark: () => null }));
+  jest.doMock('../../auth/kakaoApp', () => ({ loginWithKakaoApp: async () => 'unavailable' }));
   const LoginPage = require('../LoginPage').default;
   render(<LoginPage navigation={navigation} route={{ key: 'Login', name: 'Login' }} />);
   return require('../../auth/tokenStorage') as typeof import('../../auth/tokenStorage');

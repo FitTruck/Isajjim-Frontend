@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BACKEND_DOMAIN } from '../utils/Server';
+import { loginWithKakaoApp } from '../auth/kakaoApp';
 import { clearRedirectPath, getLastProvider, setLastProvider } from '../auth/tokenStorage';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../types/navigation';
@@ -51,6 +52,11 @@ export default function LoginPage({ navigation, route }: Props) {
     }
     setMessage('');
     setLastProvider(provider);
+    if (provider === 'kakao' && Platform.OS !== 'web') {
+      const result = await loginWithKakaoApp();
+      if (result === 'canceled' || !navigation.isFocused()) return;
+      if (result !== 'unavailable') return navigation.navigate('AuthCallback', { kakaoIdToken: result.idToken });
+    }
     const redirect = Platform.OS === 'web' ? window.location.origin + '/oauth2/callback' : 'isajjim://oauth2/callback';
     const url = `${BACKEND_DOMAIN}/oauth2/authorization/${provider}?redirect_uri=${encodeURIComponent(redirect)}`;
     if (Platform.OS === 'web') window.location.assign(url);
