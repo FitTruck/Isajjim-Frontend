@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import type { TruckPlacement } from '../../../binPacking/types';
-import { TRUCK_DIMENSIONS } from '../../../types/simulation';
-import { baseIdOf, pinsFor, truckCounts, truckOffset, viewCenter } from '../sceneLayout';
+import { TRUCK_DIMENSIONS, type TruckType } from '../../../types/simulation';
+import { baseIdOf, pinsFor, sceneBox, truckCounts, truckOffset, viewCenter } from '../sceneLayout';
+import { truckShape } from '../truckShape';
 
 const truck = (type: string): TruckPlacement => ({ type, placements: [], utilization: 0 } as unknown as TruckPlacement);
 
@@ -20,10 +21,23 @@ describe('3D 화면 배치 계산', () => {
 
   it('적재 중에는 지금 트럭을, 다 실은 뒤에는 모든 트럭의 가운데를 본다', () => {
     const trucks = [truck('5ton'), truck('5ton')];
-    const half = TRUCK_DIMENSIONS['5ton'].height / 2;
-    expect(viewCenter(trucks, 1, '5ton', false)).toEqual([2.3 + 1.5, half, 0]);
-    expect(viewCenter(trucks, 1, '5ton', true)).toEqual([(2.3 + 1.5) / 2, half, 0]);
-    expect(viewCenter([], 0, 'unknown', false)).toEqual([0, TRUCK_DIMENSIONS['2.5ton'].height / 2, 0]);
+    const { y, z } = sceneBox(['5ton']);
+    expect(viewCenter(trucks, 1, '5ton', false)).toEqual([2.3 + 1.5, y, z]);
+    expect(viewCenter(trucks, 1, '5ton', true)).toEqual([(2.3 + 1.5) / 2, y, z]);
+    expect(viewCenter([], 0, 'unknown', false)).toEqual([0, sceneBox(['2.5ton']).y, sceneBox(['2.5ton']).z]);
+  });
+
+  it('여러 트럭의 적재함과 바퀴, 운전석을 모두 화면 범위에 담는다', () => {
+    const types: TruckType[] = ['1ton', '5ton'];
+    const { height, depth, y, z } = sceneBox(types);
+    for (const type of types) {
+      const { ground, front } = truckShape(type);
+      const size = TRUCK_DIMENSIONS[type];
+      expect(y + height / 2).toBeGreaterThanOrEqual(size.height - 1e-9);
+      expect(y - height / 2).toBeLessThanOrEqual(-ground / 100 + 1e-9);
+      expect(z + depth / 2).toBeGreaterThanOrEqual(size.depth / 2 - 1e-9);
+      expect(z - depth / 2).toBeLessThanOrEqual(-size.depth / 2 - front / 100 + 1e-9);
+    }
   });
 
   it('보이는 짐 중 이름표가 있는 짐 위에만 핀을 꽂는다', () => {
