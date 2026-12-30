@@ -159,6 +159,131 @@ describe('집 전체 소형 짐 포장', () => {
     expect(boxes[0].contents.map(c => [c.x, c.width, c.depth])).toEqual([[0, 250, 300], [250, 250, 300]]);
   });
 
+  it('같은 물품의 남은 한 개를 수평 회전해 넣되 고정 방향과 무게 제한을 지킨다', () => {
+    const item: SmallItem = {
+      ...pair, quantity: 3, rotation: 'upright', sizeMm: { width: 200, depth: 300, height: 100 },
+    };
+    const spec = { ...a, innerMm: { width: 400, depth: 500, height: 100 } };
+    const { boxes } = packSmallItems([item], spec);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].contents.map(c => c.width).sort()).toEqual([200, 200, 300]);
+    expect(packSmallItems([{ ...item, rotation: 'fixed' }], spec).boxes).toHaveLength(2);
+    expect(packSmallItems([item], { ...spec, maxWeightG: 2999 }).boxes).toHaveLength(2);
+  });
+
+  it.each([
+    { rotation: 'upright', width: 300, depth: 200, height: 100 },
+    { rotation: 'any', width: 260, depth: 170, height: 170 },
+  ] as const)('$rotation 회전으로 네 개를 풍차 모양으로 담을 때 하중 제한을 지킨다', ({ rotation, width, depth, height }) => {
+    const item: SmallItem = {
+      ...pair, quantity: 4, rotation, sizeMm: { width, depth, height },
+    };
+    const spec = { innerMm: { width: 500, depth: 500, height }, maxWeightG: 4000 };
+    const { boxes, previousBoxes } = packSmallItems([item], spec);
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0].contents.map(c => c.copyIndex).sort()).toEqual([0, 1, 2, 3]);
+    expect(previousBoxes).toHaveLength(2);
+    expect(packSmallItems([{ ...item, rotation: 'fixed' }], spec).boxes).toHaveLength(2);
+    expect(packSmallItems([item], { ...spec, maxWeightG: 3999 }).boxes).toHaveLength(2);
+  });
+
+  it.each([
+    { sizes: [[250, 150, 220], [200, 250, 220]], quantity: 2, count: 1 },
+    { sizes: [[300, 275, 160], [250, 250, 160]], quantity: 2, count: 1 },
+    { sizes: [[300, 275, 220], [350, 250, 220]], quantity: 2, count: 2 },
+    { sizes: [[200, 200, 170], [350, 300, 170]], quantity: 2, count: 1 },
+    { sizes: [[200, 200, 171], [350, 300, 171]], quantity: 2, count: 2 },
+    { sizes: [[240, 240, 200], [190, 230, 200], [130, 250, 200], [160, 260, 200]], quantity: 1, count: 1 },
+    { sizes: [[360, 150, 150], [210, 230, 230], [260, 180, 180], [330, 190, 160]], quantity: 1, count: 1 },
+    { sizes: [[250, 140, 180], [280, 170, 210], [240, 190, 170], [310, 150, 170]], quantity: 1, count: 1 },
+    { sizes: [[350, 140, 200], [265, 235, 240], [235, 165, 180], [265, 140, 220]], quantity: 1, count: 1 },
+    { sizes: [[200, 260, 210], [210, 270, 210], [320, 130, 210], [380, 120, 210]], quantity: 1, count: 1 },
+  ])('첫 짐이 $sizes.0 mm인 주방 짐을 종류별로 $quantity개씩 $count상자에 담는다', ({ sizes, quantity, count }) => {
+    const items: SmallItem[] = sizes.map(([width, depth, height], sourceId) => ({
+      sourceId, sizeMm: { width, depth, height }, quantity, group: 'kitchen', weightG: 2500, rotation: 'upright',
+    }));
+    const spec = BOX_SPECS.DAN_PLASTIC_BOX_5;
+    const { boxes } = packSmallItems(items, spec);
+    expect(boxes).toHaveLength(count);
+    expect(boxes.flatMap(b => b.contents.map(c => [c.sourceId, c.copyIndex])).sort())
+      .toEqual(items.flatMap(item => Array.from({ length: quantity }, (_, i) => [item.sourceId, i])));
+    for (const box of boxes) {
+      expect(box.weightG).toBe(10000 / count);
+      for (const [i, c] of box.contents.entries()) {
+        const [width, depth, height] = sizes[Number(c.sourceId)];
+        expect([c.width, c.depth].sort()).toEqual([width, depth].sort());
+        expect(c.height).toBe(height);
+        expect(Math.min(c.x, c.y, c.z)).toBeGreaterThanOrEqual(0);
+        expect(c.x + c.width).toBeLessThanOrEqual(spec.innerMm.width);
+        expect(c.z + c.depth).toBeLessThanOrEqual(spec.innerMm.depth);
+        expect(c.y + c.height).toBeLessThanOrEqual(spec.innerMm.height);
+        const prior = box.contents.slice(0, i);
+        expect(prior.every(p => p.x + p.width <= c.x || c.x + c.width <= p.x
+          || p.y + p.height <= c.y || c.y + c.height <= p.y || p.z + p.depth <= c.z || c.z + c.depth <= p.z)).toBe(true);
+        expect(c.y === 0 || prior.some(p => p.y + p.height === c.y && p.x <= c.x && p.z <= c.z
+          && p.x + p.width >= c.x + c.width && p.z + p.depth >= c.z + c.depth)).toBe(true);
+      }
+    }
+  });
+
+  it('바닥에 엇갈려 놓은 물건 위에 작은 짐을 받치고 높이와 하중 한도를 지킨다', () => {
+    const bottom: SmallItem = {
+      ...pair, quantity: 4, rotation: 'upright', sizeMm: { width: 300, depth: 200, height: 150 },
+    };
+    const top = { ...bottom, sourceId: 2, quantity: 1, sizeMm: { width: 200, depth: 200, height: 100 } };
+    const innerMm = { width: 500, depth: 500, height: 250 };
+    const spec = { innerMm, maxWeightG: 5000 };
+    const { boxes } = packSmallItems([bottom, top], spec);
+    expect(boxes).toHaveLength(1);
+    const contents = boxes[0].contents;
+    expect(contents).toHaveLength(5);
+    const upper = contents.find(c => c.sourceId === 2)!;
+    expect(upper.y).toBe(150);
+    expect(contents.some(c => c.y === 0 && c.x <= upper.x && c.z <= upper.z &&
+      c.x + c.width >= upper.x + upper.width && c.z + c.depth >= upper.z + upper.depth)).toBe(true);
+    expect(packSmallItems([bottom, top], { ...spec, maxWeightG: 4999 }).boxes).toHaveLength(2);
+    expect(packSmallItems([bottom, top], { ...spec, innerMm: { ...innerMm, height: 249 } }).boxes).toHaveLength(2);
+  });
+
+  it.each([
+    { layout: '두 상자 분배', sizes: [[306, 202, 201], [324, 141, 166], [231, 276, 210], [378, 258, 223], [223, 289, 224]] },
+    { layout: '엇갈림과 적층', sizes: [
+      [412, 256, 196], [360, 166, 177], [171, 214, 207], [236, 154, 253], [182, 268, 234], [310, 140, 112],
+    ] },
+  ])('$layout 배치로 한 상자의 무게 한도를 넘는 짐을 두 상자에 담는다', ({ sizes }) => {
+    const items: SmallItem[] = sizes.map(([width, depth, height], sourceId) => ({
+      sourceId, sizeMm: { width, depth, height }, quantity: 1, group: 'tools', weightG: 2500, rotation: 'upright',
+    }));
+    const spec = BOX_SPECS.DAN_PLASTIC_BOX_5;
+    const { boxes, separate } = packSmallItems(items, spec);
+    expect(separate).toEqual([]);
+    expect(boxes).toHaveLength(2);
+    expect(boxes.flatMap(b => b.contents.map(c => c.sourceId)).sort()).toEqual(items.map(i => i.sourceId));
+    for (const box of boxes) {
+      expect(box.weightG).toBe(box.contents.length * 2500);
+      expect(box.weightG).toBeLessThanOrEqual(spec.maxWeightG);
+    }
+    if (items.length === 6) {
+      const stacked = boxes.flatMap(b => b.contents).filter(c => c.y > 0);
+      expect(stacked).toMatchObject([{ sourceId: 5, y: 196 }]);
+    }
+  });
+
+  it('더 적은 상자에 담을 때만 기존 포장도 다른 그룹까지 포함해 보존한다', () => {
+    const other = { ...pair, group: 'other', sourceId: 9, quantity: 1 };
+    const kitchen: SmallItem[] = [
+      { ...pair, quantity: 1, rotation: 'upright', sizeMm: { width: 400, depth: 150, height: 220 } },
+      { ...pair, sourceId: 2, quantity: 1, rotation: 'upright', sizeMm: { width: 300, depth: 220, height: 220 } },
+    ];
+    const spec = BOX_SPECS.DAN_PLASTIC_BOX_5;
+    expect(packSmallItems([other], spec).previousBoxes).toBeUndefined();
+    const plan = packSmallItems([other, ...kitchen, { ...other, group: 'last', sourceId: 10 }], spec);
+    expect(plan.boxes).toHaveLength(3);
+    expect(plan.previousBoxes).toHaveLength(4);
+    expect(plan.previousBoxes?.flatMap(b => b.contents.map(c => c.sourceId)))
+      .toEqual(expect.arrayContaining([1, 2, 9, 10]));
+  });
+
   it('박스 내경과 하중 한도가 유효하지 않으면 수량을 계산하지 않는다', () => {
     expect(() => packSmallItems([pair], { ...a, maxWeightG: NaN })).toThrow(RangeError);
     expect(() => packSmallItems([pair], { ...a, innerMm: { ...a.innerMm, width: -1 } })).toThrow(RangeError);

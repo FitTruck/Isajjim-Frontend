@@ -1,6 +1,6 @@
 import { cheaperSingleTruck, packMultiTruck } from '../../binPacking/packer';
 import type { PackingOptions } from '../../binPacking/types';
-import { TRUCK_ORDER, TRUCK_PRESETS } from '../../binPacking/constants';
+import { DEFAULT_TRUCK_COSTS, TRUCK_ORDER, TRUCK_PRESETS } from '../../binPacking/constants';
 import { BOX_SPECS, BOX_SPEC_VERSION, BOX_TYPES, BoxType, DEFAULT_BOX_TYPE, SizeMm } from '../../packing/boxSpecs';
 import { categorySize, CATEGORY_SIZE_VERSION } from '../../packing/categorySizes';
 import { measured, packSmallItems, PACKING_RULE_VERSION } from '../../packing/packSmallItems';
@@ -117,7 +117,7 @@ interface EstimateOptions extends Pick<PackingOptions, 'truckCosts' | 'rearDoors
   boxCosts?: Partial<Record<BoxType, number>>;
 }
 
-function planForBox(active: Entry[], type: BoxType, modelVersion: string | undefined, options: EstimateOptions) {
+function plansForBox(active: Entry[], type: BoxType, modelVersion: string | undefined, options: EstimateOptions) {
   const spec = BOX_SPECS[type];
   const price = options.boxCosts?.[type] ?? 1;
   if (!Number.isFinite(price) || price < 0) throw new RangeError('박스 비교 비용은 0 이상이어야 합니다.');
@@ -151,46 +151,56 @@ function planForBox(active: Entry[], type: BoxType, modelVersion: string | undef
       if (candidate) planned.small.push({ ...candidate, sourceId: furnitureId, quantity });
     }
   }
-  const { boxes, separate } = packSmallItems(planned.small, spec);
+  const { boxes: packedBoxes, previousBoxes, separate } = packSmallItems(planned.small, spec);
   const clothing = packClothing(bundles, type);
-  const packed = new Set(boxes.flatMap(box => box.contents.map(item => item.sourceId)));
-  const cargo = measuredCargo.filter(entry => !packed.has(entry.furnitureId));
-  const containers = [];
-  if (boxes.length) containers.push(boxEntry('packed-box', type, boxes.length));
-  if (clothing.boxes.length) containers.push(boxEntry('clothing-box', type, clothing.boxes.length));
-  cargo.push(...containers);
-  const units = planned.units.filter(unit => !packed.has(unit.sourceId));
+  const packed = new Set(packedBoxes.flatMap(box => box.contents.map(item => item.sourceId)));
+  const loose = measuredCargo.filter(entry => !packed.has(entry.furnitureId));
   const fragile = new Set(planned.units.filter(unit => unit.loadLast).map(unit => unit.sourceId));
-  for (const unit of planTransport(containers).units) {
-    const contents = unit.sourceId === 'packed-box' ? boxes[unit.copyIndex] : undefined;
-    const loadLast = contents?.group === 'fragile' || !!contents?.contents.some(c => fragile.has(c.sourceId));
-    units.push({
-      ...unit, weightG: (contents?.weightG ?? spec.maxWeightG) + BOX_TARE_G,
-      loadLast, carry: loadLast ? 'fragile' : undefined,
-      floorOnly: loadLast, stackable: !loadLast, maxTopLoadG: loadLast ? 0 : unit.maxTopLoadG,
-    });
-  }
-  const transport = { choices: planned.choices, units };
-  const result = packMultiTruck(toTruckItems(units), {
-    practical: true, truckCosts: options.truckCosts, rearDoors: options.rearDoors,
-  });
   const missing = unmeasured.filter(entry => !packed.has(entry.furnitureId))
     .concat(active.filter(entry => clothing.missing.includes(entry.furnitureId)));
-  const counts = new Map<string, number>();
-  for (const truck of result.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
-  const quantity = boxes.length + clothing.boxes.length + manualCount;
-  return {
-    box: { type, quantity }, comparisonCost: result.cost + quantity * price,
-    belongings: active,
-    boxes, clothing, separate, cargo, unmeasured: missing, transport,
-    versions: { model: modelVersion ?? null, boxSpec: BOX_SPEC_VERSION, packing: PACKING_RULE_VERSION,
-      transport: TRANSPORT_RULE_VERSION, categorySizes: CATEGORY_SIZE_VERSION },
-    ready: result.success && result.trucks.length > 0 && missing.length === 0,
-    rearDoorEstimated: result.trucks.some(truck => !options.rearDoors?.[truck.type]),
-    trucks: Array.from(counts, ([type, quantity]) => ({ type, quantity })),
-    unplaced: result.unplacedItems.length,
-    packing: result,
-  };
+
+  function load(boxes: typeof packedBoxes) {
+    const containers = [];
+    if (boxes.length) containers.push(boxEntry('packed-box', type, boxes.length));
+    if (clothing.boxes.length) containers.push(boxEntry('clothing-box', type, clothing.boxes.length));
+    const cargo = loose.concat(containers);
+    const units = planned.units.filter(unit => !packed.has(unit.sourceId));
+    for (const unit of planTransport(containers).units) {
+      const contents = unit.sourceId === 'packed-box' ? boxes[unit.copyIndex] : undefined;
+      const loadLast = contents?.group === 'fragile' || !!contents?.contents.some(c => fragile.has(c.sourceId));
+      units.push({
+        ...unit, weightG: (contents?.weightG ?? spec.maxWeightG) + BOX_TARE_G,
+        loadLast, carry: loadLast ? 'fragile' : undefined,
+        floorOnly: loadLast, stackable: !loadLast, maxTopLoadG: loadLast ? 0 : unit.maxTopLoadG,
+      });
+    }
+    const transport = { choices: planned.choices, units };
+    const result = packMultiTruck(toTruckItems(units), {
+      practical: true, truckCosts: options.truckCosts, rearDoors: options.rearDoors,
+    });
+    const counts = new Map<string, number>();
+    for (const truck of result.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
+    const quantity = boxes.length + clothing.boxes.length + manualCount;
+    return {
+      box: { type, quantity }, comparisonCost: result.cost + quantity * price,
+      belongings: active,
+      boxes, clothing, separate, cargo, unmeasured: missing, transport,
+      versions: { model: modelVersion ?? null, boxSpec: BOX_SPEC_VERSION, packing: PACKING_RULE_VERSION,
+        transport: TRANSPORT_RULE_VERSION, categorySizes: CATEGORY_SIZE_VERSION },
+      ready: result.success && result.trucks.length > 0 && missing.length === 0,
+      rearDoorEstimated: result.trucks.some(truck => !options.rearDoors?.[truck.type]),
+      trucks: Array.from(counts, ([type, quantity]) => ({ type, quantity })),
+      unplaced: result.unplacedItems.length,
+      packing: result,
+    };
+  }
+
+  const compact = load(packedBoxes);
+  if (!previousBoxes) return [compact];
+  const cheapest = Math.min(...TRUCK_ORDER.map(t => options.truckCosts?.[t] ?? DEFAULT_TRUCK_COSTS[t]));
+  const extra = (previousBoxes.length - packedBoxes.length) * price;
+  if (compact.packing.success && compact.packing.cost <= cheapest + extra) return [compact];
+  return [compact, load(previousBoxes)];
 }
 
 export function truckEstimate(entries: readonly Entry[], type?: BoxType, modelVersion?: string, options: EstimateOptions = {}) {
@@ -198,11 +208,11 @@ export function truckEstimate(entries: readonly Entry[], type?: BoxType, modelVe
   if (new Set(active.map(entry => String(entry.furnitureId))).size !== active.length) {
     throw new Error('중복된 짐 ID는 한 번만 입력해야 합니다.');
   }
-  const first = planForBox(active, type ?? DEFAULT_BOX_TYPE, modelVersion, options);
-  const candidates = [first];
+  const candidates = plansForBox(active, type ?? DEFAULT_BOX_TYPE, modelVersion, options);
+  const first = candidates[0];
   if (!type && (first.box.quantity || first.separate.length || first.clothing.missing.length)) {
     for (const other of BOX_TYPES) {
-      if (other !== first.box.type) candidates.push(planForBox(active, other, modelVersion, options));
+      if (other !== first.box.type) candidates.push(...plansForBox(active, other, modelVersion, options));
     }
   }
   const plan = candidates.sort((a, b) =>
@@ -224,7 +234,7 @@ export function truckEstimate(entries: readonly Entry[], type?: BoxType, modelVe
   return { ...plan, sideSuggestion: suggestion };
 }
 
-function sideSuggestion(plan: ReturnType<typeof planForBox>, settings: EstimateOptions, ceiling: number) {
+function sideSuggestion(plan: ReturnType<typeof plansForBox>[number], settings: EstimateOptions, ceiling: number) {
   if (plan.unmeasured.length) return null;
   const { units, choices } = plan.transport;
   const confirmed = new Set(plan.belongings.filter(item => item.transportChoice).map(item => item.furnitureId));

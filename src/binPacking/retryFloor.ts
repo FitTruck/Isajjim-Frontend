@@ -105,11 +105,10 @@ function placements(bundle: Bundle, strips: Strip[], space: TruckPreset, need: n
   return candidates.sort((a, b) => b.score - a.score || b.box.z - a.box.z);
 }
 
-export function retryFloor(items: OBBItem[], space: TruckPreset, rules: PackingOptions) {
+export function retryFloor(items: OBBItem[], space: TruckPreset, rules: PackingOptions, budget = 1200) {
   const bundles = bundlesFor(items, space, rules);
   if (!bundles.length || bundles.length > 12) return;
   const chosen: Choice[] = [];
-  let budget = 1200;
   function visit(left: Bundle[], strips: Strip[], area: number): boolean {
     if (!left.length) return true;
     if (budget-- <= 0) return false;
@@ -125,7 +124,7 @@ export function retryFloor(items: OBBItem[], space: TruckPreset, rules: PackingO
     for (const { bundle, choices } of options) {
       const rest = left.filter(b => b !== bundle);
       for (const { box, next } of choices) {
-        if (budget <= 0) return false;
+        if (budget <= 0 && rest.length) return false;
         chosen.push({ bundle, box });
         if (visit(rest, next, area - bundle.minArea)) return true;
         chosen.pop();

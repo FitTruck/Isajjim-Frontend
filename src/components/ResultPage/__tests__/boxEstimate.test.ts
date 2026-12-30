@@ -20,6 +20,76 @@ const household = images.flatMap(image => image.furnitureList);
 const truck = { category: 'TRUCK', type: 'TRUCK_1_TON', quantity: 1 };
 
 describe('이삿짐 → 포장 → 트럭 → 접수', () => {
+  it.each([
+    { layout: '바닥 두 줄', dimensions: [[242, 236, 173], [234, 196, 205], [243, 136, 190], [266, 160, 209]] },
+    { layout: '상하 적층', dimensions: [[360, 157, 149], [214, 228, 234], [258, 184, 181], [325, 189, 158]] },
+    { layout: '폭 방향 엇갈림', dimensions: [[249, 138, 174], [281, 170, 208], [240, 193, 166], [311, 148, 170]] },
+    { layout: '깊이 방향 엇갈림', dimensions: [[351, 138, 201], [265, 234, 240], [237, 167, 179], [265, 138, 219]] },
+  ])('$layout 배치로 크기가 다른 주전자와 토스터 4개를 한 박스에 담는다', ({ dimensions }) => {
+    const entries = dimensions.map(([width, depth, height], i) => ({
+      furnitureId: 'kitchen-' + i, label: i % 2 ? 'TOASTER' : 'KETTLE', quantity: 1, width, depth, height,
+    }));
+    const plan = truckEstimate(entries);
+    expect(plan.ready).toBe(true);
+    expect(plan.comparisonCost).toBe(101);
+    expect(estimateItems(plan)).toEqual([truck, { category: 'BOX', type: 'DAN_PLASTIC_BOX_5', quantity: 1 }]);
+    expect(plan.boxes[0].weightG).toBe(10000);
+    expect(plan.boxes[0].contents.map(c => c.sourceId).sort()).toEqual(entries.map(e => e.furnitureId));
+    for (const c of plan.boxes[0].contents) {
+      const input = entries.find(e => e.furnitureId === c.sourceId)!;
+      expect(c.height).toBe(input.height);
+      expect([c.width, c.depth].sort()).toEqual([input.width, input.depth].sort());
+    }
+  });
+
+  it.each([
+    { toaster: [400, 150], kettle: [300, 220], quantity: 1 },
+    { toaster: [300, 275], kettle: [250, 250], quantity: 1 },
+    { toaster: [300, 275], kettle: [250, 250], quantity: 3 },
+  ])('토스터 $toaster mm와 주전자 $kettle mm를 $quantity쌍 담는다', ({ toaster, kettle, quantity }) => {
+    const plan = truckEstimate([
+      { furnitureId: 1, label: 'TOASTER', width: toaster[0], depth: toaster[1], height: 220, quantity },
+      { furnitureId: 2, label: 'KETTLE', width: kettle[0], depth: kettle[1], height: 220, quantity },
+    ]);
+    expect(estimateItems(plan)).toEqual([truck, { category: 'BOX', type: 'DAN_PLASTIC_BOX_5', quantity }]);
+    expect(plan.comparisonCost).toBe(100 + quantity);
+    const contents = plan.boxes.flatMap(box => box.contents);
+    for (const [sourceId, base] of [[1, toaster], [2, kettle]] as const) {
+      const copies = contents.filter(c => c.sourceId === sourceId);
+      expect(copies.map(c => c.copyIndex).sort()).toEqual(Array.from({ length: quantity }, (_, i) => i));
+      for (const c of copies) {
+        expect(c.height).toBe(220);
+        expect([c.width, c.depth].sort()).toEqual([...base].sort());
+        expect(c.x + c.width).toBeLessThanOrEqual(540);
+        expect(c.z + c.depth).toBeLessThanOrEqual(390);
+      }
+    }
+    for (const box of plan.boxes) {
+      expect(box.weightG).toBe(5000);
+      const [a, b] = box.contents;
+      expect(a.x + a.width <= b.x || b.x + b.width <= a.x
+        || a.z + a.depth <= b.z || b.z + b.depth <= a.z).toBe(true);
+    }
+  });
+
+  it('모든 면으로 돌릴 수 있는 쿠션 6개를 단프라 두 상자에 나눈다', () => {
+    const dimensions = [
+      [219, 153, 263], [274, 254, 222], [272, 204, 187], [303, 178, 181], [310, 160, 196], [214, 274, 221],
+    ];
+    const entries = dimensions.map(([width, depth, height], i) => ({
+      furnitureId: 'cushion-' + i, label: 'CUSHION', quantity: 1, width, depth, height,
+    }));
+    const plan = truckEstimate(entries, 'DAN_PLASTIC_BOX_5');
+    expect(plan.comparisonCost).toBe(102);
+    expect(plan.boxes).toHaveLength(2);
+    const contents = plan.boxes.flatMap(b => b.contents);
+    expect(contents.map(c => c.sourceId).sort()).toEqual(entries.map(e => e.furnitureId));
+    for (const c of contents) {
+      const i = entries.findIndex(e => e.furnitureId === c.sourceId);
+      expect([c.width, c.depth, c.height].sort()).toEqual([...dimensions[i]].sort());
+    }
+  });
+
   it('서로 다른 사진의 옷을 함께 담고 트럭에는 소파와 완성 박스만 보낸다', () => {
     const result = truckEstimate(household);
     expect(result.box).toEqual({ type: 'DAN_PLASTIC_BOX_5', quantity: 1 });
@@ -138,7 +208,7 @@ describe('이삿짐 → 포장 → 트럭 → 접수', () => {
     const dan = truckEstimate([folded], 'DAN_PLASTIC_BOX_5', 'fixture-v1');
     expect(dan.ready).toBe(true);
     expect(dan.box.quantity).toBe(1);
-    expect(dan.versions).toEqual({ model: 'fixture-v1', boxSpec: 1, packing: 2, transport: 5, categorySizes: 1 });
+    expect(dan.versions).toEqual({ model: 'fixture-v1', boxSpec: 1, packing: 5, transport: 5, categorySizes: 1 });
     const post = truckEstimate([folded], 'BOX_5');
     expect(post.cargo).toEqual([folded]);
     expect(post.box.quantity).toBe(0);
