@@ -5,6 +5,11 @@ export type Colors = Readonly<Record<Tone, Faces> & { line: string }>;
 
 export const DIMMED_OPACITY = 0.18;
 export const TRUCK_COLORS = { floor: '#EAF0F6', side: '#F4F7FA', back: '#EDF2F7', line: '#BAC9D6', front: '#8FA3B8' };
+export const TRUCK_BODY = {
+  body: ['#FFFFFF', '#F1F4F7', '#DDE4EB'], frame: ['#7C8B99', '#6B7986', '#586571'],
+  glass: '#6F879B', stripe: '#FF7A4D', tire: '#4A5561', hub: '#D5DDE5', lamp: '#FFE6A8', tail: '#F0584A',
+  shadow: '#EEF1F5', line: '#A9B8C6',
+} as const;
 
 export const BASE_COLORS: Colors = {
   main: ['#F3F6F9', '#DCE4EC', '#C9D4DF'],
