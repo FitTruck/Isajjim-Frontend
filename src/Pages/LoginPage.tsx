@@ -6,10 +6,11 @@ import * as WebBrowser from 'expo-web-browser';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BACKEND_DOMAIN } from '../utils/Server';
 import { loginWithKakaoApp } from '../auth/kakaoApp';
-import { getLastProvider, setLastProvider } from '../auth/tokenStorage';
+import { clearRedirectPath, getLastProvider, setLastProvider } from '../auth/tokenStorage';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../types/navigation';
 import { BrandMark, Wordmark } from '../components/common/Brand';
+import { RoundButton } from '../components/common/MobileUI';
 import { Toast } from '../components/common/Toast';
 
 const providers = [
@@ -38,6 +39,12 @@ export default function LoginPage({ navigation, route }: Props) {
     if (!isLoading && isAuthenticated && navigation.isFocused()) navigation.replace('Main');
   }, [isAuthenticated, isLoading, navigation]);
 
+  const leave = () => {
+    clearRedirectPath();
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.replace('Main');
+  };
+
   const openOAuth = async (provider: typeof providers[number]['id']) => {
     if (provider === 'apple') {
       setMessage('Apple 로그인은 준비 중이에요\n다른 방법으로 로그인해 주세요');
@@ -61,6 +68,9 @@ export default function LoginPage({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <View style={styles.header}>
+        <RoundButton label="로그인하지 않고 돌아가기" icon="close" onPress={leave} />
+      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <BrandMark />
@@ -75,7 +85,7 @@ export default function LoginPage({ navigation, route }: Props) {
             <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={label + '로 시작하기' + (id === 'apple' ? ' (준비 중)' : '')}
               style={[styles.button, {backgroundColor}]} disabled={isLoading} activeOpacity={0.8} onPress={() => openOAuth(id)}>
               <View style={styles.icon}><Image source={source} style={{width, height}} /></View>
-              <Text style={[styles.label, {color}]}>{label}로 시작하기</Text>
+              <Text style={[styles.label, {color}]}>{label}로 시작하기{id === 'apple' && ' (준비 중)'}</Text>
               {lastProvider === id && (
                 <View pointerEvents="none" style={styles.recent}>
                   <Text style={styles.recentText}>최근에 로그인 했어요</Text>
@@ -93,6 +103,7 @@ export default function LoginPage({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   screen: {flex: 1, backgroundColor: 'white'},
+  header: {alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 8},
   content: {flexGrow: 1, alignItems: 'center', paddingHorizontal: 16},
   hero: {flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 40, gap: 16},
   wordmark: {height: 48, justifyContent: 'center'},

@@ -102,11 +102,13 @@ export default function MyChat({ navigation }: Props) {
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>채팅</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.chip} disabled={!hasRooms} onPress={edit}>
-            <Text style={[styles.action, checkedRooms.length > 0 && styles.danger]}>
-              {checkedRooms.length ? '선택 삭제' : editing ? '완료' : '편집'}
-            </Text>
-          </TouchableOpacity>
+          {hasRooms && (
+            <TouchableOpacity accessibilityRole="button" style={styles.chip} onPress={edit}>
+              <Text style={[styles.action, checkedRooms.length > 0 && styles.danger]}>
+                {checkedRooms.length ? '선택 삭제' : editing ? '완료' : '편집'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
         {state === 'loading' ? <PageLoading /> : hasRooms ? (
           <>
