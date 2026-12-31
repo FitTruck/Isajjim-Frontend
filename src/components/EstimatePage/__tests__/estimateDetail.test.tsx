@@ -11,6 +11,7 @@ jest.mock('react-native', () => require('react-native-web/dist/cjs'));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native-web/dist/cjs').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
+jest.mock('expo-blur', () => ({ BlurView: () => null }));
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: require('react-native-web/dist/cjs').View }));
 jest.mock('../../../api/axiosInstance', () => ({}));

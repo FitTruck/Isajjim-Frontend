@@ -47,7 +47,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
       </KeyboardAvoider>
       {notice === 'unavailable' && (
         <ActionSheet title="문의 접수를 준비하고 있어요" confirm="채팅 열기" cancel="닫기" onClose={close} onConfirm={openChat}
-          description={'아직 문의를 보낼 수 없어요.\n이사에 대한 문의는 업체와의 채팅에서 할 수 있어요.'} />
+          description={'아직 문의를 보낼 수 없어요\n이사에 대한 문의는 업체와의\n채팅에서 할 수 있어요'} />
       )}
       {notice === 'voice' && (
         <ActionSheet title="안내" onClose={close}
