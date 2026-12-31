@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { EstimateData } from '../api/estimateApi';
 import { Card, CardScreen, GrayButton, InfoRow, TextButton } from '../components/common/Cards';
 import { brand, PrimaryButton } from '../components/common/MobileUI';
 import { font } from '../components/common/typography';
@@ -9,6 +8,7 @@ import { getEstimate } from '../components/EstimatePage/moveApi';
 import { draftSummary, summaryOf, UNSET } from '../components/EstimatePage/moves';
 import { PackingPreview } from '../components/ResultPage/PackingPreview';
 import { useEstimate } from '../context/EstimateContext';
+import { useLoad } from '../hooks/useLoad';
 import type { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EstimateOffers'>;
@@ -17,26 +17,9 @@ export default function EstimateOffersPage({ navigation, route }: Props) {
   const { estimateId } = route.params;
   const { submitted } = useEstimate();
   const draft = submitted?.estimateId === estimateId ? submitted : null;
-  const [estimate, setEstimate] = useState<EstimateData>();
-  const [failed, setFailed] = useState(false);
-  const turn = useRef(0);
   const hasDraft = !!draft;
-
-  const load = useCallback(async () => {
-    const id = ++turn.current;
-    setFailed(false);
-    try {
-      const data = await getEstimate(estimateId);
-      if (id === turn.current) setEstimate(data);
-    } catch {
-      if (id === turn.current) setFailed(true);
-    }
-  }, [estimateId]);
-
-  useEffect(() => {
-    if (!hasDraft) load();
-    return () => { turn.current++; };
-  }, [hasDraft, load]);
+  const { data: estimate, failed, reload, start } = useLoad(useCallback(() => getEstimate(estimateId), [estimateId]));
+  useEffect(() => hasDraft ? undefined : start(), [hasDraft, start]);
 
   const summary = draft ? draftSummary(draft) : estimate && summaryOf({ estimate });
   const schedule = [summary?.date, ...(draft?.movingTimes ?? [])].filter(Boolean).join(' · ');
@@ -70,7 +53,7 @@ export default function EstimateOffersPage({ navigation, route }: Props) {
         ) : failed ? (
           <>
             <Text style={font(15, 22, 'Regular', '#666')}>요청한 이사 정보를 불러오지 못했어요</Text>
-            <GrayButton label="다시 시도" onPress={load} />
+            <GrayButton label="다시 시도" onPress={reload} />
           </>
         ) : <ActivityIndicator color={brand} accessibilityLabel="불러오는 중" />}
       </Card>

@@ -9,6 +9,7 @@ import { useQuoteRequest } from '../components/PaymentPage/useQuoteRequest';
 import { dateKey } from '../components/UserSelectPage/moveDetails';
 import type { RootStackParamList } from '../types/navigation';
 import { dayText, wonText } from '../utils/moveText';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentResult'>;
 
@@ -24,7 +25,7 @@ export default function PaymentResultPage({ navigation, route }: Props) {
       ? '예약이 취소돼 결제 금액이 환불돼요\n견적 내역에서 확인해 주세요'
       : '이사 예약이 확정됐어요\n결제 금액은 이사가 끝날 때까지 보관돼요';
 
-  const back = () => navigation.canGoBack() ? navigation.goBack() : navigation.replace('MyEstimate');
+  const back = () => goBackOr(navigation, 'MyEstimate');
   const openChat = () => {
     if (quote) navigation.popTo('ChatRoom', { quoteRequestId, targetId: quote.partnerId, targetName: quote.companyName });
     else navigation.popTo('MyChat');

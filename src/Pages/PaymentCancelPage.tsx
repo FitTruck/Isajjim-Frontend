@@ -27,7 +27,7 @@ function cancelNotice({ refundAmount, confirming }: Plan) {
 
 export default function PaymentCancelPage({ navigation, route }: Props) {
   const { quoteRequestId } = route.params;
-  const { request, status, reload, retry } = useQuoteRequest(quoteRequestId);
+  const { request, status, reload } = useQuoteRequest(quoteRequestId);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -90,7 +90,7 @@ export default function PaymentCancelPage({ navigation, route }: Props) {
             <Notice>{cancelNotice(plan)}</Notice>
           </>
         ) : status === 'error' ? (
-          <PageState title="예약 정보를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" action="다시 시도" onAction={retry} />
+          <PageState title="예약 정보를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" action="다시 시도" onAction={reload} />
         ) : status === 'loaded' ? (
           <PageState title={expired ? '직접 취소할 수 있는 기한이 지났어요' : '취소할 예약이 없어요'}
             description={expired ? '이사 당일부터는 업체에 취소를 요청해 주세요' : '이미 취소되거나 완료된 이사인지 확인해 주세요'}

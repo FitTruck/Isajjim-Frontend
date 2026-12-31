@@ -7,6 +7,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { RoundButton } from '../common/MobileUI';
 import { Brand } from '../common/Brand';
 import { font } from '../common/typography';
+import { goBackOr } from '../../utils/goBackOr';
 
 interface Props {
   title?: string;
@@ -17,7 +18,7 @@ interface Props {
 
 export function PartnerHeader() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const back = () => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Main');
+  const back = () => goBackOr(navigation, 'Main');
   return (
     <View style={styles.header}>
       <RoundButton label="뒤로 가기" icon="back" size={44} onPress={back} />

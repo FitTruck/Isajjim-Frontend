@@ -12,6 +12,7 @@ import { ApplicationStatus } from '../components/PartnerPage/ApplicationStatus';
 import { PartnerScreen } from '../components/PartnerPage/PartnerScreen';
 import type { RootStackParamList } from '../types/navigation';
 import type { PartnerApplicationRequest, PartnerProfileResponse } from '../types/partner';
+import { goBackOr } from '../utils/goBackOr';
 
 type State =
   | { phase: 'loading' | 'error' }
@@ -80,7 +81,7 @@ export default function PartnerApplicationPage({ navigation, route }: NativeStac
     if (needsScale) navigation.replace('PartnerSelect');
   }, [needsScale, navigation]);
 
-  const goBack = () => navigation.canGoBack() ? navigation.goBack() : navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+  const goBack = () => goBackOr(navigation, 'Main');
 
   const submit = async (request: PartnerApplicationRequest, application?: PartnerProfileResponse) => {
     try {

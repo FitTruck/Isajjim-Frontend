@@ -5,6 +5,7 @@ import { CardScreen } from '../components/common/Cards';
 import { font } from '../components/common/typography';
 import { Row, Section } from '../components/SettingsPage/SettingsUI';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 const licenses = [
   ['React', 'MIT'],
@@ -21,7 +22,7 @@ const licenses = [
 
 export default function LicensesPage({ navigation }: NativeStackScreenProps<RootStackParamList, 'Licenses'>) {
   return (
-    <CardScreen title="오픈소스 라이선스" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Terms')}>
+    <CardScreen title="오픈소스 라이선스" onBack={() => goBackOr(navigation, 'Terms')}>
       <Section>
         {licenses.map(([name, license], index) => (
           <Row key={name} title={name} last={index === licenses.length - 1}

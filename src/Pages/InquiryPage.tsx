@@ -9,6 +9,7 @@ import { type ConversationMessage, groupMessages } from '../components/MyChatPag
 import MessageBubble from '../components/MyChatPage/MessageBubble';
 import { InquiryComposer } from '../components/SettingsPage/InquiryComposer';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 const SUPPORT_ID = 0;
 const greeting = '안녕하세요, 이사찜이에요.\n궁금한 점을 남겨 주시면 확인하고 답변 드릴게요.';
@@ -40,7 +41,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <KeyboardAvoider style={styles.container}>
-        <MobileHeader title="문의하기" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Settings')} />
+        <MobileHeader title="문의하기" onBack={() => goBackOr(navigation, 'Settings')} />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.messages} showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
           {groupMessages(messages).map(group => (

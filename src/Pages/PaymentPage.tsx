@@ -18,6 +18,7 @@ import { dateKey } from '../components/UserSelectPage/moveDetails';
 import type { RootStackParamList } from '../types/navigation';
 import type { QuoteRequest } from '../types/quote';
 import { dayText, district, vehicleText, wonText } from '../utils/moveText';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Payment'>;
 
@@ -75,7 +76,7 @@ export function PaymentReturnPage({ navigation }: NativeStackScreenProps<RootSta
 
 function PaymentReview({ quoteRequestId, quoteId, returned }: RootStackParamList['Payment'] & { returned?: WebReturn }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { request, estimate, status, reload, retry, setRequest } = useQuoteRequest(quoteRequestId, true);
+  const { request, estimate, status, reload, setRequest } = useQuoteRequest(quoteRequestId, true);
   const [method, setMethod] = useState<PaymentMethod>(returned?.method ?? 'CARD');
   const payment = usePayment({
     quoteRequestId, quoteId, returned, reload, onBooked: setRequest,
@@ -105,8 +106,7 @@ function PaymentReview({ quoteRequestId, quoteId, returned }: RootStackParamList
 
   const back = () => {
     if (phase.step === 'preparing' || phase.step === 'confirming') return;
-    if (navigation.canGoBack()) navigation.goBack();
-    else navigation.replace('MyEstimate');
+    goBackOr(navigation, 'MyEstimate');
   };
   if (phase.step === 'confirming') return <CardScreen title="안전 결제" onBack={back}><Confirming /></CardScreen>;
   if (phase.step === 'unknown') {
@@ -127,7 +127,7 @@ function PaymentReview({ quoteRequestId, quoteId, returned }: RootStackParamList
     return (
       <CardScreen title="안전 결제" onBack={back}>
         {status === 'error' ? (
-          <PageState title="결제 정보를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" action="다시 시도" onAction={retry} />
+          <PageState title="결제 정보를 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" action="다시 시도" onAction={reload} />
         ) : <PageLoading />}
       </CardScreen>
     );

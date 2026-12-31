@@ -5,10 +5,11 @@ import { PageState } from '../components/common/PageState';
 import { noticeDay, notices } from '../components/SettingsPage/notices';
 import { Row, Section } from '../components/SettingsPage/SettingsUI';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 export default function NoticesPage({ navigation }: NativeStackScreenProps<RootStackParamList, 'Notices'>) {
   return (
-    <CardScreen title="공지사항" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Settings')}>
+    <CardScreen title="공지사항" onBack={() => goBackOr(navigation, 'Settings')}>
       {notices.length ? (
         <Section>
           {notices.map(({ id, title, date }, index) => (

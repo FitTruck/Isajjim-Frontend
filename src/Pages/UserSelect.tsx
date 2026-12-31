@@ -16,6 +16,7 @@ import { useAnalysisFailure } from '../components/UserSelectPage/useAnalysisFail
 import { useRememberMove } from '../components/UserSelectPage/useRememberMove';
 import { useEstimate } from '../context/EstimateContext';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'UserSelect'>;
 type Step = 'departureSearch' | 'departure' | 'arrivalSearch' | 'arrival' | 'date';
@@ -91,8 +92,7 @@ function MoveForm({ navigation, route }: Props) {
     Keyboard.dismiss();
     const target = previous[step];
     if (target) setStep(target);
-    else if (navigation.canGoBack()) navigation.goBack();
-    else navigation.replace('Main');
+    else goBackOr(navigation, 'Main');
   }, [navigation, step]);
 
   useFocusEffect(useCallback(() => {

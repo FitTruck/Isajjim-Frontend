@@ -6,6 +6,7 @@ import { Icon } from '../components/common/Icon';
 import { font } from '../components/common/typography';
 import { faqs } from '../components/SettingsPage/faqs';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 // 웹에서도 iOS처럼 단어 중간에서 줄을 나누지 않는다.
 const keepWords = Platform.OS === 'web' ? { wordBreak: 'keep-all' } as object : null;
@@ -26,7 +27,7 @@ function FaqCard({ question, answer, initiallyOpen }: { question: string; answer
 
 export default function FaqPage({ navigation }: NativeStackScreenProps<RootStackParamList, 'Faq'>) {
   return (
-    <CardScreen title="자주 묻는 질문" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Settings')}>
+    <CardScreen title="자주 묻는 질문" onBack={() => goBackOr(navigation, 'Settings')}>
       <View style={{ gap: 12 }}>
         {faqs.map((faq, index) => <FaqCard key={faq.question} {...faq} initiallyOpen={index === 0} />)}
       </View>

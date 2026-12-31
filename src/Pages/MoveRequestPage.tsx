@@ -14,7 +14,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MoveRequest'>;
 
 export default function MoveRequestPage({ navigation, route }: Props) {
   const { quoteRequestId, partnerId, roomId } = route.params;
-  const { request, estimate, status, retry } = useQuoteRequest(quoteRequestId, true);
+  const { request, estimate, status, reload } = useQuoteRequest(quoteRequestId, true);
   const { submitted } = useEstimate();
   const times = request && submitted?.estimateId === request.estimateId && submitted.movingDate === request.movingDate
     ? submitted.movingTimes?.join(' · ') : undefined;
@@ -42,7 +42,7 @@ export default function MoveRequestPage({ navigation, route }: Props) {
           {quote && <AgreementCard key={quote.quoteId} roomId={roomId} quote={quote} since={request.createdDate} />}
         </>
       ) : status === 'loading' ? <PageLoading /> : (
-        <PageState title="요청사항을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" action="다시 시도" onAction={retry} />
+        <PageState title="요청사항을 불러오지 못했어요" description="잠시 후 다시 시도해 주세요" action="다시 시도" onAction={reload} />
       )}
     </CardScreen>
   );

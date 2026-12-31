@@ -32,6 +32,7 @@ import { useRoomDetail } from '../components/MyChatPage/useRoomDetail';
 import { font } from '../components/common/typography';
 import { dateKey } from '../components/UserSelectPage/moveDetails';
 import { vehicleText } from '../utils/moveText';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatRoom'>;
 
@@ -124,8 +125,7 @@ function Conversation({ route, navigation }: Props) {
   });
 
   const leave = () => {
-    if (navigation.canGoBack()) navigation.goBack();
-    else navigation.replace('MyChat');
+    goBackOr(navigation, 'MyChat');
   };
 
   const ready = status === 'loaded' && isFocused;

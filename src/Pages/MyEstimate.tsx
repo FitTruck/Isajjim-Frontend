@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -12,53 +12,44 @@ import { SummaryCard } from '../components/EstimatePage/MoveCards';
 import { canResume, listNote, type Move, summaryOf } from '../components/EstimatePage/moves';
 import { useResume } from '../components/EstimatePage/useResume';
 import { useEstimate } from '../context/EstimateContext';
+import { useLoad } from '../hooks/useLoad';
 import type { RootStackParamList } from '../types/navigation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyEstimate'>;
 
+async function loadMyMoves() {
+  const userId = getMyUserId();
+  return { userId, moves: await loadMoves() };
+}
+
 function useMoves() {
-  const [moves, setMoves] = useState<Move[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [refreshing, setRefreshing] = useState(false);
-  const loadedFor = useRef<number | null>(undefined);
-  const turn = useRef(0);
-
-  const load = useCallback(async (refresh = false) => {
-    const id = ++turn.current;
-    const user = getMyUserId();
-    const keep = loadedFor.current === user;
-    setRefreshing(refresh);
-    if (!refresh && !keep) setState('loading');
-    try {
-      const next = await loadMoves();
-      if (id !== turn.current) return;
-      loadedFor.current = user;
-      setMoves(next);
-      setState('ready');
-    } catch {
-      if (id !== turn.current || (keep && !refresh)) return;
-      loadedFor.current = undefined;
-      setState('error');
-    } finally {
-      if (id === turn.current) setRefreshing(false);
-    }
-  }, []);
-
+  const { data, loading, failed, reload, start } = useLoad(loadMyMoves);
+  const [pulled, setPulled] = useState(false);
   useFocusEffect(useCallback(() => {
-    load();
-    return () => {
-      turn.current++;
-      setRefreshing(false);
-    };
-  }, [load]));
+    setPulled(false);
+    return start();
+  }, [start]));
 
-  return { moves, state, refreshing, load };
+  // 계정이 바뀌면 이전 계정의 목록을 보여 주지 않는다.
+  const moves = data?.userId === getMyUserId() ? data?.moves : undefined;
+  const load = (pull: boolean) => {
+    setPulled(pull);
+    void reload();
+  };
+  return {
+    moves,
+    // 화면에 들어오며 다시 읽다 실패하면 가진 목록을 그대로 보여 준다.
+    failed: failed && (pulled || !moves),
+    refreshing: loading && pulled,
+    refresh: () => load(true),
+    retry: () => load(!!moves),
+  };
 }
 
 export default function MyEstimate({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { requestData } = useEstimate();
-  const { moves, state, refreshing, load } = useMoves();
+  const { moves, failed, refreshing, refresh, retry } = useMoves();
   const resume = useResume();
 
   const open = (move: Move) => {
@@ -66,12 +57,12 @@ export default function MyEstimate({ navigation }: Props) {
     else navigation.navigate('EstimateDetail', { estimateId: move.estimate.estimateId });
   };
 
-  const placeholder = state === 'loading' ? <PageLoading /> : state === 'error' ? (
+  const placeholder = failed ? (
     <PageState
       title="내역을 불러오지 못했어요" description={'일시적인 문제가 발생했어요. 잠시 후\n다시 시도해 주세요.'}
-      action="다시 시도" onAction={() => load()}
+      action="다시 시도" onAction={retry}
     />
-  ) : (
+  ) : !moves ? <PageLoading /> : (
     <PageState
       title="아직 견적이 없어요" description={'이삿짐을 촬영하면\n맞춤 이사 견적을 찾아드려요'}
       action="견적 신청하기" onAction={() => navigation.navigate('Upload')}
@@ -86,11 +77,11 @@ export default function MyEstimate({ navigation }: Props) {
           <NotificationBell />
         </View>
         <FlatList
-          data={state === 'ready' ? moves : []} extraData={requestData}
+          data={failed ? [] : moves} extraData={requestData}
           keyExtractor={({ estimate }) => String(estimate.estimateId)}
           contentContainerStyle={[styles.list, { paddingBottom: 100 + insets.bottom }]}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={brand} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={brand} />}
           ListEmptyComponent={placeholder}
           renderItem={({ item }) => (
             <Pressable accessibilityRole="button" onPress={() => open(item)} style={({ pressed }) => pressed && styles.pressed}>

@@ -12,6 +12,7 @@ import LeaveSheet from '../components/ResultPage/LeaveSheet';
 import TruckSummary from '../components/ResultPage/TruckSummary';
 import { useInventory } from '../components/ResultPage/useInventory';
 import { useTruckEstimate } from '../components/ResultPage/useTruckEstimate';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
 
@@ -35,8 +36,7 @@ export default function Result({ navigation }: Props) {
 
   function onBack() {
     if (review) setReview(false);
-    else if (navigation.canGoBack()) navigation.goBack();
-    else navigation.replace('Main');
+    else goBackOr(navigation, 'Main');
   }
 
   useEffect(() => {
