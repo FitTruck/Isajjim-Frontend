@@ -3,7 +3,7 @@ import api from '../../api/axiosInstance';
 import { useEstimate } from '../../context/EstimateContext';
 import type { BoxType } from '../../packing/boxSpecs';
 import { useFreshPhotos } from '../EstimatePage/useFreshPhotos';
-import { addedBox, type Entry, type InventoryImage, type LoadPlan, type Row, rowsFor, truckLabel } from './inventory';
+import { addedBox, type Entry, type InventoryImage, type LoadPlan, type Row, truckLabel } from './inventory';
 
 const NO_IMAGES: InventoryImage[] = [];
 
@@ -23,11 +23,9 @@ export function useInventory() {
       if (prev?.estimateId !== estimateId || !prev?.analysisResult) return prev;
       const original = prev.analysisResult;
       const next: InventoryImage[] = original.data.images.map(change);
-      const items = next.flatMap(img => img.furnitureList ?? []).filter(entry => entry.quantity > 0);
       return {
         ...prev,
         analysisResult: { ...original, data: { ...original.data, images: next } },
-        items: rowsFor(items, true).map(({ name, quantity }) => ({ name, quantity })),
         loadPlan: undefined,
         truckInfo: null,
       };

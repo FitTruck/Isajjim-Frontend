@@ -228,7 +228,6 @@ function* arrangements(items: OBBItem[], truck: Vehicle, allowFloorRetry = true)
   yield {
     success: !unplacedItems.length, truckType: type, placedItems, unplacedItems,
     volumeUtilization: Math.round(placedItems.reduce((v, b) => v + volume(b), 0) / volume(actual) * 1000) / 10,
-    message: placedItems.length + '개 배치, ' + unplacedItems.length + '개 미배치',
   };
 }
 
@@ -546,12 +545,9 @@ export function packMultiTruck(items: OBBItem[], options: PackingOptions = {}): 
     .sort((a, b) => TRUCK_ORDER.indexOf(b.type) - TRUCK_ORDER.indexOf(a.type));
   const loaded = new Set(trucks.flatMap(t => t.placements.map(p => p.itemId)));
   const unplacedItems = items.filter(item => !loaded.has(item.id)).map(item => item.id);
-  const summary = trucks.map(t => `${t.type}(${t.utilization}%)`).join(' + ');
   return {
     success: !unplacedItems.length, trucks, totalTrucks: trucks.length, unplacedItems,
     cost: trucks.reduce((total, t) => total + vehicles.find(v => v.type === t.type)!.cost, 0),
     tightFit: cheaperSingleTruck(items, unplacedItems.length ? Infinity : fleet.cost, options, true)?.truckType,
-    message: unplacedItems.length ? `배치 불가: ${unplacedItems.length}개`
-      : trucks.length ? `${trucks.length}대 필요: ${summary}` : '배치할 아이템 없음',
   };
 }

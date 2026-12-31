@@ -22,7 +22,7 @@ describe('주소를 입력하는 동안의 분석 감시', () => {
     watchAnalysis.mockReturnValue(stop);
   });
 
-  it('완료되면 수량이 있는 짐을 한글 이름으로 바꾼 결과를 넘긴다', () => {
+  it('완료되면 분석 결과를 넘긴다', () => {
     const analysis = {
       data: {
         estimateId: 17,
@@ -33,7 +33,7 @@ describe('주소를 입력하는 동안의 분석 감시', () => {
       },
     };
     start().onComplete(analysis);
-    expect(complete.mock.calls).toEqual([[{ items: [{ name: '베개', quantity: 2 }], analysisResult: analysis }]]);
+    expect(complete.mock.calls).toEqual([[{ analysisResult: analysis }]]);
     expect(failed).not.toHaveBeenCalled();
   });
 
