@@ -14,6 +14,7 @@ import NotificationRow from '../components/NotificationsPage/NotificationRow';
 import { useNotifications } from '../components/NotificationsPage/useNotifications';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
@@ -47,7 +48,7 @@ function NotificationList({ navigation }: Pick<Props, 'navigation'>) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.page}>
       <View style={styles.container}>
-        <MobileHeader title="알림" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main')} />
+        <MobileHeader title="알림" onBack={() => goBackOr(navigation, 'Main')} />
         {items ? (
           <SectionList
             sections={groupByDay(items)}

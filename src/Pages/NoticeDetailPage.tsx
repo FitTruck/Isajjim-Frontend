@@ -6,11 +6,12 @@ import { PageState } from '../components/common/PageState';
 import { font } from '../components/common/typography';
 import { noticeDay, notices } from '../components/SettingsPage/notices';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 export default function NoticeDetailPage({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'NoticeDetail'>) {
   const notice = notices.find(({ id }) => id === route.params.noticeId);
   return (
-    <CardScreen title="공지사항" onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Notices')}>
+    <CardScreen title="공지사항" onBack={() => goBackOr(navigation, 'Notices')}>
       {notice ? (
         <Card>
           <View style={{ gap: 4 }}>

@@ -7,11 +7,12 @@ import { font } from '../components/common/typography';
 import { ReviewCard } from '../components/Home/CompanyParts';
 import { reviews, sampleNotice, showSamples } from '../components/Home/sampleCompanies';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Reviews'>;
 
 export default function ReviewsPage({ navigation }: Props) {
-  const back = () => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Main');
+  const back = () => goBackOr(navigation, 'Main');
   if (!showSamples) {
     return (
       <CardScreen title="이사찜 후기" onBack={back}>

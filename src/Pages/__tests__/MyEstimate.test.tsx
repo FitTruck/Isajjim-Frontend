@@ -9,6 +9,8 @@ import { mockNavigation, mockScreenEnvironment, Navigation } from '../../testing
 const getEstimates = jest.fn<() => Promise<object[]>>();
 const getQuoteRequests = jest.fn<() => Promise<object[]>>();
 let navigation: Navigation;
+const visits = new Set<() => void>();
+const enter = () => visits.forEach(visit => visit());
 
 const location = (address: string) => ({ address, detailAddress: '101호' });
 const older = {
@@ -41,6 +43,22 @@ async function show() {
   jest.doMock('../../api/quoteApi', () => ({ getQuoteRequests }));
   jest.doMock('../../api/notificationApi', () => ({ getUnreadNotificationCount: async () => 0 }));
   jest.doMock('../../auth/tokenStorage', () => ({ getMyUserId: () => 1, setRedirectPath: () => {} }));
+  jest.doMock('@react-navigation/native', () => ({
+    useNavigation: () => navigation,
+    useFocusEffect: (effect: () => void | (() => void)) => {
+      const { useEffect, useState } = require('react');
+      const [visit, setVisit] = useState(0);
+      useEffect(() => {
+        const next = () => setVisit((count: number) => count + 1);
+        visits.add(next);
+        return () => { visits.delete(next); };
+      }, []);
+      useEffect(effect, [effect, visit]);
+    },
+  }));
+  const RefreshControl = ({ refreshing, onRefresh, children }: { refreshing: boolean; onRefresh: () => void; children?: React.ReactNode }) =>
+    <div><button aria-label="당겨서 새로고침" aria-busy={refreshing} onClick={onRefresh} />{children}</div>;
+  jest.doMock('react-native', () => ({ ...jest.requireActual<object>('react-native-web'), RefreshControl }));
   const MyEstimate = require('../MyEstimate').default;
   render(<MyEstimate navigation={navigation} route={{ key: 'MyEstimate', name: 'MyEstimate' }} />);
   await act(async () => {});
@@ -79,6 +97,25 @@ describe('견적 이력 화면', () => {
     await act(async () => { fireEvent.click(screen.getByText('다시 시도')); });
     expect(getEstimates).toHaveBeenCalledTimes(2);
     expect(cards()).toHaveLength(1);
+  });
+
+  it('다시 들어와 읽다가 실패하면 가진 목록을 그대로 보여 준다', async () => {
+    getEstimates.mockResolvedValueOnce([older]).mockRejectedValue(new Error('offline'));
+    await show();
+    await act(async () => enter());
+    expect(getEstimates).toHaveBeenCalledTimes(2);
+    expect(cards()).toHaveLength(1);
+    expect(screen.queryByText('내역을 불러오지 못했어요')).toBeNull();
+  });
+
+  it('당겨서 새로고침하다 실패하면 알려 주고 다시 시도할 수 있다', async () => {
+    getEstimates.mockResolvedValueOnce([older]).mockRejectedValueOnce(new Error('offline')).mockResolvedValue([older, newer]);
+    await show();
+    await act(async () => { fireEvent.click(screen.getByLabelText('당겨서 새로고침')); });
+    expect(screen.getByText('내역을 불러오지 못했어요')).toBeTruthy();
+    expect(screen.getByLabelText('당겨서 새로고침').getAttribute('aria-busy')).toBe('false');
+    await act(async () => { fireEvent.click(screen.getByText('다시 시도')); });
+    expect(cards()).toHaveLength(2);
   });
 
   it('요청한 견적을 누르면 견적 상세로 간다', async () => {

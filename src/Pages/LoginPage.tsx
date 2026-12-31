@@ -13,6 +13,7 @@ import type { RootStackParamList } from '../types/navigation';
 import { BrandMark, Wordmark } from '../components/common/Brand';
 import { RoundButton } from '../components/common/MobileUI';
 import { Toast } from '../components/common/Toast';
+import { goBackOr } from '../utils/goBackOr';
 
 const providers = [
   { id: 'apple', label: 'Apple', backgroundColor: '#000', color: '#fff', source: require('../../assets/figma/0eaf5073568b368b.svg'), width: 17.3, height: 21.26 },
@@ -44,8 +45,7 @@ export default function LoginPage({ navigation, route }: Props) {
 
   const leave = () => {
     clearRedirectPath();
-    if (navigation.canGoBack()) navigation.goBack();
-    else navigation.replace('Main');
+    goBackOr(navigation, 'Main');
   };
 
   const openOAuth = async (provider: typeof providers[number]['id']) => {

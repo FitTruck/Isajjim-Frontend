@@ -15,6 +15,7 @@ import { submitPhotos } from '../components/MainPage/estimatePhotos';
 import { readDroppedPhotos } from '../components/MainPage/droppedPhotos';
 import { transferMoveDraft } from '../components/UserSelectPage/moveDraft';
 import { getMyUserId } from '../auth/tokenStorage';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Upload'>;
 type Stage = 'camera' | 'gallery' | 'review' | 'analysis';
@@ -128,8 +129,7 @@ export default function MainScreen({ navigation }: Props) {
     setError('');
     if (stage === 'analysis') setStage('gallery');
     else if (stage !== 'camera') setStage('camera');
-    else if (navigation.canGoBack()) navigation.goBack();
-    else navigation.replace('Main');
+    else goBackOr(navigation, 'Main');
   }, [stage, navigation]);
 
   useEffect(() => {

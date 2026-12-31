@@ -8,12 +8,13 @@ import { font } from '../components/common/typography';
 import { CompanyList } from '../components/Home/CompanyParts';
 import { companies, sampleNotice, showSamples } from '../components/Home/sampleCompanies';
 import type { RootStackParamList } from '../types/navigation';
+import { goBackOr } from '../utils/goBackOr';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PartnerSearch'>;
 
 export default function PartnerSearchPage({ navigation }: Props) {
   const startEstimate = useStartEstimate();
-  const back = () => navigation.canGoBack() ? navigation.goBack() : navigation.replace('Main');
+  const back = () => goBackOr(navigation, 'Main');
   if (!showSamples) {
     return (
       <CardScreen title="이사 업체 둘러보기" onBack={back}>

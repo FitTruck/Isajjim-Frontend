@@ -8,6 +8,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { MobileHeader, NotificationBell } from '../common/MobileUI';
 import { font } from '../common/typography';
 import type { Account } from './profile';
+import { goBackOr } from '../../utils/goBackOr';
 
 export function SettingsScreen({ title, children }: { title?: string; children: ReactNode }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -15,7 +16,7 @@ export function SettingsScreen({ title, children }: { title?: string; children: 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.page}>
       <View style={styles.container}>
-        {title ? <MobileHeader title={title} onBack={() => navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Settings')} /> : (
+        {title ? <MobileHeader title={title} onBack={() => goBackOr(navigation, 'Settings')} /> : (
           <View style={styles.header}>
             <Text style={styles.heading}>마이페이지</Text>
             <NotificationBell />
