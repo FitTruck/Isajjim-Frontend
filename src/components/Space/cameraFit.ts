@@ -14,13 +14,26 @@ const toward = unit(DIRECTION);
 const right = unit(cross([0, 1, 0], toward));
 const up = cross(toward, right);
 
-export function fitCamera(center: Vector, size: Vector, aspect: number): Vector {
+/** 모든 점이 화면에 들어오도록 원점에서 카메라까지 떨어뜨린 위치 */
+function standBack(points: Vector[], aspect: number): Vector {
   const vertical = Math.tan(CAMERA_FOV * Math.PI / 360) * FILL;
   const horizontal = vertical * aspect;
+  const distance = Math.max(...points.map(point => dot(point, toward)
+    + Math.max(Math.abs(dot(point, right)) / horizontal, Math.abs(dot(point, up)) / vertical)));
+  return scale(toward, distance);
+}
+
+export function fitCamera(center: Vector, size: Vector, aspect: number): Vector {
   const corners = [-0.5, 0.5].flatMap(x => [-0.5, 0.5].flatMap(y => [-0.5, 0.5].map(
     (z): Vector => [x * size[0], y * size[1], z * size[2]])));
-  const distance = Math.max(...corners.map(corner => dot(corner, toward)
-    + Math.max(Math.abs(dot(corner, right)) / horizontal, Math.abs(dot(corner, up)) / vertical)));
-  const offset = scale(toward, distance);
+  const offset = standBack(corners, aspect);
   return [center[0] + offset[0], center[1] + offset[1], center[2] + offset[2]];
+}
+
+/** 원점에 놓인 상자를 한 바퀴 돌려도 잘리지 않는 카메라 위치 */
+export function fitTurningCamera([width, height, depth]: Vector, aspect: number): Vector {
+  const radius = Math.hypot(width, depth) / 2;
+  const sweep = Array.from({ length: 72 }, (_, i) => i * Math.PI / 36).flatMap(angle => [-0.5, 0.5].map(
+    (y): Vector => [radius * Math.cos(angle), y * height, radius * Math.sin(angle)]));
+  return standBack(sweep, aspect);
 }

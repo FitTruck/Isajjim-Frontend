@@ -1,23 +1,13 @@
 import React, { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
-import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { supports3D } from '../Space/supports3D';
 import { LoadPlan, loadRows, Row } from './inventory';
 import PackingViewer from './PackingViewer';
 import TruckPager from './TruckPager';
 
 export interface PackingHandle {
   show: (row: Row) => void;
-}
-
-function supports3D() {
-  if (Platform.OS !== 'web') return true;
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return !!gl;
-  } catch {
-    return false;
-  }
 }
 
 export const PackingPreview = forwardRef<PackingHandle, { plan: LoadPlan }>(function PackingPreview({ plan }, ref) {

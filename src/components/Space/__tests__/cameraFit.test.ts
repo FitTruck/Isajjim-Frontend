@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import * as THREE from 'three';
 import { TRUCK_DIMENSIONS } from '../../../types/simulation';
-import { CAMERA_FOV, fitCamera } from '../cameraFit';
+import { CAMERA_FOV, fitCamera, fitTurningCamera } from '../cameraFit';
 
 function projected(size: [number, number, number], aspect: number) {
   const center = new THREE.Vector3(3, size[1] / 2, 0);
@@ -22,6 +22,22 @@ describe('트럭 전체가 보이는 카메라 위치', () => {
       const reach = Math.max(...projected(size, aspect).map(p => Math.max(Math.abs(p.x), Math.abs(p.y))));
       expect(reach).toBeLessThanOrEqual(1);
       expect(reach).toBeGreaterThan(0.85);
+    }
+  });
+
+  it.each([1, 4 / 3])('화면 비율 %s에서 트럭을 어느 각도로 돌려도 잘리지 않는다', aspect => {
+    for (const size of trucks) {
+      const camera = new THREE.PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 1000);
+      camera.position.set(...fitTurningCamera(size, aspect));
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const reaches = Array.from({ length: 360 }, (_, degree) => Math.max(...[-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => {
+        const p = new THREE.Vector3(x * size[0] / 2, y * size[1] / 2, z * size[2] / 2)
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), degree * Math.PI / 180).project(camera);
+        return Math.max(Math.abs(p.x), Math.abs(p.y));
+      })))));
+      expect(Math.max(...reaches)).toBeLessThanOrEqual(1);
+      expect(Math.max(...reaches)).toBeGreaterThan(0.85);
     }
   });
 });
