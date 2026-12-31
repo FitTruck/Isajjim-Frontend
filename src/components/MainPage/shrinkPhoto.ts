@@ -16,10 +16,10 @@ export function shrunkSize({ width, height }: Size): Size | null {
 
 export function uploadExtension(photo: UploadedImage): string {
   const original = photo.fileName.match(/\.\w+$/)?.[0];
-  return Platform.OS === 'web' && !shrunkSize(photo) && original || '.jpg';
+  return Platform.OS === 'web' && !photo.width && original || '.jpg';
 }
 
-async function shrinkOnWeb(uri: string, { width, height }: Size): Promise<Prepared> {
+async function redrawOnWeb(uri: string, { width, height }: Size): Promise<Prepared> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const element = new window.Image();
     element.onerror = () => reject(new Error('Unreadable image'));
@@ -40,11 +40,11 @@ async function shrinkOnWeb(uri: string, { width, height }: Size): Promise<Prepar
   return { localUri: URL.createObjectURL(blob), mimeType: 'image/jpeg', width, height };
 }
 
-export async function preparePhoto(photo: UploadedImage): Promise<Prepared> {
+export async function preparePhoto(photo: Prepared): Promise<Prepared> {
   const size = shrunkSize(photo);
   if (Platform.OS === 'web') {
     const { localUri, mimeType, width, height } = photo;
-    return size ? shrinkOnWeb(localUri, size) : { localUri, mimeType, width, height };
+    return width ? redrawOnWeb(localUri, size ?? photo) : { localUri, mimeType, width, height };
   }
   const resize = photo.width >= photo.height ? { width: MAX_EDGE } : { height: MAX_EDGE };
   const { uri, width, height } = await ImageManipulator.manipulateAsync(

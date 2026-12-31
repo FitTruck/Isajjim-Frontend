@@ -44,17 +44,38 @@ describe('업로드 전 사진 축소', () => {
       .toEqual([[{ resize: { width: 2048 } }], [{ resize: { height: 2048 } }], []]);
   });
 
-  it('작은 웹 사진은 원본 그대로 올린다', async () => {
+  it('웹에서는 작은 사진도 다시 그려 위치 정보를 지운다', async () => {
     mockPlatform.OS = 'web';
-    const { localUri, mimeType, width, height } = photo(1024, 682);
-    await expect(preparePhoto(photo(1024, 682))).resolves.toEqual({ localUri, mimeType, width, height });
-    expect(manipulateAsync).not.toHaveBeenCalled();
+    const drawImage = jest.fn();
+    const canvas = {
+      width: 0, height: 0, getContext: () => ({ fillRect: jest.fn(), drawImage }),
+      toBlob: (done: (blob: Blob) => void) => done(new Blob(['redrawn'])),
+    };
+    class LoadedImage { onload = () => {}; set src(_uri: string) { this.onload(); } }
+    Object.assign(globalThis, { window: { Image: LoadedImage }, document: { createElement: () => canvas } });
+    const createObjectURL = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:redrawn');
+    try {
+      await expect(preparePhoto(photo(1024, 682))).resolves.toEqual({
+        localUri: 'blob:redrawn', mimeType: 'image/jpeg', width: 1024, height: 682,
+      });
+      expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1024, 682);
+    } finally {
+      createObjectURL.mockRestore();
+      Reflect.deleteProperty(globalThis, 'window');
+      Reflect.deleteProperty(globalThis, 'document');
+    }
+  });
+
+  it('브라우저가 열지 못하는 사진은 원본을 올린다', async () => {
+    mockPlatform.OS = 'web';
+    const { localUri, mimeType, width, height } = photo(0, 0, 'phone.heic');
+    await expect(preparePhoto(photo(0, 0, 'phone.heic'))).resolves.toEqual({ localUri, mimeType, width, height });
   });
 
   it('파일 이름의 형식이 실제로 올리는 형식과 같다', () => {
     expect(uploadExtension(photo(1024, 682))).toBe('.jpg');
     mockPlatform.OS = 'web';
-    expect(uploadExtension(photo(1024, 682))).toBe('.png');
+    expect(uploadExtension(photo(1024, 682))).toBe('.jpg');
     expect(uploadExtension(photo(8064, 6048))).toBe('.jpg');
     expect(uploadExtension(photo(0, 0, 'phone.heic'))).toBe('.heic');
     expect(uploadExtension(photo(10, 10, 'unnamed'))).toBe('.jpg');
