@@ -21,12 +21,13 @@ export function floorNeed(item: OBBItem, space: TruckPreset) {
 
 /**
  * 싣는 순서와 자세를 조금씩 바꾸며 남는 짐이 줄어드는 방향으로 다시 싣는다.
+ * missedFirst면 옮길 때 넷 중 하나는 싣지 못한 짐을 골라 앞당긴다. 짐이 많을 때 한 대로 합치는 배치를 더 잘 찾는다.
  * 더 나은 배치가 나올 때마다 accept를 부르고, true를 받으면 멈춘다.
  * 실제로 시도한 횟수를 돌려준다.
  */
 export function* reorderLoad(
   items: OBBItem[], space: TruckPreset, rules: LoadOptions, tries: number,
-  accept: (result: PackingResult) => Steps<boolean>,
+  accept: (result: PackingResult) => Steps<boolean>, missedFirst = false,
 ): Steps<number> {
   const random = seededRandom();
   const pick = (n: number) => Math.floor(random() * n);
@@ -40,6 +41,7 @@ export function* reorderLoad(
   const carried = items.some(item => item.carry);
   let layout: LoadOptions = { preferWall: true, rear: carried ? 'lane' : undefined };
   let left = Infinity;
+  let missed: number[] = [];
 
   for (let n = 1; n <= tries; n++) {
     yield;
@@ -47,8 +49,10 @@ export function* reorderLoad(
     let nextLoad = load, nextLayout = layout;
     if (n > 1) {
       for (let moves = 1 + pick(3); moves > 0; moves--) {
-        const [moved] = nextOrder.splice(pick(nextOrder.length), 1);
-        nextOrder.splice(pick(nextOrder.length + 1), 0, moved);
+        const early = missedFirst && missed.length && random() < 0.25 ? missed[pick(missed.length)] : undefined;
+        const from = early === undefined ? pick(nextOrder.length) : nextOrder.indexOf(early);
+        const [moved] = nextOrder.splice(from, 1);
+        nextOrder.splice(early === undefined ? pick(nextOrder.length + 1) : pick(from + 1), 0, moved);
       }
       if (movable.length && random() < 0.5) {
         const i = movable[pick(movable.length)];
@@ -65,6 +69,8 @@ export function* reorderLoad(
     if (nextLeft > left) continue;
     const better = nextLeft < left;
     [order, load, layout, left] = [nextOrder, nextLoad, nextLayout, nextLeft];
+    const unplaced = new Set(result.unplacedItems);
+    missed = order.filter(index => unplaced.has(items[index].id));
     if (better && canLoadInOrder(result.placedItems, space) && (yield* accept(result))) return n;
   }
   return tries;

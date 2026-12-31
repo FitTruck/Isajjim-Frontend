@@ -203,3 +203,33 @@ describe('상부 적재 제한', () => {
     expect(result.unplacedItems).toEqual(['soft']);
   });
 });
+
+describe('박스 규격 자동 선택', () => {
+  it('박스 규격을 자동으로 고르면 직접 고를 때보다 비싸지 않다', () => {
+    // 처음 실어 본 결과는 두 규격 모두 5톤이고, 다시 실어 보면 우체국 5호만 1톤 2대가 된다.
+    const cargo: [string, number, number, number, number?][] = [
+      ['TV', 1670, 120, 870], ['DINING_TABLE', 1900, 830, 700], ['AUTOMATIC_WASHER', 590, 700, 820],
+      ['AUTOMATIC_WASHER', 820, 530, 660], ['MATTRESS', 1440, 1060, 300], ['TV', 1150, 120, 670],
+      ['MATTRESS', 1500, 1520, 210], ['COFFEE_TABLE', 1190, 540, 530], ['REFRIGERATOR', 640, 690, 1410],
+      ['DRESSER', 930, 480, 1190, 2], ['SOFA', 2450, 980, 850], ['KETTLE', 180, 190, 300, 2], ['KETTLE', 230, 240, 280],
+    ];
+    const entries = cargo.map(([label, width, depth, height, quantity = 1], furnitureId) =>
+      ({ furnitureId, label, width, depth, height, quantity }));
+    const chosen = (['BOX_5', 'DAN_PLASTIC_BOX_5'] as const).map(type => truckEstimate(entries, type).comparisonCost);
+    expect(chosen[0]).not.toBe(chosen[1]);
+    expect(truckEstimate(entries).comparisonCost).toBe(Math.min(...chosen));
+  });
+});
+
+describe('여러 대로 나뉜 짐', () => {
+  // 이전에는 모두 2.5톤 2대(비교 비용 320)를 추천했다. 5톤 1대는 250이다.
+  it.each([
+    [{ AUTOMATIC_WASHER: 2, MATTRESS: 1, BED: 3, DRESSER: 3, DESK: 1 }],
+  ])('%j은 5톤 한 대에 싣는다', quantities => {
+    const plan = truckEstimate(Object.entries(quantities).map(([label, quantity], index) => ({
+      furnitureId: index + 1, label, quantity,
+    })));
+    expect(plan.ready).toBe(true);
+    expect(plan.trucks).toEqual([{ type: '5ton', quantity: 1 }]);
+  });
+});

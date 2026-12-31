@@ -1,7 +1,7 @@
 import { finish, type Steps } from '../utils/steps';
 import { canLoadInOrder, loadingRoom, requiredWidth } from './access';
 import {
-  DEFAULT_TRUCK_COSTS, EXTRA_ROOM_CM, REORDER_FLOOR_RATIO, REORDER_TRIES, TOLERANCE, TRUCK_ORDER, TRUCK_PRESETS,
+  DEFAULT_TRUCK_COSTS, EXTRA_ROOM_CM, MERGE_ITEMS, MERGE_TRIES, REORDER_FLOOR_RATIO, REORDER_TRIES, TOLERANCE, TRUCK_ORDER, TRUCK_PRESETS,
   WORK_CLEARANCE_CM, WORK_SUPPORT_RATIO, WORK_VOLUME_RATIO,
 } from './constants';
 import { extremePointsPack, fittingPoses, loadingKey, sideWallPose } from './loadTruck';
@@ -470,7 +470,7 @@ function placedIn(truck: Vehicle, { placedItems }: PackingResult): TruckPlacemen
 }
 
 // 한두 대에 나눠 실은 짐을 다시 섞어 더 싼 차로 옮길 수 있는지 확인한다.
-function* repack(items: OBBItem[], choices: Vehicle[][], budget: { tries: number }): Steps<TruckPlacement[] | undefined> {
+function* repack(items: OBBItem[], choices: Vehicle[][], budget: { tries: number }, merging = false): Steps<TruckPlacement[] | undefined> {
   const options = choices.filter(trucks => mayHold(items, trucks));
   for (const [i, [first, second]] of options.entries()) {
     const tries = Math.ceil(budget.tries / (options.length - i));
@@ -491,7 +491,7 @@ function* repack(items: OBBItem[], choices: Vehicle[][], budget: { tries: number
       if (!other.success) return false;
       found = [placedIn(first, result), placedIn(second, other)];
       return true;
-    });
+    }, merging);
     if (found) return found;
     if (budget.tries <= 0) return;
   }
@@ -501,6 +501,12 @@ function* improveFleet(original: TruckPlacement[], items: OBBItem[], vehicles: V
   const byId = new Map(items.map(item => [item.id, item]));
   const costOf = (trucks: TruckPlacement[]) =>
     trucks.reduce((sum, t) => sum + vehicles.find(v => v.type === t.type)!.cost, 0);
+  if (original.length > 1 && new Set(items.map(loadingKey)).size > 1) {
+    // 여러 대로 나뉘었으면 더 싼 큰 차 한 대로 합칠 수 있는지부터 넉넉히 찾아본다.
+    const singles = vehicles.filter(truck => truck.cost < costOf(original)).map(truck => [truck]);
+    const merged = yield* repack(items, singles, { tries: Math.min(MERGE_TRIES, Math.ceil(MERGE_ITEMS / items.length)) }, true);
+    if (merged) return merged;
+  }
   const budget = { tries: REORDER_TRIES };
   let trucks = original;
   let improved = true;
