@@ -35,7 +35,7 @@ export default function Space3D({ furniture, packing, instantResult = false, hig
   const { truckIdx, visibleItemIds, completed } = useLoadingMotion(trucks, instantResult);
 
   const orbitControlsRef = useRef<any>(null);
-  const { zoomDeltaRef, pinchResponder } = usePinchZoom(orbitControlsRef);
+  const { zoomDeltaRef, pinchResponder } = usePinchZoom();
   const [aspect, setAspect] = useState(1);
   const cameraPosition = useMemo(() => {
     const { center, size } = sceneBounds(trucks);

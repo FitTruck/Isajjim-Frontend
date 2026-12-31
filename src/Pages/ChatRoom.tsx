@@ -63,7 +63,6 @@ function Conversation({ route, navigation }: Props) {
   const [previewUri, setPreviewUri] = useState<string>();
   const [menu, setMenu] = useState<'menu' | 'block'>();
   const [notice, setNotice] = useState('');
-  const [keyboard, setKeyboard] = useState(false);
   const list = useRef<FlatList<MessageGroup>>(null);
   const scrollPending = useRef(true);
   const fromEnd = useRef(0);
@@ -82,12 +81,8 @@ function Conversation({ route, navigation }: Props) {
 
   useEffect(() => {
     if (!isFocused) return;
-    const show = Keyboard.addListener('keyboardDidShow', () => {
-      setKeyboard(true);
-      list.current?.scrollToEnd({ animated: true });
-    });
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
-    return () => { show.remove(); hide.remove(); };
+    const show = Keyboard.addListener('keyboardDidShow', () => list.current?.scrollToEnd({ animated: true }));
+    return () => show.remove();
   }, [isFocused]);
 
   const loadMore = async () => {
@@ -131,7 +126,7 @@ function Conversation({ route, navigation }: Props) {
   const ready = status === 'loaded' && isFocused;
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <KeyboardAvoider style={styles.container}>
+      <KeyboardAvoider style={styles.container} bottomInset={insets.bottom}>
         {status === 'loading' ? <ActivityIndicator style={styles.flex} color="#FF480E" /> : status === 'error' ? (
           <View style={styles.error}>
             <Text style={styles.errorText}>채팅방을 불러오지 못했어요</Text>
@@ -186,7 +181,7 @@ function Conversation({ route, navigation }: Props) {
           </View>
         ) : (
           <MessageComposer
-            enabled={ready} isSendingImages={isSending} paddingBottom={12 + (keyboard ? 0 : insets.bottom)}
+            enabled={ready} isSendingImages={isSending} paddingBottom={12 + insets.bottom}
             onSend={text => send(text, 'TEXT')} onPickImages={() => { if (roomId) void sendPhotos(); }}
             onVoiceHelp={() => setNotice('메시지 입력란을 누른 후 기기의 키보드에서 음성 입력을 선택해 주세요.')}
           />
