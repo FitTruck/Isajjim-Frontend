@@ -209,8 +209,7 @@ function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | und
     }
     const transport = { choices: planned.choices, units };
     const quantity = boxes.length + clothing.boxes.length + manualCount;
-    const items = toTruckItems(units), rules = rulesFor(options);
-    const packing = yield* improveTrucks(items, yield* draftTrucks(items, rules), rules);
+    const packing = yield* draftTrucks(toTruckItems(units), rulesFor(options));
     return withTrucks({
       box: { type, quantity }, boxCost: quantity * price,
       belongings: active,
@@ -256,7 +255,15 @@ export function* truckEstimateSteps(...[entries, type, modelVersion, options = {
       if (other !== first.box.type) candidates.push(...yield* plansForBox(active, other, modelVersion, options));
     }
   }
-  const [plan] = candidates.sort((a, b) => compareCoverage(a, b) || compareCost(a, b));
+  // 다시 실으면 비용 순서가 바뀔 수 있으므로, 비용만 다른 포장 방법은 모두 다시 실어 본 뒤 고른다.
+  const [draft] = [...candidates].sort((a, b) => compareCoverage(a, b) || compareCost(a, b));
+  const improved: TruckPlan[] = [];
+  for (const candidate of candidates.filter(other => !compareCoverage(draft, other))) {
+    const packing = yield* improveTrucks(
+      toTruckItems(candidate.transport.units), candidate.packing, rulesFor(options));
+    improved.push(withTrucks(candidate, packing, options));
+  }
+  const [plan] = improved.sort(compareCost);
   let suggestion: SideSuggestion | null = null;
   let ceiling = plan.ready ? plan.comparisonCost : Infinity;
   for (const candidate of candidates) {
