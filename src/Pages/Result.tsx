@@ -14,6 +14,7 @@ import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
 import { emptyPhotoNotice } from '../components/ResultPage/emptyPhotos';
 import PhotoPager from '../components/MainPage/PhotoPager';
+import InventoryGroups from '../components/ResultPage/InventoryGroups';
 import InventoryList from '../components/ResultPage/InventoryList';
 import InventoryPhoto from '../components/ResultPage/InventoryPhoto';
 import { entriesByPhoto } from '../components/ResultPage/observations';
@@ -59,6 +60,7 @@ export default function Result({ navigation }: Props) {
     enabled: reviewing, saved: savedPlan, entries, boxType, modelVersion,
   });
   const rows = rowsFor(grouped ? entries : views[current]?.furnitureList ?? [], grouped, true);
+  const Inventory = grouped ? InventoryGroups : InventoryList;
   const hasBoxes = entries.some(entry => entry.type === 'box');
   const renamed = entries.some(entry => entry.displayName);
   const emptyNotice = emptyPhotoNotice(views);
@@ -204,7 +206,7 @@ export default function Result({ navigation }: Props) {
             {!grouped && rows.some(row => (row.entries[0].evidence?.observations.length ?? 0) > 1) && (
               <Text style={styles.notice}>같은 짐은 여러 장에 찍혀도 한 번만 세요.</Text>
             )}
-            <InventoryList
+            <Inventory
               rows={rows} selected={selected} onSelect={select}
               onChange={changeQuantity} busy={busy} grouped={grouped} autoFocusId={added}
               onRename={(row, value) => patchEntries(row.entries, { displayName: value })}

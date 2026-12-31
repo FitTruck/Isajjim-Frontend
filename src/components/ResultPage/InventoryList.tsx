@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { Entry, Row } from './inventory';
 import { measured } from '../../packing/packSmallItems';
 
-interface Props {
+export interface InventoryListProps {
   rows: Row[];
   selected: Entry['furnitureId'] | null;
   onSelect: (row: Row) => void;
@@ -67,7 +67,7 @@ function EditableName({ name, autoFocus, onFocus, onRename }: {
   );
 }
 
-export default function InventoryList({ rows, selected, onSelect, onChange, onRename, busy, grouped, autoFocusId }: Props) {
+export default function InventoryList({ rows, selected, onSelect, onChange, onRename, busy, grouped, autoFocusId }: InventoryListProps) {
   const decrease = grouped ? require('../../../assets/figma/6bff435758324ea4.svg') : require('../../../assets/figma/997e17af549319ce.svg');
   const increase = grouped ? require('../../../assets/figma/a38639f8277d2418.svg') : require('../../../assets/figma/d06dfed5c40ab910.svg');
 
