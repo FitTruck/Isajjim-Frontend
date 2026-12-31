@@ -7,8 +7,8 @@ type Style = { fontFamily?: string; fontWeight?: string; fontSize?: number };
 const web = () => require('react-native-web/dist/cjs');
 
 const native = () => {
-  const host = (tag: string) => ({ style, ref: _ref, maxFontSizeMultiplier, ...props }: any) =>
-    React.createElement(tag, { ...props, 'data-limit': maxFontSizeMultiplier, 'data-style': JSON.stringify(Object.assign({}, ...[style].flat(9))) });
+  const host = (tag: string) => ({ style, ref: _ref, maxFontSizeMultiplier, lineBreakStrategyIOS, ...props }: any) =>
+    React.createElement(tag, { ...props, 'data-limit': maxFontSizeMultiplier, 'data-break': lineBreakStrategyIOS, 'data-style': JSON.stringify(Object.assign({}, ...[style].flat(9))) });
   const Text = host('span');
   const TextInput = Object.assign(host('input'), { State: { name: 'state' } });
   return {
@@ -80,6 +80,12 @@ describe('defaultFont in the app', () => {
     expect(limits(<RN.TextInput />)).toEqual(['1.4']);
     expect(limits(<RN.Text maxFontSizeMultiplier={2}>가</RN.Text>)).toEqual(['2']);
     expect(limits(<RN.Text maxFontSizeMultiplier={2}>가<RN.Text>나</RN.Text></RN.Text>)).toEqual(['2']);
+  });
+
+  it('한글을 단어 단위로 줄바꿈하고, 화면에서 정한 방식은 바꾸지 않는다', () => {
+    const breaks = (el: React.ReactElement) => attr(renderToStaticMarkup(el), 'data-break');
+    expect(breaks(<RN.Text>가</RN.Text>)).toEqual(['hangul-word']);
+    expect(breaks(<RN.Text lineBreakStrategyIOS="standard">가</RN.Text>)).toEqual(['standard']);
   });
 
   it('covers TextInput and keeps its statics', () => {

@@ -103,6 +103,7 @@ export const FURNITURE_IMAGES: Record<FurnitureKind, Partial<Record<ImageFace, I
   },
   plant: {},
   lamp: {},
+  bedding: {},
   mirror: {
     front: require('../../../assets/furniture/mirror/front.png'),
     side: require('../../../assets/furniture/mirror/side.png'),
