@@ -1,10 +1,8 @@
 import { mixColor } from './furnitureColors';
 import type { Bounds } from './furnitureShapes';
 
-export type RoundShape = 'fan' | 'plant' | 'lamp' | 'bedding';
+export type RoundShape = 'fan' | 'plant' | 'lamp' | 'bedding' | 'plain';
 
-/** 화분에서 잎이 시작하는 높이의 비율 */
-export const LEAF_BASE = 0.38;
 export type Point = readonly [x: number, y: number, z: number];
 
 export interface RoundFace {
@@ -149,9 +147,9 @@ function leaf(
 const FABRIC = ['#E8D9C5', '#C9D3DF'];
 const FOLD_CM = 13, MAX_FOLDS = 5;
 
-/** 모서리가 둥근 천 한 겹. 앞뒤로 길게 뻗은 팔각기둥이다. */
-function fold(w: number, d: number, y0: number, y1: number, color: string): RoundPart {
-  const r = Math.min((y1 - y0) * 0.36, w * 0.12), slope = r * 0.9;
+/** 모서리가 둥근 덩어리. 앞뒤로 길게 뻗은 팔각기둥이다. */
+function fold(w: number, d: number, y0: number, y1: number, color: string, maxRadius = Infinity): RoundPart {
+  const r = Math.min((y1 - y0) * 0.36, w * 0.12, maxRadius), slope = r * 0.9;
   const outline: Pair[] = [
     [r, y0], [w - r, y0], [w, y0 + slope], [w, y1 - slope], [w - r, y1], [r, y1], [0, y1 - slope], [0, y0 + slope],
   ];
@@ -170,12 +168,15 @@ function fold(w: number, d: number, y0: number, y1: number, color: string): Roun
   return { ...boundsOf(faces), faces };
 }
 
+const PLAIN = '#D3D7DB', PLAIN_RADIUS_CM = 6;
+
 const builders: Record<RoundShape, (w: number, h: number, d: number) => RoundPart[]> = {
   bedding: (w, h, d) => {
     const count = Math.min(MAX_FOLDS, Math.max(1, Math.round(h / FOLD_CM)));
     return Array.from({ length: count }, (_, i) =>
       fold(w, d, (h * i) / count, (h * (i + 1)) / count, FABRIC[i % FABRIC.length]));
   },
+  plain: (w, h, d) => [fold(w, d, 0, h, PLAIN, PLAIN_RADIUS_CM)],
   lamp: (w, h, d) =>
     stack(w, h, d, [
       [0, 0.03, 0.3, 0.3, '#6B4F33'],
@@ -187,7 +188,7 @@ const builders: Record<RoundShape, (w: number, h: number, d: number) => RoundPar
       [0.6, 1, 0.5, 0.24, '#F4E1B5'],
     ]),
   plant: (w, h, d) => {
-    const base = LEAF_BASE;
+    const base = 0.38;
     const around = (count: number, turn: number, reach: number, top: number, colors: readonly [string, string]) =>
       Array.from({ length: count }, (_, i) =>
         leaf(w, h, d, ((i + turn) * 2 * Math.PI) / count, [reach, top], base, colors),

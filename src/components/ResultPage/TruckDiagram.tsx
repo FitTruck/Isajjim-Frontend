@@ -117,7 +117,7 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
     const loaded = loadedItems(truck.placements);
     return paintOrder(truck.placements.map(boundsOf)).map(index => {
       const item = truck.placements[index];
-      const kind = looks.get(item.itemId.replace(/_\d+$/, '')) ?? 'wrapped';
+      const kind = looks.get(item.itemId.replace(/_\d+$/, '')) ?? 'plain';
       const parts = furnitureFaces(kind, item, loaded.has(item.itemId));
       return { item, kind, parts: paintOrder(parts).map(i => parts[i]) };
     });
