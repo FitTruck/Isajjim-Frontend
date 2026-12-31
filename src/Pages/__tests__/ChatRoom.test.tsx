@@ -11,7 +11,8 @@ const send = jest.fn<Send>();
 const retry = jest.fn();
 const pick = jest.fn<() => Promise<object>>();
 const presign = jest.fn<(names: string[]) => Promise<{ presignedUrl: string; fileUrl: string }[]>>();
-const upload = jest.fn<() => Promise<void>>();
+const upload = jest.fn<(url: string, uri: string, type: string) => Promise<void>>();
+const prepare = jest.fn<(photo: { localUri: string }) => Promise<object>>();
 let chat: Record<string, unknown>;
 let room: Record<string, unknown>;
 let navigation: Navigation;
@@ -30,6 +31,7 @@ async function show(params: Record<string, unknown> = { roomId: 5, targetName: '
   jest.doMock('../../api/uploadFile', () => ({ uploadFile: upload }));
   jest.doMock('../../auth/tokenStorage', () => ({ getMyUserId: () => 1, subscribeUserChange: () => () => {} }));
   jest.doMock('expo-image-picker', () => ({ launchImageLibraryAsync: pick }));
+  jest.doMock('../../components/MainPage/shrinkPhoto', () => ({ preparePhoto: prepare, uploadExtension: () => '.jpg' }));
   jest.doMock('expo-media-library', () => ({}));
   jest.doMock('expo-file-system/legacy', () => ({}));
   jest.doMock('../../components/common/ImageViewerModal', () => ({ __esModule: true, default: () => null }));
@@ -46,7 +48,8 @@ function type(text: string) {
 
 describe('채팅방 화면', () => {
   beforeEach(() => {
-    [send, retry, pick, presign, upload].forEach(fn => fn.mockReset());
+    [send, retry, pick, presign, upload, prepare].forEach(fn => fn.mockReset());
+    prepare.mockImplementation(async ({ localUri }) => ({ localUri: `clean:${localUri}`, mimeType: 'image/jpeg' }));
     room = { roomId: 5, target: { userId: 2, name: '한결익스프레스' }, blockedByMe: false };
     chat = {
       roomId: 5, target: { name: '한결익스프레스' }, status: 'loaded', hasMore: false, isLoadingMore: false,
@@ -88,9 +91,9 @@ describe('채팅방 화면', () => {
     expect(screen.queryByText('전송 실패')).toBeNull();
   });
 
-  it('고른 사진을 올린 뒤 사진 메시지로 보낸다', async () => {
+  it('고른 사진의 위치 정보를 지워 올린 뒤 사진 메시지로 보낸다', async () => {
     pick.mockResolvedValue({ canceled: false, assets: [
-      { uri: 'file:///a.jpg', fileName: 'a.jpg', mimeType: 'image/jpeg' },
+      { uri: 'file:///a.heic', fileName: 'a.heic', mimeType: 'image/heic' },
       { uri: 'file:///b.jpg', fileName: 'b.jpg', mimeType: 'image/jpeg' },
     ] });
     presign.mockResolvedValue([
@@ -100,8 +103,10 @@ describe('채팅방 화면', () => {
     upload.mockResolvedValue();
     await show();
     await act(async () => { fireEvent.click(button('사진 보내기')); });
-    expect(presign).toHaveBeenCalledWith(['a.jpg', 'b.jpg']);
-    expect(upload).toHaveBeenCalledTimes(2);
+    expect(presign).toHaveBeenCalledWith([expect.stringMatching(/-0\.jpg$/), expect.stringMatching(/-1\.jpg$/)]);
+    expect(upload.mock.calls.map(call => call.slice(0, 3))).toEqual([
+      ['https://put/a', 'clean:file:///a.heic', 'image/jpeg'], ['https://put/b', 'clean:file:///b.jpg', 'image/jpeg'],
+    ]);
     expect(send.mock.calls.map(call => [call[1], call[2]])).toEqual([['https://photo/a.jpg', 'IMAGE'], ['https://photo/b.jpg', 'IMAGE']]);
   });
 
