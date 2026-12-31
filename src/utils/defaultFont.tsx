@@ -5,15 +5,12 @@ type Render = (props: any, ref?: any) => React.ReactNode;
 
 const pretendard = (fontFamily: string) => ({ fontFamily, fontWeight: 'normal' as const });
 const FONTS: Record<string, ReturnType<typeof pretendard>> = StyleSheet.create({
-  100: pretendard('Pretendard-Thin'),
-  200: pretendard('Pretendard-ExtraLight'),
-  300: pretendard('Pretendard-Light'),
   400: pretendard('Pretendard-Regular'),
   500: pretendard('Pretendard-Medium'),
   600: pretendard('Pretendard-SemiBold'),
   700: pretendard('Pretendard-Bold'),
-  800: pretendard('Pretendard-ExtraBold'),
-  900: pretendard('Pretendard-Black'),
+  800: pretendard('Pretendard-Bold'),
+  900: pretendard('Pretendard-Bold'),
   normal: pretendard('Pretendard-Regular'),
   bold: pretendard('Pretendard-Bold'),
 });
