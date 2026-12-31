@@ -1,3 +1,5 @@
+import { type BoxType, DEFAULT_BOX_TYPE } from '../../packing/boxSpecs';
+import { boxTypeOf } from './boxSize';
 import type { Shape } from './furnitureShapes';
 import type { RoundShape } from './roundShapes';
 
@@ -50,8 +52,9 @@ const kinds = {
     line: '#A79A88',
     labels: 'BLANKET QUILT BEDSPREAD PILLOW CUSHION CURTAIN CLOTHING',
   },
-  box: { shape: 'block', fill: '#D2A673', line: '#9A7142', sameBack: true, labels: '' },
-  wrapped: { shape: 'block', fill: '#7E93A6', line: '#566B7E', sameBack: true, labels: '' },
+  postBox: { shape: 'block', fill: '#C99B68', line: '#8A6238', sameBack: true, labels: '' },
+  danplaBox: { shape: 'block', fill: '#2E7CC4', line: '#1B5288', sameBack: true, labels: '' },
+  plain: { shape: 'plain', fill: '#D3D7DB', line: '#8F969D', labels: '' },
 } satisfies Record<string, Kind>;
 
 export type FurnitureKind = keyof typeof kinds;
@@ -66,18 +69,25 @@ const kindOfLabel = new Map(
   ),
 );
 
+export const BOX_KINDS = { BOX_5: 'postBox', DAN_PLASTIC_BOX_5: 'danplaBox' } as const satisfies Record<
+  BoxType,
+  FurnitureKind
+>;
+
 interface Item {
   label: string;
   type?: string | null;
   transportChoice?: string;
+  width: number;
+  depth: number;
 }
 
-/** 목록에 없는 물건과 분해하거나 접은 짐은 포장한 짐으로 그린다. */
-export function kindOf({ label, type, transportChoice }: Item): FurnitureKind {
-  if (type === 'box') return 'box';
+/** 박스 그림은 규격 박스 두 가지에만 쓴다. 목록에 없는 물건과 분해하거나 접은 짐은 박스로 보이지 않게 단순한 모양으로 그린다. */
+export function kindOf({ label, type, transportChoice, width, depth }: Item): FurnitureKind {
+  if (type === 'box') return BOX_KINDS[boxTypeOf(width, depth) ?? DEFAULT_BOX_TYPE];
   // 이불과 커튼은 접어도 박스로 보이지 않게 천 모양으로 그린다.
   const kind = kindOfLabel.get(label);
   if (kind === 'bedding') return kind;
-  if (transportChoice && !['WHOLE', 'ALLOW_SIDE', 'FLAT_MIRROR'].includes(transportChoice)) return 'wrapped';
-  return kind ?? 'wrapped';
+  if (transportChoice && !['WHOLE', 'ALLOW_SIDE', 'FLAT_MIRROR'].includes(transportChoice)) return 'plain';
+  return kind ?? 'plain';
 }

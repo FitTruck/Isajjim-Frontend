@@ -9,18 +9,23 @@ import { buildModel } from '../furnitureGeometry';
 import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../furnitureKinds';
 
 const kinds = Object.keys(FURNITURE_KINDS) as FurnitureKind[];
-const IMAGE_FACES: Partial<Record<FurnitureKind, string[]>> = { fan: ['front'], plant: [], lamp: [], bedding: [] };
+const IMAGE_FACES: Partial<Record<FurnitureKind, string[]>> = { fan: ['front'], plant: [], lamp: [], bedding: [], plain: [] };
 const upright = { width: 180, height: 90, depth: 80, orientation: Orientation.LWH };
 
 describe('가구 이미지 종류', () => {
-  it('목록에 없는 물건과 분해하거나 접은 짐은 포장한 짐으로 그린다', () => {
-    expect(kindOf({ label: 'SOFA' })).toBe('sofa');
-    expect(kindOf({ label: 'SOFA', transportChoice: 'ALLOW_SIDE' })).toBe('sofa');
-    expect(kindOf({ label: 'box', type: 'box' })).toBe('box');
-    expect(kindOf({ label: 'DESK', transportChoice: '094.167.59' })).toBe('wrapped');
-    expect(kindOf({ label: 'CURTAIN', transportChoice: 'FOLDED_CURTAIN' })).toBe('bedding');
-    expect(kindOf({ label: '알 수 없음' })).toBe('wrapped');
-    expect(kindOf({ label: 'constructor' })).toBe('wrapped');
+  const size = { width: 900, depth: 450 };
+
+  it.each([[550, 400, 'danplaBox'], [400, 550, 'danplaBox'], [480, 380, 'postBox']])('%s×%s 박스는 %s로 그린다', (width, depth, kind) => {
+    expect(kindOf({ label: 'box', type: 'box', width, depth })).toBe(kind);
+  });
+
+  it('목록에 없는 물건과 분해하거나 접은 짐은 박스로 그리지 않는다', () => {
+    expect(kindOf({ label: 'SOFA', ...size })).toBe('sofa');
+    expect(kindOf({ label: 'SOFA', transportChoice: 'ALLOW_SIDE', ...size })).toBe('sofa');
+    expect(kindOf({ label: 'DESK', transportChoice: '094.167.59', ...size })).toBe('plain');
+    expect(kindOf({ label: 'CURTAIN', transportChoice: 'FOLDED_CURTAIN', ...size })).toBe('bedding');
+    expect(kindOf({ label: '알 수 없음', ...size })).toBe('plain');
+    expect(kindOf({ label: 'constructor', ...size })).toBe('plain');
   });
 
   it('이름을 붙인 품목은 모두 번역 목록에 있거나 백엔드가 쓰는 이름이다', () => {
@@ -41,17 +46,10 @@ describe('가구 이미지 종류', () => {
 describe('화분을 담은 박스', () => {
   const box = { x: 0, y: 10, z: 0, orientation: Orientation.LWH };
 
-  it.each([[55, 40, 35], [40, 55, 35], [48, 38, 34]])('잎이 나와도 %s×%s 박스는 규격 높이로 그리고 잎만 위로 그린다', (width, depth, body) => {
-    const height = body + 11;
-    const [drawn, leaves] = furnitureFaces('box', { ...box, width, depth, height });
-    expect([drawn.y0, drawn.y1]).toEqual([10, expect.closeTo(10 + body)]);
-    expect(drawn.faces.some(face => face.image === 'top')).toBe(false);
-    expect([leaves.y0, leaves.y1]).toEqual([expect.closeTo(10 + body), expect.closeTo(10 + height)]);
-  });
-
-  it('위로 나온 것이 없으면 뚜껑을 닫은 박스 하나로 그린다', () => {
-    const parts = furnitureFaces('box', { ...box, width: 55, depth: 40, height: 35 });
+  it.each([[55, 40, 35], [40, 55, 35], [48, 38, 34]])('잎이 나와도 %s×%s 박스는 잎 없이 규격 크기로 그린다', (width, depth, body) => {
+    const parts = furnitureFaces('danplaBox', { ...box, width, depth, height: body + 11 });
     expect(parts).toHaveLength(1);
+    expect([parts[0].y0, parts[0].y1]).toEqual([10, expect.closeTo(10 + body)]);
     expect(parts[0].faces.some(face => face.image === 'top')).toBe(true);
   });
 });

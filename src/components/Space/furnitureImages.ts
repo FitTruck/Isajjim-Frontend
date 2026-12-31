@@ -114,14 +114,15 @@ export const FURNITURE_IMAGES: Record<FurnitureKind, Partial<Record<ImageFace, I
     side: require('../../../assets/furniture/painting/side.png'),
     top: require('../../../assets/furniture/painting/top.png'),
   },
-  box: {
-    front: require('../../../assets/furniture/box/front.png'),
-    side: require('../../../assets/furniture/box/side.png'),
-    top: require('../../../assets/furniture/box/top.png'),
+  postBox: {
+    front: require('../../../assets/furniture/postBox/front.png'),
+    side: require('../../../assets/furniture/postBox/side.png'),
+    top: require('../../../assets/furniture/postBox/top.png'),
   },
-  wrapped: {
-    front: require('../../../assets/furniture/wrapped/front.png'),
-    side: require('../../../assets/furniture/wrapped/side.png'),
-    top: require('../../../assets/furniture/wrapped/top.png'),
+  danplaBox: {
+    front: require('../../../assets/furniture/danplaBox/front.png'),
+    side: require('../../../assets/furniture/danplaBox/side.png'),
+    top: require('../../../assets/furniture/danplaBox/top.png'),
   },
+  plain: {},
 };
