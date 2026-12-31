@@ -66,7 +66,6 @@ describe('분석 결과 화면', () => {
     await act(async () => { fireEvent.click(button('소파 수량 늘리기')); });
     expect(patch).toHaveBeenCalledWith('/api/v1/estimates/7/furniture', { furnitureId: 11, quantity: 2 });
     expect(latest.analysisResult.data.images[0].furnitureList[0].quantity).toBe(2);
-    expect(latest.items).toEqual([{ name: '소파', quantity: 2 }]);
   });
 
   it('서버가 수량 변경을 거절하면 알리고 수량을 그대로 둔다', async () => {

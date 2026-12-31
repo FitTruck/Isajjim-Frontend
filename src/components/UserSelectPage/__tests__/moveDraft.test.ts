@@ -26,7 +26,7 @@ const { resumeData } = require('../../EstimatePage/moves');
 
 const start = { ...emptyLocation, address: '역삼로 1', detailAddress: '101호', floorNumber: '3', floor: 'FL_3' };
 const draft = { startLocation: start, endLocation: emptyLocation, movingDate: '2027-01-05', movingTimes: ['오전 9시'] };
-const analyzed: RequestData = { estimateId: 7, items: [], analysisResult: { data: { images: [] } } };
+const analyzed: RequestData = { estimateId: 7, analysisResult: { data: { images: [] } } };
 
 describe('작성 중인 이사 정보 저장', () => {
   beforeEach(() => {

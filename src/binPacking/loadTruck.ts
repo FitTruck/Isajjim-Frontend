@@ -360,6 +360,5 @@ export function extremePointsPack(
     placedItems: placed,
     unplacedItems: unplaced,
     volumeUtilization: truckVolume > 0 ? Math.round(placedVolume / truckVolume * 1000) / 10 : 0,
-    message: `${placed.length}개 배치, ${unplaced.length}개 미배치`,
   };
 }

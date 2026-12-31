@@ -57,7 +57,6 @@ export interface PackingResult {
   placedItems: PlacedBox[];
   unplacedItems: string[];
   volumeUtilization: number;
-  message: string;
 }
 
 export interface TruckPlacement {
@@ -73,7 +72,6 @@ export interface MultiTruckResult {
   trucks: TruckPlacement[];
   totalTrucks: number;
   unplacedItems: string[];
-  message: string;
 }
 
 export interface PackingOptions {

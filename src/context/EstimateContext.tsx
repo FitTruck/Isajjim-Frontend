@@ -18,11 +18,6 @@ export interface LocationInfo {
   parking?: boolean | null;
 }
 
-export interface Item {
-  name: string;
-  quantity: number;
-}
-
 export interface TruckInfo {
   type: string;
   quantity: number;
@@ -36,7 +31,6 @@ export interface RequestData {
   movingTimes?: string[];
   startLocation?: LocationInfo;
   endLocation?: LocationInfo;
-  items?: Item[];
   boxType?: BoxType;
   loadPlan?: LoadPlan;
   truckInfo?: TruckInfo | null;
