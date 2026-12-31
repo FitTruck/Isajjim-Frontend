@@ -44,7 +44,9 @@ describe('defaultFont in the app', () => {
     ['700', 'Pretendard-Bold'],
     [700, 'Pretendard-Bold'],
     ['bold', 'Pretendard-Bold'],
-    ['800', 'Pretendard-ExtraBold'],
+    ['300', 'Pretendard-Regular'],
+    ['800', 'Pretendard-Bold'],
+    ['900', 'Pretendard-Bold'],
   ])('maps weight %s to %s without asking for a second bold', (fontWeight, fontFamily) => {
     expect(styles(<RN.Text style={[{ fontSize: 9 }, { fontWeight }]}>가</RN.Text>))
       .toEqual([{ fontSize: 9, fontFamily, fontWeight: 'normal' }]);
@@ -66,7 +68,7 @@ describe('defaultFont in the app', () => {
 
   it('does not replace a font inherited from the outer text', () => {
     expect(styles(
-      <RN.Text style={{ fontFamily: 'Pretendard-Light' }}>
+      <RN.Text style={{ fontFamily: 'Pretendard-Medium' }}>
         <RN.Text style={{ fontWeight: 'bold' }}>가</RN.Text>
       </RN.Text>,
     )[1]).toEqual({ fontWeight: 'bold' });
