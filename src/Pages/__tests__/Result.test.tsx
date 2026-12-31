@@ -120,6 +120,18 @@ describe('분석 결과 화면', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('UserSelect', { estimateId: 7 });
   });
 
+  it('트럭을 확인하고 돌아오면 첫 사진과 그 사진의 짐을 보여 준다', async () => {
+    show(estimate([{ imageUrl: 'a.jpg', furnitureList: [sofa] }, { imageUrl: 'b.jpg', furnitureList: [lamp] }]));
+    const track = screen.getByRole('button', { name: '사진 2' }).parentElement!.previousElementSibling!;
+    Object.defineProperty(track, 'scrollLeft', { value: 5000, configurable: true });
+    fireEvent.scroll(track);
+    expect(await screen.findByRole('button', { name: '조명 수량 늘리기' })).toBeTruthy();
+    fireEvent.click(button('다음'));
+    fireEvent.click(await screen.findByRole('button', { name: '수정' }));
+    expect(button('소파 수량 늘리기')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '조명 수량 늘리기' })).toBeNull();
+  });
+
   it('닫기에서 작성을 끝내면 홈으로 돌아간다', () => {
     show(estimate([{ imageUrl: 'a.jpg', furnitureList: [sofa] }]));
     fireEvent.click(button('닫기'));
