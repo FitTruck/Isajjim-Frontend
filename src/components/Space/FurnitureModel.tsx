@@ -24,7 +24,7 @@ export default function FurnitureModel({
   const groupRef = useRef<THREE.Group>(null);
   const redraw = useThree(state => state.invalidate);
   const { width, height, depth, orientation } = placement;
-  const { shape, fill, line } = FURNITURE_KINDS[kind];
+  const { fill, line } = FURNITURE_KINDS[kind];
   const textures = useFurnitureTextures(kind);
   const { faces, edges } = useMemo(
     () => buildModel(kind, { width, height, depth, orientation }, loaded),
@@ -63,11 +63,10 @@ export default function FurnitureModel({
       <mesh geometry={faces}>
         {MATERIAL_FACES.map((face, i) => {
           const map = face && textures[face];
-          const cutout = shape === 'cutout';
           return (
             <meshBasicMaterial
               key={`${face}-${dimmed}-${!!map}`} attach={`material-${i}`} {...fade}
-              visible={!cutout || !!map} map={map ?? null} color={map ? '#fff' : fill} alphaTest={cutout ? 0.5 * fade.opacity : 0}
+              map={map ?? null} color={map || !face ? '#fff' : fill}
               side={THREE.DoubleSide} vertexColors polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1}
             />
           );

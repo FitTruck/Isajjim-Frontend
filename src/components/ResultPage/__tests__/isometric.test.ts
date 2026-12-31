@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { packMultiTruck } from '../../../binPacking/packer';
 import { Bounds, boundsOf, paintOrder } from '../isometric';
 import { buildParts, SHAPES } from '../../Space/furnitureShapes';
+import { buildRoundParts } from '../../Space/roundShapes';
 
 function covers(front: Bounds, x: number, y: number, z: number) {
   const near = Math.max(front.x0 - x, front.y0 - y, front.z0 - z);
@@ -35,6 +36,9 @@ describe('그림에서 가구를 그리는 순서', () => {
   it('모든 가구 모양에서 앞쪽 부품이 뒤쪽 부품을 가린다', () => {
     for (const shape of SHAPES) {
       expectVisible(buildParts(shape, 180, 90, 80));
+    }
+    for (const shape of ['fan', 'plant', 'lamp'] as const) {
+      expectVisible(buildRoundParts(shape, 40, 80, 40));
     }
   });
 

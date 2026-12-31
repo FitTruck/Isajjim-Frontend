@@ -102,6 +102,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
 1. **가구 박스 생성**:
    - 백엔드가 준 가구 치수(`width`/`depth`/`height`, mm)로 박스 생성 (PLY는 로드하지 않음)
    - 라벨별 이미지(`furnitureKinds.ts`, `assets/furniture/`)를 정면·옆면·윗면에 입힘
+   - 화분·조명·선풍기는 이미지 대신 둥근 입체 모양으로 그림 (`roundShapes.ts`, 선풍기 날개만 이미지 사용)
 
 2. **Bin Packing** (`src/binPacking/packer.ts`):
    - `packMultiTruck()`: 멀티트럭 자동 최적화

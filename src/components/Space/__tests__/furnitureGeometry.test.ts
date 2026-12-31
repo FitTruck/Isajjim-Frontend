@@ -9,6 +9,7 @@ import { buildModel } from '../furnitureGeometry';
 import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../furnitureKinds';
 
 const kinds = Object.keys(FURNITURE_KINDS) as FurnitureKind[];
+const IMAGE_FACES: Partial<Record<FurnitureKind, string[]>> = { fan: ['front'], plant: [], lamp: [] };
 const upright = { width: 180, height: 90, depth: 80, orientation: Orientation.LWH };
 
 describe('가구 이미지 종류', () => {
@@ -29,7 +30,7 @@ describe('가구 이미지 종류', () => {
 
   it.each(kinds)('%s에 필요한 이미지 파일이 있고 코드에 연결돼 있다', kind => {
     const source = readFileSync(join(__dirname, '../furnitureImages.ts'), 'utf8');
-    for (const face of FURNITURE_KINDS[kind].shape === 'cutout' ? ['front', 'side'] : ['front', 'side', 'top']) {
+    for (const face of IMAGE_FACES[kind] ?? ['front', 'side', 'top']) {
       expect(existsSync(join(__dirname, `../../../../assets/furniture/${kind}/${face}.png`))).toBe(true);
       expect(source).toContain(`assets/furniture/${kind}/${face}.png`);
     }
@@ -47,13 +48,15 @@ describe('이미지를 입힌 가구', () => {
   it.each<[Orientation, number, number, number]>([
     [Orientation.LWH, 180, 80, 90], [Orientation.WLH, 80, 180, 90], [Orientation.LHW, 180, 90, 80],
     [Orientation.HLW, 90, 180, 80], [Orientation.WHL, 80, 90, 180], [Orientation.HWL, 90, 80, 180],
-  ])('%s 방향으로 놓아도 정면 이미지는 가구의 긴 쪽 면에 온다', (orientation, width, depth, height) => {
+  ])('%s 방향으로 놓아도 정면 이미지는 가구의 긴 쪽 면에 좌우가 뒤집히지 않고 온다', (orientation, width, depth, height) => {
     const [part] = furnitureFaces('fridge', { x: 0, y: 0, z: 0, width, depth, height, orientation });
     const front = part.faces.find(face => face.image === 'front')!;
     const [origin, right, down] = front.frame.map(p => new Vector3(...p));
     expect(origin.distanceTo(right)).toBeCloseTo(180);
     expect(origin.distanceTo(down)).toBeCloseTo(90);
-    expect(front.sign).toBe(1);
+    expect(Math.max(...front.normal!)).toBe(1);
+    const across = right.clone().sub(origin), up = origin.clone().sub(down);
+    expect(across.cross(up).normalize().dot(new Vector3(...front.normal!))).toBeCloseTo(1);
   });
 
   it('가구 일부를 그린 면에는 이미지에서 같은 자리를 쓴다', () => {

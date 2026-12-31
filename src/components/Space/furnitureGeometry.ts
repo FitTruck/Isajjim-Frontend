@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SHADE } from './furnitureColors';
+import { shadeOf } from './furnitureColors';
 import { furnitureFaces } from './furnitureFaces';
 import { FURNITURE_KINDS, type FurnitureKind } from './furnitureKinds';
 import type { ModelSize } from './furnitureShapes';
@@ -10,7 +10,7 @@ export const MATERIAL_FACES = ['front', 'side', 'top', undefined] as const;
 
 export function buildModel(kind: FurnitureKind, size: ModelSize, loaded: boolean) {
   const parts = furnitureFaces(kind, { ...size, x: 0, y: 0, z: 0 }, loaded);
-  const cutout = FURNITURE_KINDS[kind].shape === 'cutout';
+  const { fill } = FURNITURE_KINDS[kind];
   const positions: number[] = [], uvs: number[] = [], colors: number[] = [], index: number[] = [], lines: number[] = [];
   const faces = new THREE.BufferGeometry();
   MATERIAL_FACES.forEach((image, material) => {
@@ -18,23 +18,21 @@ export function buildModel(kind: FurnitureKind, size: ModelSize, loaded: boolean
     for (const face of parts.flatMap(part => part.faces)) {
       if (face.image !== image) continue;
       const first = positions.length / 3;
-      const light = cutout ? 1 : 1 - SHADE[face.axis];
+      const light = face.color || !face.normal ? 1 : 1 - shadeOf(face.normal);
+      const [r, g, b] = image ? [1, 1, 1] : new THREE.Color(face.color ?? fill).toArray();
       face.corners.forEach((corner, i) => {
         positions.push(...corner);
         uvs.push(face.uvs[i][0], 1 - face.uvs[i][1]);
-        colors.push(light, light, light);
+        colors.push(r * light, g * light, b * light);
       });
-      index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+      for (let i = 2; i < face.corners.length; i++) index.push(first, first + i - 1, first + i);
     }
     if (index.length > start) faces.addGroup(start, index.length - start, material);
   });
-  if (!cutout) {
-    for (const { faces: sides } of parts) {
-      for (const { corners } of [sides[0], sides[1]]) {
-        corners.forEach((corner, i) => lines.push(...corner, ...corners[(i + 1) % 4]));
-      }
-      sides[0].corners.forEach((corner, i) => lines.push(...corner, ...sides[1].corners[i]));
-    }
+  for (const { corners, edges } of parts.flatMap(part => part.faces)) {
+    corners.forEach((corner, i) => {
+      if (!edges || edges.includes(i)) lines.push(...corner, ...corners[(i + 1) % corners.length]);
+    });
   }
   faces.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   faces.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));

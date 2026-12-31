@@ -1,7 +1,6 @@
 import { FURNITURE_KINDS, type FurnitureKind, type ImageFace } from './furnitureKinds';
 import { type Bounds, buildParts, type ModelSize, placedAxes, type Placement } from './furnitureShapes';
-
-export type Point = readonly [x: number, y: number, z: number];
+import { buildRoundParts, isRound, type Point, type RoundFace } from './roundShapes';
 
 export interface Face {
   corners: readonly Point[];
@@ -9,22 +8,17 @@ export interface Face {
   /** 이 면에 입힐 이미지와, 이미지의 왼쪽 위·오른쪽 위·왼쪽 아래가 놓일 자리 */
   image?: ImageFace;
   frame: readonly [Point, Point, Point];
-  /** 면이 바라보는 쪽. 트럭 좌표의 축과 방향 */
-  axis: 'x' | 'y' | 'z';
-  sign: 1 | -1;
+  /** 면이 바라보는 쪽. 양쪽에서 다 보이는 면에는 없다. */
+  normal?: Point;
+  /** 가구 색 대신 칠하는 색. 밝기까지 들어 있다. */
+  color?: string;
+  /** 테두리를 그리는 변. 없으면 모든 변에 그린다. */
+  edges?: number[];
 }
 
 export interface FacePart extends Bounds {
   faces: Face[];
 }
-
-/** 세워 둔 이미지 두 장이 서로 가리는 순서를 정할 수 있게 가운데에서 나눈다. */
-const cutoutParts = (w: number, h: number, d: number): Bounds[] => [
-  { x0: 0, x1: w / 2, y0: 0, y1: h, z0: d / 2, z1: d / 2 },
-  { x0: w / 2, x1: w / 2, y0: 0, y1: h, z0: 0, z1: d / 2 },
-  { x0: w / 2, x1: w, y0: 0, y1: h, z0: d / 2, z1: d / 2 },
-  { x0: w / 2, x1: w / 2, y0: 0, y1: h, z0: d / 2, z1: d },
-];
 
 /** 짐 하나를 이미지를 입힐 면으로 나눈다. 단위는 cm이고 좌표는 트럭 기준이다. */
 export function furnitureFaces(kind: FurnitureKind, placement: Placement & ModelSize, loaded = false): FacePart[] {
@@ -32,29 +26,35 @@ export function furnitureFaces(kind: FurnitureKind, placement: Placement & Model
   const {
     size: [w, h, d],
     axes,
+    reversed,
     start,
   } = placedAxes(placement);
   const toTruck = ([x, y, z]: Point): Point => {
     const moved = { ...start };
-    moved[axes[0]] += x;
+    moved[axes[0]] += reversed ? w - x : x;
     moved[axes[1]] += y;
     moved[axes[2]] += z;
     return [moved.x, moved.y, moved.z];
+  };
+  const turn = ([x, y, z]: Point): Point => {
+    const turned = { x: 0, y: 0, z: 0 };
+    turned[axes[0]] += reversed ? -x : x;
+    turned[axes[1]] += y;
+    turned[axes[2]] += z;
+    return [turned.x, turned.y, turned.z];
   };
   const face = (
     corners: Point[],
     frame: [Point, Point, Point],
     uv: (p: Point) => [number, number],
-    axis: 0 | 1 | 2,
-    sign: 1 | -1,
+    normal: Point | undefined,
     image?: ImageFace,
   ): Face => ({
     corners: corners.map(toTruck),
     uvs: corners.map(uv),
     image,
     frame: [toTruck(frame[0]), toTruck(frame[1]), toTruck(frame[2])],
-    axis: axes[axis],
-    sign,
+    normal: normal && turn(normal),
   });
   const alongFront = (p: Bounds, z: number, sign: 1 | -1, image?: ImageFace) =>
     face(
@@ -70,8 +70,7 @@ export function furnitureFaces(kind: FurnitureKind, placement: Placement & Model
         [0, 0, z],
       ],
       ([x, y]) => [x / w, 1 - y / h],
-      2,
-      sign,
+      [0, 0, sign],
       image,
     );
   const alongSide = (p: Bounds, x: number, sign: 1 | -1) =>
@@ -88,8 +87,7 @@ export function furnitureFaces(kind: FurnitureKind, placement: Placement & Model
         [x, 0, d],
       ],
       ([, y, z]) => [1 - z / d, 1 - y / h],
-      0,
-      sign,
+      [sign, 0, 0],
       'side',
     );
   const alongTop = (p: Bounds, y: number, sign: 1 | -1, image?: ImageFace) =>
@@ -106,26 +104,32 @@ export function furnitureFaces(kind: FurnitureKind, placement: Placement & Model
         [0, y, d],
       ],
       ([x, , z]) => [x / w, z / d],
-      1,
-      sign,
+      [0, sign, 0],
       image,
     );
 
-  const parts = shape === 'cutout' ? cutoutParts(w, h, d) : buildParts(shape, w, h, d, loaded);
+  const round = ({ corners, normal, image, color, edges }: RoundFace): Face => ({
+    ...face(corners, [[0, h, corners[0][2]], [w, h, corners[0][2]], [0, 0, corners[0][2]]], ([x, y]) => [x / w, 1 - y / h], normal, image),
+    color: image ? undefined : color,
+    edges,
+  });
+
+  const parts = isRound(shape)
+    ? buildRoundParts(shape, w, h, d).map(p => ({ ...p, faces: p.faces.map(round) }))
+    : buildParts(shape, w, h, d, loaded).map(p => ({
+        ...p,
+        faces: [
+          alongFront(p, p.z1, 1, 'front'),
+          alongFront(p, p.z0, -1, sameBack ? 'front' : undefined),
+          alongSide(p, p.x1, 1),
+          alongSide(p, p.x0, -1),
+          alongTop(p, p.y1, 1, 'top'),
+          alongTop(p, p.y0, -1),
+        ],
+      }));
   return parts.map(p => {
-    const [ax, ay, az] = toTruck([p.x0, p.y0, p.z0]);
-    const [bx, by, bz] = toTruck([p.x1, p.y1, p.z1]);
-    const faces =
-      shape === 'cutout'
-        ? [p.z0 === p.z1 ? alongFront(p, p.z0, 1, 'front') : alongSide(p, p.x0, 1)]
-        : [
-            alongFront(p, p.z1, 1, 'front'),
-            alongFront(p, p.z0, -1, sameBack ? 'front' : undefined),
-            alongSide(p, p.x1, 1),
-            alongSide(p, p.x0, -1),
-            alongTop(p, p.y1, 1, 'top'),
-            alongTop(p, p.y0, -1),
-          ];
-    return { x0: ax, x1: bx, y0: ay, y1: by, z0: az, z1: bz, faces };
+    const a = toTruck([p.x0, p.y0, p.z0]), b = toTruck([p.x1, p.y1, p.z1]);
+    const [x0, y0, z0] = a.map((n, i) => Math.min(n, b[i])), [x1, y1, z1] = a.map((n, i) => Math.max(n, b[i]));
+    return { x0, x1, y0, y1, z0, z1, faces: p.faces };
   });
 }

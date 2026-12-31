@@ -1,6 +1,6 @@
 export const DIMMED_OPACITY = 0.18;
 /** 이미지를 입힌 면을 방향마다 어둡게 하는 정도 */
-export const SHADE = { x: 0.06, y: 0, z: 0.14 } as const;
+export const shadeOf = ([x, , z]: readonly [number, number, number]) => x * x * 0.06 + z * z * 0.14;
 export const TRUCK_COLORS = { floor: '#EAF0F6', side: '#F4F7FA', back: '#EDF2F7', line: '#BAC9D6', front: '#8FA3B8' };
 
 export interface Paint { dark: string; light: string }
