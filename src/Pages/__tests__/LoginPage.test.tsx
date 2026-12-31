@@ -15,6 +15,7 @@ function open() {
   jest.doMock('../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false, isLoading: false }) }));
   jest.doMock('expo-web-browser', () => ({ openBrowserAsync: async () => {} }));
   jest.doMock('../../components/common/Brand', () => ({ BrandMark: () => null, Wordmark: () => null }));
+  jest.doMock('../../auth/appleApp', () => ({ loginWithAppleApp: async () => 'unavailable' }));
   jest.doMock('../../auth/kakaoApp', () => ({ loginWithKakaoApp: async () => 'unavailable' }));
   const LoginPage = require('../LoginPage').default;
   render(<LoginPage navigation={navigation} route={{ key: 'Login', name: 'Login' }} />);
@@ -45,7 +46,8 @@ it('로그아웃한 뒤처럼 돌아갈 화면이 없으면 홈으로 간다', (
   expect(replace).toHaveBeenCalledWith('Main');
 });
 
-it('Apple 로그인은 누르기 전에도 준비 중이라고 보여 준다', () => {
+it('아이폰 앱이 아니면 Apple 로그인을 보여 주지 않는다', () => {
   open();
-  expect(screen.getByText('Apple로 시작하기 (준비 중)')).toBeTruthy();
+  expect(screen.queryByText('Apple로 시작하기')).toBeNull();
+  expect(screen.getByText('카카오로 시작하기')).toBeTruthy();
 });

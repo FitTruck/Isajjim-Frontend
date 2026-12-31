@@ -10,8 +10,9 @@ jest.mock('axios', () => ({
 }));
 
 const { loginWithKakaoApp } = require('../kakaoApp') as typeof import('../kakaoApp');
-const { postKakaoLogin } = require('../../api/kakaoLogin') as typeof import('../../api/kakaoLogin');
+const { postAppLogin } = require('../../api/appLogin') as typeof import('../../api/appLogin');
 
+const kakao = { provider: 'KAKAO', idToken: 'id' } as const;
 const needAgreement = { response: { data: { code: 'AUTH-005' } } };
 
 beforeEach(() => {
@@ -22,7 +23,7 @@ beforeEach(() => {
 describe('카카오톡 앱 로그인', () => {
   it('로그인하면 ID 토큰을 돌려준다', async () => {
     mockLogin.mockResolvedValue({ idToken: 'id' });
-    await expect(loginWithKakaoApp()).resolves.toEqual({ idToken: 'id' });
+    await expect(loginWithKakaoApp()).resolves.toEqual(kakao);
   });
 
   it.each([
@@ -42,12 +43,12 @@ describe('카카오톡 앱 로그인', () => {
   });
 });
 
-describe('카카오 ID 토큰으로 로그인', () => {
+describe('앱에서 받은 ID 토큰으로 로그인', () => {
   const session = { accessToken: 'access', refreshToken: 'refresh' };
 
   it('이미 동의한 회원은 바로 로그인한다', async () => {
     mockPost.mockResolvedValue({ data: { data: session } });
-    await expect(postKakaoLogin('id', false)).resolves.toEqual(session);
+    await expect(postAppLogin(kakao, false)).resolves.toEqual(session);
     expect(mockPost).toHaveBeenCalledWith(
       'https://api.test/api/v1/auth/oauth/register',
       { idToken: 'id', termsAgreed: false },
@@ -55,16 +56,26 @@ describe('카카오 ID 토큰으로 로그인', () => {
     );
   });
 
+  it('Apple로 로그인하면 인증 코드와 이름도 보낸다', async () => {
+    mockPost.mockResolvedValue({ data: { data: session } });
+    await postAppLogin({ provider: 'APPLE', idToken: 'id', authCode: 'code', name: '홍길동' }, true);
+    expect(mockPost).toHaveBeenCalledWith(
+      'https://api.test/api/v1/auth/oauth/register',
+      { idToken: 'id', authCode: 'code', name: '홍길동', termsAgreed: true },
+      expect.objectContaining({ params: { provider: 'APPLE' } }),
+    );
+  });
+
   it('약관에 동의하지 않은 회원이면 null을 돌려준다', async () => {
     mockPost.mockRejectedValue(needAgreement);
-    await expect(postKakaoLogin('id', false)).resolves.toBeNull();
+    await expect(postAppLogin(kakao, false)).resolves.toBeNull();
   });
 
   it('동의한 뒤에도 실패하거나 다른 오류가 나면 오류를 알린다', async () => {
     mockPost.mockRejectedValue(needAgreement);
-    await expect(postKakaoLogin('id', true)).rejects.toBe(needAgreement);
+    await expect(postAppLogin(kakao, true)).rejects.toBe(needAgreement);
     const invalid = { response: { data: { code: 'AUTH-003' } } };
     mockPost.mockRejectedValue(invalid);
-    await expect(postKakaoLogin('id', false)).rejects.toBe(invalid);
+    await expect(postAppLogin(kakao, false)).rejects.toBe(invalid);
   });
 });

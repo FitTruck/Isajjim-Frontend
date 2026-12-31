@@ -4,13 +4,17 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { KakaoLogin } from '../../auth/kakaoApp';
+import type { AppLogin } from '../../api/appLogin';
 import { mockNavigation, mockScreenEnvironment, Navigation } from '../../testing/screen';
 
 let navigation: Navigation & { navigate: jest.Mock };
 const openBrowser = jest.fn<(url: string) => Promise<void>>();
-const kakaoApp = jest.fn<() => Promise<KakaoLogin>>();
-const kakaoLogin = jest.fn<(idToken: string, agreed: boolean) => Promise<object | null>>();
+type Result = AppLogin | 'canceled' | 'unavailable';
+const kakao: AppLogin = { provider: 'KAKAO', idToken: 'id' };
+const apple: AppLogin = { provider: 'APPLE', idToken: 'id', authCode: 'code', name: '홍길동' };
+const kakaoApp = jest.fn<() => Promise<Result>>();
+const appleApp = jest.fn<() => Promise<Result>>();
+const postLogin = jest.fn<(credential: AppLogin, agreed: boolean) => Promise<object | null>>();
 const login = jest.fn();
 const session = { accessToken: 'access', refreshToken: 'refresh' };
 
@@ -25,8 +29,9 @@ function prepare(platform: 'ios' | 'web') {
   }));
   jest.doMock('expo-web-browser', () => ({ openBrowserAsync: openBrowser, dismissBrowser: async () => {} }));
   jest.doMock('../../components/common/Brand', () => ({ BrandMark: () => null, Wordmark: () => null }));
+  jest.doMock('../../auth/appleApp', () => ({ loginWithAppleApp: appleApp }));
   jest.doMock('../../auth/kakaoApp', () => ({ loginWithKakaoApp: kakaoApp }));
-  jest.doMock('../../api/kakaoLogin', () => ({ postKakaoLogin: kakaoLogin }));
+  jest.doMock('../../api/appLogin', () => ({ postAppLogin: postLogin }));
   jest.doMock('../../utils/fcm', () => ({ registerFCMToken: async () => {} }));
   jest.doMock('@react-native-async-storage/async-storage', () => ({
     __esModule: true,
@@ -39,66 +44,81 @@ function prepare(platform: 'ios' | 'web') {
   }));
 }
 
-async function pressKakao() {
+async function press(label: string) {
   prepare('ios');
   const LoginPage = require('../LoginPage').default;
   render(<LoginPage navigation={navigation} route={{ key: 'Login', name: 'Login' }} />);
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: '카카오로 시작하기' }));
+    fireEvent.click(screen.getByRole('button', { name: `${label}로 시작하기` }));
   });
 }
 
-async function openCallback() {
+async function openCallback(appLogin: AppLogin) {
   prepare('ios');
   const AuthCallbackPage = require('../AuthCallbackPage').default;
-  const route = { key: 'AuthCallback', name: 'AuthCallback', params: { kakaoIdToken: 'id' } };
+  const route = { key: 'AuthCallback', name: 'AuthCallback', params: { appLogin } };
   render(<AuthCallbackPage navigation={navigation} route={route} />);
   await act(async () => {});
 }
 
 beforeEach(() => {
-  [openBrowser, kakaoApp, kakaoLogin, login].forEach(mock => mock.mockReset());
+  [openBrowser, kakaoApp, appleApp, postLogin, login].forEach(mock => mock.mockReset());
   openBrowser.mockResolvedValue();
 });
 
 describe('카카오 버튼', () => {
   it('카카오톡 앱에서 로그인하면 인터넷 창을 열지 않고 넘어간다', async () => {
-    kakaoApp.mockResolvedValue({ idToken: 'id' });
-    await pressKakao();
-    expect(navigation.navigate).toHaveBeenCalledWith('AuthCallback', { kakaoIdToken: 'id' });
+    kakaoApp.mockResolvedValue(kakao);
+    await press('카카오');
+    expect(navigation.navigate).toHaveBeenCalledWith('AuthCallback', { appLogin: kakao });
     expect(openBrowser).not.toHaveBeenCalled();
   });
 
   it('사용자가 그만두면 로그인 화면에 머문다', async () => {
     kakaoApp.mockResolvedValue('canceled');
-    await pressKakao();
+    await press('카카오');
     expect(navigation.navigate).not.toHaveBeenCalled();
     expect(openBrowser).not.toHaveBeenCalled();
   });
 
   it('앱 로그인을 쓸 수 없으면 지금처럼 인터넷 창으로 로그인한다', async () => {
     kakaoApp.mockResolvedValue('unavailable');
-    await pressKakao();
+    await press('카카오');
     expect(openBrowser.mock.calls[0][0]).toContain('/oauth2/authorization/kakao?');
   });
 });
 
-describe('카카오톡 앱 로그인 뒤', () => {
+describe('Apple 버튼', () => {
+  it('아이폰의 Apple 로그인 창에서 로그인하면 이름과 함께 넘어간다', async () => {
+    appleApp.mockResolvedValue(apple);
+    await press('Apple');
+    expect(navigation.navigate).toHaveBeenCalledWith('AuthCallback', { appLogin: apple });
+  });
+
+  it('실패하면 인터넷 창을 열지 않고 다시 시도하라고 알린다', async () => {
+    appleApp.mockResolvedValue('unavailable');
+    await press('Apple');
+    expect(openBrowser).not.toHaveBeenCalled();
+    expect(screen.getByText(/Apple로 로그인하지 못했어요/)).toBeTruthy();
+  });
+});
+
+describe('앱 로그인 뒤', () => {
   it('기존 회원은 바로 로그인한다', async () => {
-    kakaoLogin.mockResolvedValue(session);
-    await openCallback();
+    postLogin.mockResolvedValue(session);
+    await openCallback(kakao);
     expect(login).toHaveBeenCalledWith('access', 'refresh');
-    expect(kakaoLogin.mock.calls).toEqual([['id', false]]);
+    expect(postLogin.mock.calls).toEqual([[kakao, false]]);
   });
 
   it('새 회원은 약관에 동의해야 로그인한다', async () => {
-    kakaoLogin.mockImplementation(async (_, agreed) => (agreed ? session : null));
-    await openCallback();
+    postLogin.mockImplementation(async (_, agreed) => (agreed ? session : null));
+    await openCallback(apple);
     expect(login).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '동의' }));
     });
-    expect(kakaoLogin).toHaveBeenLastCalledWith('id', true);
+    expect(postLogin).toHaveBeenLastCalledWith(apple, true);
     expect(login).toHaveBeenCalledWith('access', 'refresh');
   });
 });

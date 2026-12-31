@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BACKEND_DOMAIN } from '../utils/Server';
+import { loginWithAppleApp } from '../auth/appleApp';
 import { loginWithKakaoApp } from '../auth/kakaoApp';
 import { clearRedirectPath, getLastProvider, setLastProvider } from '../auth/tokenStorage';
 import { useAuth } from '../context/AuthContext';
@@ -26,6 +27,8 @@ export default function LoginPage({ navigation, route }: Props) {
   const { isAuthenticated, isLoading } = useAuth();
   const [message, setMessage] = useState('');
   const lastProvider = getLastProvider();
+  // Apple 로그인은 아이폰 앱에서만 쓴다.
+  const shownProviders = providers.filter(({ id }) => id !== 'apple' || Platform.OS === 'ios');
   const failed = route.params?.failed;
 
   useEffect(() => {
@@ -46,16 +49,14 @@ export default function LoginPage({ navigation, route }: Props) {
   };
 
   const openOAuth = async (provider: typeof providers[number]['id']) => {
-    if (provider === 'apple') {
-      setMessage('Apple 로그인은 준비 중이에요\n다른 방법으로 로그인해 주세요');
-      return;
-    }
     setMessage('');
     setLastProvider(provider);
-    if (provider === 'kakao' && Platform.OS !== 'web') {
-      const result = await loginWithKakaoApp();
+    if (provider === 'apple' || (provider === 'kakao' && Platform.OS !== 'web')) {
+      const result = provider === 'apple' ? await loginWithAppleApp() : await loginWithKakaoApp();
       if (result === 'canceled' || !navigation.isFocused()) return;
-      if (result !== 'unavailable') return navigation.navigate('AuthCallback', { kakaoIdToken: result.idToken });
+      if (result !== 'unavailable') return navigation.navigate('AuthCallback', { appLogin: result });
+      // Apple은 인터넷 창으로 넘길 방법이 없다.
+      if (provider === 'apple') return setMessage('Apple로 로그인하지 못했어요\n다시 시도해 주세요');
     }
     const redirect = Platform.OS === 'web' ? window.location.origin + '/oauth2/callback' : 'isajjim://oauth2/callback';
     const url = `${BACKEND_DOMAIN}/oauth2/authorization/${provider}?redirect_uri=${encodeURIComponent(redirect)}`;
@@ -81,11 +82,11 @@ export default function LoginPage({ navigation, route }: Props) {
         </View>
 
         <View style={styles.buttons}>
-          {providers.map(({ id, label, backgroundColor, color, source, width, height }) => (
-            <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={label + '로 시작하기' + (id === 'apple' ? ' (준비 중)' : '')}
+          {shownProviders.map(({ id, label, backgroundColor, color, source, width, height }) => (
+            <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={label + '로 시작하기'}
               style={[styles.button, {backgroundColor}]} disabled={isLoading} activeOpacity={0.8} onPress={() => openOAuth(id)}>
               <View style={styles.icon}><Image source={source} style={{width, height}} /></View>
-              <Text style={[styles.label, {color}]}>{label}로 시작하기{id === 'apple' && ' (준비 중)'}</Text>
+              <Text style={[styles.label, {color}]}>{label}로 시작하기</Text>
               {lastProvider === id && (
                 <View pointerEvents="none" style={styles.recent}>
                   <Text style={styles.recentText}>최근에 로그인 했어요</Text>
