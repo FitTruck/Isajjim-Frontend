@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { Orientation } from '../../../binPacking/types';
 import { furnitureFaces } from '../furnitureFaces';
 import { buildParts, loadedItems, Shape, SHAPES } from '../furnitureShapes';
+import { buildRoundParts, RoundShape } from '../roundShapes';
 
 const sizes = [[220, 85, 90], [45, 90, 45], [132.5, 67.5, 9.5], [16, 1.2, 8], [55, 35, 40]] as const;
 
@@ -39,6 +40,26 @@ describe('가구 모양', () => {
     }
   });
 
+  it.each<RoundShape>(['fan', 'plant', 'lamp'])('둥근 %s는 측정한 크기를 지키고 면이 바깥을 향한다', shape => {
+    for (const [width, height, depth] of sizes) {
+      const parts = buildRoundParts(shape, width, height, depth);
+      const edge = (key: 'x' | 'y' | 'z') => [
+        Math.min(...parts.map(p => p[`${key}0`])), Math.max(...parts.map(p => p[`${key}1`])),
+      ];
+      expect(edge('x')[0]).toBeCloseTo(0); expect(edge('x')[1]).toBeCloseTo(width);
+      expect(edge('y')[0]).toBeCloseTo(0); expect(edge('y')[1]).toBeCloseTo(height);
+      expect(edge('z')[0]).toBeCloseTo(0); expect(edge('z')[1]).toBeCloseTo(depth);
+      for (const p of parts) {
+        const center = [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, (p.z0 + p.z1) / 2];
+        for (const { normal, corners } of p.faces) {
+          if (!normal) continue;
+          const outward = normal.reduce((sum, n, i) => sum + n * (corners[0][i] - center[i]), 0);
+          expect(outward).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
   it('소파는 긴 변이 어느 쪽이든 등받이를 뒤에 두고 배치 위치를 지킨다', () => {
     const box = { x: 10, y: 5, z: -20, height: 80 };
     const alongX = furnitureFaces('sofa', { ...box, width: 200, depth: 90, orientation: Orientation.LWH });
@@ -73,14 +94,14 @@ describe('가구 모양', () => {
   ])('거울을 %s 방향으로 눕히면 반사면이 위를 향한다', (orientation, width, depth) => {
     const [part] = furnitureFaces('mirror', { x: 0, y: 8, z: 0, width, depth, height: 3.5, orientation });
     const front = part.faces.find(face => face.image === 'front')!;
-    expect(front).toMatchObject({ axis: 'y', sign: 1 });
+    expect(front).toMatchObject({ normal: [0, 1, 0] });
     expect(front.corners.map(corner => corner[1])).toEqual([11.5, 11.5, 11.5, 11.5]);
   });
 
   it.each([Orientation.WHL, Orientation.LHW])('긴 변을 아래로 세운 거울은 방향 %i에서도 반사면을 세워 그린다', orientation => {
     const [part] = furnitureFaces('mirror', { x: 0, y: 0, z: 0, width: 8, depth: 189, height: 64, orientation });
     const front = part.faces.find(face => face.image === 'front')!;
-    expect(front).toMatchObject({ axis: 'x', sign: 1 });
+    expect(front).toMatchObject({ normal: [1, 0, 0] });
   });
 
   it('세운 소파는 원래 좌석 수를 유지하고 등받이가 높이 전체를 차지한다', () => {

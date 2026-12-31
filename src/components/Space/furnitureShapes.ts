@@ -102,6 +102,8 @@ export function loadedItems(placements: readonly (Placement & { itemId: string }
 
 export type ModelSize = Pick<PlacedBox, 'width' | 'depth' | 'height' | 'orientation'>;
 
+const TURNS = ['xyz', 'yzx', 'zxy'];
+
 /** 가구의 가로(across), 세로(y), 앞뒤(front) 축이 트럭의 어느 축에 놓이는지 구한다. */
 export function placedAxes({ x, y, z, width, height, depth, orientation }: Placement & ModelSize) {
   const axes = rotatedSize({ width: 'x', depth: 'z', height: 'y' } as const, orientation);
@@ -109,9 +111,12 @@ export function placedAxes({ x, y, z, width, height, depth, orientation }: Place
   const [across, front] = original.x >= original.z ? ['x', 'z'] : ['z', 'x'];
   const start = { x: x - width / 2, y, z: z - depth / 2 };
   const world = { [axes.width]: 'x', [axes.height]: 'y', [axes.depth]: 'z' } as Record<string, 'x' | 'y' | 'z'>;
+  const placed = [world[across], world.y, world[front]] as const;
   return {
     size: [original[across], original.y, original[front]] as const,
-    axes: [world[across], world.y, world[front]] as const,
+    axes: placed,
+    /** 가로를 반대로 놓아야 앞면 그림의 좌우가 뒤집히지 않는다. */
+    reversed: !TURNS.includes(placed.join('')),
     start,
   };
 }

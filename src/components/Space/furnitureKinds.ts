@@ -1,10 +1,11 @@
 import type { Shape } from './furnitureShapes';
+import type { RoundShape } from './roundShapes';
 
 export type ImageFace = 'front' | 'side' | 'top';
 
 interface Kind {
-  /** 이미지를 입힐 모양. cutout은 배경이 투명한 정면과 옆면 이미지를 십자로 세운다. */
-  shape: Shape | 'cutout';
+  /** 이미지를 입힐 모양. 둥근 모양은 이미지 대신 색을 칠하고, 선풍기 날개에만 이미지를 쓴다. */
+  shape: Shape | RoundShape;
   /** 이미지가 없는 면과 이미지를 불러오기 전에 칠하는 색 */
   fill: string;
   line: string;
@@ -38,9 +39,9 @@ const kinds = {
   oven: { shape: 'block', fill: '#4A5259', line: '#22282C', labels: 'OVEN STOVE MICROWAVE_OVEN TOASTER_OVEN' },
   aircon: { shape: 'block', fill: '#F0F1F1', line: '#AAB3BA', labels: 'AIR_CONDITIONER' },
   tv: { shape: 'tv', fill: '#2A2F34', line: '#14181B', labels: 'TELEVISION_SET TV COMPUTER_MONITOR' },
-  fan: { shape: 'cutout', fill: '#E8EBED', line: '#AAB3BA', labels: 'FAN' },
-  plant: { shape: 'cutout', fill: '#6B9C6C', line: '#4F8058', labels: 'PLANT FLOWERPOT TREE' },
-  lamp: { shape: 'cutout', fill: '#F6E3B8', line: '#8A6A45', labels: 'LAMP TABLE_LAMP' },
+  fan: { shape: 'fan', fill: '#E8EBED', line: '#AAB3BA', labels: 'FAN' },
+  plant: { shape: 'plant', fill: '#6B9C6C', line: '#4F8058', labels: 'PLANT FLOWERPOT TREE' },
+  lamp: { shape: 'lamp', fill: '#F6E3B8', line: '#8A6A45', labels: 'LAMP TABLE_LAMP' },
   mirror: { shape: 'block', fill: '#D9AE78', line: '#A87A44', labels: 'MIRROR' },
   painting: { shape: 'block', fill: '#3B332D', line: '#241E1A', labels: 'PAINTING POSTER' },
   box: { shape: 'block', fill: '#D2A673', line: '#9A7142', sameBack: true, labels: '' },

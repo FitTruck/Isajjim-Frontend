@@ -3,7 +3,7 @@ import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Polygon, Rect, Text as
 import { TRUCK_PRESETS } from '../../binPacking/constants';
 import type { TruckPlacement } from '../../binPacking/types';
 import type { SimulationFurniture } from '../../types/simulation';
-import { DIMMED_OPACITY, SHADE, TRUCK_COLORS } from '../Space/furnitureColors';
+import { DIMMED_OPACITY, shadeOf, TRUCK_COLORS } from '../Space/furnitureColors';
 import { type Face, type FacePart, furnitureFaces } from '../Space/furnitureFaces';
 import { FURNITURE_IMAGES } from '../Space/furnitureImages';
 import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../Space/furnitureKinds';
@@ -24,16 +24,31 @@ function imageMatrix([origin, right, down]: Face['frame']) {
 const isWhole = ({ uvs }: Face) => uvs.every(([u, v], i) =>
   Math.abs(u - (i === 1 || i === 2 ? 1 : 0)) < 1e-6 && Math.abs(v - (i > 1 ? 1 : 0)) < 1e-6);
 
+/** 테두리를 그릴 변만 잇는 선 */
+const edgePath = ({ corners, edges = [] }: Face) =>
+  edges.map(i => `M${point(...corners[i])} L${point(...corners[(i + 1) % corners.length])}`).join(' ');
+
+/** 앞에 있는 면이 뒤에 있는 면을 가리도록 먼 면부터 늘어놓는다. */
+const nearness = ({ corners }: Face) => corners.reduce((sum, [x, y, z]) => sum + x + y + z, 0) / corners.length;
+
 function ImageFaces({ part, kind, id, strokeWidth }: { part: FacePart; kind: FurnitureKind; id: string; strokeWidth: number }) {
-  const { shape, fill, line } = FURNITURE_KINDS[kind];
-  const cutout = shape === 'cutout';
-  return part.faces.filter(face => face.sign > 0).map((face, i) => {
+  const { fill, line } = FURNITURE_KINDS[kind];
+  const visible = part.faces.filter(({ normal }) => !normal || facesViewer(normal)).sort((a, b) => nearness(a) - nearness(b));
+  return visible.map((face, i) => {
     const points = face.corners.map(corner => point(...corner)).join(' ');
     const source = face.image && FURNITURE_IMAGES[kind][face.image];
     const clip = !isWhole(face) && `${id}-${i}`;
+    if (face.color) {
+      return (
+        <React.Fragment key={i}>
+          <Polygon points={points} fill={face.color} stroke={face.color} strokeWidth={strokeWidth * 0.5} strokeLinejoin="round" />
+          {!!face.edges?.length && <Path d={edgePath(face)} fill="none" stroke={line} strokeWidth={strokeWidth} strokeLinecap="round" />}
+        </React.Fragment>
+      );
+    }
     return (
       <React.Fragment key={i}>
-        {!cutout && <Polygon points={points} fill={fill} />}
+        <Polygon points={points} fill={fill} />
         {!!clip && <Defs><ClipPath id={clip}><Polygon points={points} /></ClipPath></Defs>}
         {!!source && (
           <G clipPath={clip ? `url(#${clip})` : undefined}>
@@ -42,10 +57,8 @@ function ImageFaces({ part, kind, id, strokeWidth }: { part: FacePart; kind: Fur
             </G>
           </G>
         )}
-        {!cutout && (
-          <Polygon points={points} fill="#000" fillOpacity={SHADE[face.axis]}
-            stroke={line} strokeWidth={strokeWidth} strokeLinejoin="round" />
-        )}
+        <Polygon points={points} fill="#000" fillOpacity={face.normal ? shadeOf(face.normal) : 0}
+          stroke={line} strokeWidth={strokeWidth} strokeLinejoin="round" />
       </React.Fragment>
     );
   });

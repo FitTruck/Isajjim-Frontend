@@ -100,16 +100,9 @@ export const FURNITURE_IMAGES: Record<FurnitureKind, Partial<Record<ImageFace, I
   },
   fan: {
     front: require('../../../assets/furniture/fan/front.png'),
-    side: require('../../../assets/furniture/fan/side.png'),
   },
-  plant: {
-    front: require('../../../assets/furniture/plant/front.png'),
-    side: require('../../../assets/furniture/plant/side.png'),
-  },
-  lamp: {
-    front: require('../../../assets/furniture/lamp/front.png'),
-    side: require('../../../assets/furniture/lamp/side.png'),
-  },
+  plant: {},
+  lamp: {},
   mirror: {
     front: require('../../../assets/furniture/mirror/front.png'),
     side: require('../../../assets/furniture/mirror/side.png'),
