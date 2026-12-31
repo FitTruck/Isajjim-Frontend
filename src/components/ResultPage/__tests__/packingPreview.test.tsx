@@ -15,13 +15,19 @@ jest.mock('react-native', () => {
     ...actual,
     Platform: { ...actual.Platform, OS: 'ios' },
     View: ({ onLayout, ...props }: any) => {
-      useEffect(() => { onLayout?.({ nativeEvent: { layout: { width: 300, height: 300 } } }); }, []);
+      useEffect(() => {
+        onLayout?.({ nativeEvent: { layout: { width: 300, height: 300 } } });
+      }, []);
       return <actual.View {...props} />;
     },
     ScrollView: forwardRef(function ScrollView({ children, onScroll, scrollEnabled }: any, ref) {
       const move = (x: number) => onScroll({ nativeEvent: { contentOffset: { x } } });
       useImperativeHandle(ref, () => ({ scrollTo: ({ x }: { x: number }) => move(mockMotion.slow ? 0 : x) }));
-      return <div data-testid="pages" data-enabled={scrollEnabled} onScroll={() => move(300)}>{children}</div>;
+      return (
+        <div data-testid="pages" data-enabled={scrollEnabled} onScroll={() => move(300)}>
+          {children}
+        </div>
+      );
     }),
     Modal: ({ children }: any) => <div>{children}</div>,
   };
@@ -33,9 +39,12 @@ jest.mock('../TruckDiagram', () => ({ __esModule: true, default: ({ truck }: any
 jest.mock('../PackingViewer', () => ({ __esModule: true, default: () => <p>크게 보기</p> }));
 
 const { PackingPreview } = require('../PackingPreview') as typeof import('../PackingPreview');
-const show = (...types: string[]) => render(
-  <PackingPreview plan={{ belongings: [], cargo: [], packing: { trucks: types.map(type => ({ type, placements: [] })) } } as any} />,
-);
+const show = (...types: string[]) =>
+  render(
+    <PackingPreview
+      plan={{ belongings: [], cargo: [], packing: { trucks: types.map(type => ({ type, placements: [] })) } } as any}
+    />,
+  );
 const OPEN = '내 이삿짐 3D 적재 시뮬레이션 열기';
 
 describe('견적 결과의 예상 적재 모습', () => {
@@ -48,7 +57,9 @@ describe('견적 결과의 예상 적재 모습', () => {
     show('2.5ton', '1ton');
     expect(screen.getByTestId('pages').dataset.enabled).toBe('true');
     expect(screen.getByText('1번 트럭 · 전체 2대')).toBeTruthy();
-    act(() => { fireEvent.scroll(screen.getByTestId('pages'), { target: { scrollLeft: WIDTH } }); });
+    act(() => {
+      fireEvent.scroll(screen.getByTestId('pages'), { target: { scrollLeft: WIDTH } });
+    });
     expect(screen.getByText('2번 트럭 · 전체 2대')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('이전 트럭 보기'));
     expect(screen.getByText('1번 트럭 · 전체 2대')).toBeTruthy();
