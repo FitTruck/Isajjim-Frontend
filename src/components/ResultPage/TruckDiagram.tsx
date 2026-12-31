@@ -78,7 +78,7 @@ function bodyPaths(type: string) {
 }
 
 /** 트럭 한 대가 꽉 차게 들어가는 그림의 범위 */
-export function viewBoxOf(type: string) {
+function viewBoxOf(type: string) {
   const { width: w, depth: d, height: h } = TRUCK_PRESETS[type];
   const corners = truckShape(type).faces.flatMap(face => face.points.map(p => project(...p)));
   corners.push(project(-w / 2, h, -d / 2), project(-w / 2, h, d / 2), project(w / 2, h, -d / 2));
@@ -93,7 +93,7 @@ export function viewBoxOf(type: string) {
  * 트럭 좌표로 그리는 그림판. react-native-svg는 viewBox가 0에서 시작하지 않으면 남는 공간의 가운데를 잘못 계산하므로,
  * viewBox는 0에서 시작하고 내용을 옮긴다.
  */
-export function TruckCanvas({ type, children }: React.PropsWithChildren<{ type: string }>) {
+function TruckCanvas({ type, children }: React.PropsWithChildren<{ type: string }>) {
   const { left, top, width, height } = useMemo(() => viewBoxOf(type), [type]);
   return (
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} pointerEvents="none">
