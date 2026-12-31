@@ -2,12 +2,12 @@ import type { CarryMode, OBBItem, Orientation } from '../binPacking/types';
 import type { SimulationFurniture } from '../types/simulation';
 import { BOX_SPECS, DEFAULT_BOX_TYPE, type SizeMm } from './boxSpecs';
 import { textilePlan, textileWeightsG } from './folding';
-import { allowedOrientations, BOX_HANDLING, handlingFor, transportSize } from './handling';
+import { allowedOrientations, BOX_HANDLING, boxedItem, handlingFor, transportSize } from './handling';
 import { fitsInBox, measured, type SmallItem } from './packSmallItems';
 
 export { foldCurtain } from './folding';
 
-export const TRANSPORT_RULE_VERSION = 5;
+export const TRANSPORT_RULE_VERSION = 6;
 
 export type TransportChoice = 'WHOLE' | 'FOLDED_CURTAIN' | 'FOLDED_TEXTILE' | 'BOXED'
   | 'ALLOW_SIDE' | 'FLAT_MIRROR' | '094.167.59' | '802.177.98';
@@ -74,7 +74,14 @@ function methodsFor(entry: TransportSource, inner: SizeMm): Method[] {
     parts: [{ name: '원래 크기', count: 1, sizeMm }],
   };
   if (entry.type === 'box') return [whole];
-  if (rule.loadLast && !rule.boxGroup) {
+  const boxed = boxedItem(rule, sizeMm, inner);
+  const boxedWeightG = entry.weightG ?? boxed.weightG;
+  const fitsBox = !packing && !textileWeightsG.has(label) && Object.values(BOX_SPECS).some(spec =>
+    boxedWeightG <= spec.maxWeightG && fitsInBox(boxedItem(rule, sizeMm, spec.innerMm).sizeMm, spec.innerMm, boxed.rotation));
+  if (fitsBox) {
+    return [{ ...whole, id: 'BOXED', name: '박스에 담기', pack: { ...boxed, weightG: boxedWeightG } }, whole];
+  }
+  if (rule.loadLast && !packing) {
     if (rule.side?.pose === 'flat-mirror') {
       const methods: Method[] = [];
       if (sizeMm.height !== Math.max(sizeMm.width, sizeMm.depth)) {
@@ -119,14 +126,6 @@ function methodsFor(entry: TransportSource, inner: SizeMm): Method[] {
   if (packing) return [{ ...whole, pack: {
     ...packing, weightG: entry.weightG ?? packing.weightG, sizeMm: packing.sizeMm ?? sizeMm,
   } }];
-  if (rule.boxGroup) {
-    const rotation = rule.boxGroup === 'textile' ? 'any' : 'upright';
-    if (!Object.values(BOX_SPECS).some(spec => fitsInBox(sizeMm, spec.innerMm, rotation))) return [whole];
-    return [{
-      ...whole, id: 'BOXED', name: '박스에 담기',
-      pack: { group: rule.boxGroup, weightG: entry.weightG ?? rule.weightG, rotation, sizeMm },
-    }, whole];
-  }
   if (label === 'DESK' && !rule.side) return [whole];
   let options = [whole];
   if (rule.side) {

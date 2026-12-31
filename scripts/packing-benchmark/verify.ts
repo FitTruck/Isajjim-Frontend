@@ -114,6 +114,8 @@ export function verify({ entries, optimum, boxType }: Sample, plan: LoadPlan) {
   }
   strictEqual(pending.size, 0);
   strictEqual(plan.comparisonCost, cost);
-  if (optimum !== undefined) ok(cost >= optimum);
+  // 최저비용은 가구를 바닥에만 놓는다고 보고 구했다. 다른 짐 위에 올릴 수 있는 의자가 있으면 더 쌀 수 있다.
+  const canRide = entries.some(({ label, type }) => handlingFor(label, type).canRideOnTop);
+  if (optimum !== undefined && !canRide) ok(cost >= optimum);
   return cost;
 }
