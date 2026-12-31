@@ -46,9 +46,15 @@ export default function TruckPager({ plan, label, onPress, pageStyle, captionSty
   return (
     <View style={styles.frame} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
       <ScrollView
-        ref={scroll} horizontal pagingEnabled scrollEnabled={several} showsHorizontalScrollIndicator={false}
+        ref={scroll}
+        horizontal
+        pagingEnabled
+        scrollEnabled={several}
+        showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
-        onTouchStart={() => { heading.current = null; }}
+        onTouchStart={() => {
+          heading.current = null;
+        }}
         onScroll={({ nativeEvent }) => {
           if (!width) return;
           const shown = Math.min(trucks.length - 1, Math.max(0, Math.round(nativeEvent.contentOffset.x / width)));
@@ -57,34 +63,53 @@ export default function TruckPager({ plan, label, onPress, pageStyle, captionSty
           if (shown !== index) setPage({ trucks, index: shown });
         }}
       >
-        {width > 0 && trucks.map((truck, i) => {
-          const name = several ? `${label}, ${i + 1}번 트럭` : label;
-          const style = [styles.page, { width }, pageStyle, several && styles.between];
-          const drawing = (
-            <View style={{ flex: 1 }}>
-              <Diagram truck={truck} entries={plan.cargo} />
-              {renderOverlay?.(truck.type, i === index)}
-            </View>
-          );
-          return onPress
-            ? <Pressable key={i} accessibilityRole="button" accessibilityLabel={name} style={style} onPress={onPress}>{drawing}</Pressable>
-            : <View key={i} accessible accessibilityRole="image" accessibilityLabel={name} style={style}>{drawing}</View>;
-        })}
+        {width > 0 &&
+          trucks.map((truck, i) => {
+            const name = several ? `${label}, ${i + 1}번 트럭` : label;
+            const style = [styles.page, { width }, pageStyle, several && styles.between];
+            const drawing = (
+              <View style={{ flex: 1 }}>
+                <Diagram truck={truck} entries={plan.cargo} />
+                {renderOverlay?.(truck.type, i === index)}
+              </View>
+            );
+            return onPress ? (
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={name} style={style} onPress={onPress}>
+                {drawing}
+              </Pressable>
+            ) : (
+              <View key={i} accessible accessibilityRole="image" accessibilityLabel={name} style={style}>
+                {drawing}
+              </View>
+            );
+          })}
       </ScrollView>
       {!!caption && (
         <View pointerEvents="none" style={[styles.caption, captionStyle]}>
-          <Text aria-live="polite" style={font(13, 18, 'Regular', '#666')}>{caption}</Text>
+          <Text aria-live="polite" style={font(13, 18, 'Regular', '#666')}>
+            {caption}
+          </Text>
         </View>
       )}
       {previous && (
-        <Pressable accessibilityRole="button" accessibilityLabel="이전 트럭 보기" hitSlop={6}
-          style={[styles.button, { left: 6 }]} onPress={() => turn(index - 1)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="이전 트럭 보기"
+          hitSlop={6}
+          style={[styles.button, { left: 6 }]}
+          onPress={() => turn(index - 1)}
+        >
           <Image source={chevron} style={styles.icon} />
         </Pressable>
       )}
       {next && (
-        <Pressable accessibilityRole="button" accessibilityLabel="다음 트럭 보기" hitSlop={6}
-          style={[styles.button, { right: 6 }]} onPress={() => turn(index + 1)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="다음 트럭 보기"
+          hitSlop={6}
+          style={[styles.button, { right: 6 }]}
+          onPress={() => turn(index + 1)}
+        >
           <Image source={chevron} style={[styles.icon, { transform: [{ rotate: '180deg' }] }]} />
         </Pressable>
       )}
@@ -98,6 +123,16 @@ const styles = StyleSheet.create({
   // 양옆 버튼이 트럭을 가리지 않게 자리를 비운다.
   between: { paddingHorizontal: 42 },
   caption: { position: 'absolute' },
-  button: { position: 'absolute', top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0000000D' },
+  button: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0000000D',
+  },
   icon: { width: 20, height: 20 },
 });

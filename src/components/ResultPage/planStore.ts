@@ -22,7 +22,13 @@ interface Job {
 
 const STORAGE_KEY = 'loadPlans';
 const MAX_PLANS = 3;
-const RULES = [LOADING_RULE_VERSION, BOX_SPEC_VERSION, PACKING_RULE_VERSION, TRANSPORT_RULE_VERSION, CATEGORY_SIZE_VERSION];
+const RULES = [
+  LOADING_RULE_VERSION,
+  BOX_SPEC_VERSION,
+  PACKING_RULE_VERSION,
+  TRANSPORT_RULE_VERSION,
+  CATEGORY_SIZE_VERSION,
+];
 
 // 최근에 쓴 결과가 앞에 온다. 앱을 다시 켜도 계산을 되풀이하지 않도록 기기에도 저장한다.
 let plans: readonly (readonly [key: string, plan: LoadPlan])[] = [];
@@ -30,9 +36,14 @@ let restoring: Promise<void> | undefined;
 const jobs = new Map<string, Job>();
 
 // 서버가 필드 순서나 빈 값을 다르게 보내도 같은 짐으로 본다.
-const normalized = (_: string, value: unknown) => value && typeof value === 'object' && !Array.isArray(value)
-  ? Object.fromEntries(Object.entries(value).filter(([, field]) => field != null).sort(([a], [b]) => (a < b ? -1 : 1)))
-  : value;
+const normalized = (_: string, value: unknown) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value)
+          .filter(([, field]) => field != null)
+          .sort(([a], [b]) => (a < b ? -1 : 1)),
+      )
+    : value;
 
 export const planKey = ({ entries, boxType, modelVersion }: PlanInput) =>
   JSON.stringify([RULES, entries, boxType, modelVersion], normalized);
@@ -40,20 +51,23 @@ export const planKey = ({ entries, boxType, modelVersion }: PlanInput) =>
 export const storedPlan = (key: string) => plans.find(([saved]) => saved === key)?.[1];
 
 function restore() {
-  restoring ??= AsyncStorage.getItem(STORAGE_KEY).then(text => {
-    const saved: unknown = JSON.parse(text ?? '[]');
-    if (!Array.isArray(saved)) return;
-    const current = saved.filter(([key]) => String(key).startsWith(`[${JSON.stringify(RULES)},`) && !storedPlan(key));
-    plans = [...plans, ...current].slice(0, MAX_PLANS);
-  }).catch(error => console.warn('[LoadPlan] 저장된 적재 결과를 읽지 못함', error));
+  restoring ??= AsyncStorage.getItem(STORAGE_KEY)
+    .then(text => {
+      const saved: unknown = JSON.parse(text ?? '[]');
+      if (!Array.isArray(saved)) return;
+      const current = saved.filter(([key]) => String(key).startsWith(`[${JSON.stringify(RULES)},`) && !storedPlan(key));
+      plans = [...plans, ...current].slice(0, MAX_PLANS);
+    })
+    .catch(error => console.warn('[LoadPlan] 저장된 적재 결과를 읽지 못함', error));
   return restoring;
 }
 
 function store(key: string, plan: LoadPlan) {
   const latest: (typeof plans)[number] = [key, plan];
   plans = [latest, ...plans.filter(([saved]) => saved !== key)].slice(0, MAX_PLANS);
-  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(plans))
-    .catch(error => console.warn('[LoadPlan] 적재 결과를 저장하지 못함', error));
+  AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(plans)).catch(error =>
+    console.warn('[LoadPlan] 적재 결과를 저장하지 못함', error),
+  );
 }
 
 async function calculate(key: string, { entries, boxType, modelVersion }: PlanInput, job: Job) {
