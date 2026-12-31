@@ -19,6 +19,8 @@ interface Placement {
 
 export type LoadOptions = PackingOptions & {
   sequence?: ReadonlyMap<string, number>;
+  projectPoints?: boolean;
+  alongDepth?: boolean;
   preferWall?: boolean;
   rear?: LaneLayout;
   wideFirst?: boolean;
@@ -98,7 +100,23 @@ function comparePoints(a: ExtremePoint, b: ExtremePoint) {
   return a.z - b.z || a.x - b.x || a.y - b.y;
 }
 
-function updatePoints(points: ExtremePoint[], box: PlacedBox, truck: TruckPreset) {
+function project(
+  points: ExtremePoint[], from: ExtremePoint, axis: keyof ExtremePoint, wall: number, placed: PlacedBox[],
+) {
+  if (from[axis] <= wall + TOLERANCE) return;
+  let stop = wall;
+  for (const b of placed) {
+    const right = b.x + b.width / 2, top = b.y + b.height, back = b.z + b.depth / 2;
+    if (axis !== 'x' && (from.x < b.x - b.width / 2 - TOLERANCE || from.x >= right - TOLERANCE)) continue;
+    if (axis !== 'y' && (from.y < b.y - TOLERANCE || from.y >= top - TOLERANCE)) continue;
+    if (axis !== 'z' && (from.z < b.z - b.depth / 2 - TOLERANCE || from.z >= back - TOLERANCE)) continue;
+    const face = axis === 'x' ? right : axis === 'y' ? top : back;
+    if (face <= from[axis] + TOLERANCE) stop = Math.max(stop, face);
+  }
+  if (stop < from[axis] - TOLERANCE) points.push({ ...from, [axis]: stop });
+}
+
+function updatePoints({ points, truck, placed, options }: LoadingSpace, box: PlacedBox) {
   const left = box.x - box.width / 2;
   const right = box.x + box.width / 2;
   const front = box.z - box.depth / 2;
@@ -109,9 +127,30 @@ function updatePoints(points: ExtremePoint[], box: PlacedBox, truck: TruckPreset
     p.y < box.y - TOLERANCE || p.y >= top - TOLERANCE ||
     p.z < front - TOLERANCE || p.z >= back - TOLERANCE
   );
-  if (right < truck.width / 2) next.push({ x: right, y: box.y, z: front });
-  if (back < truck.depth / 2) next.push({ x: left, y: box.y, z: back });
-  if (box.stackable && top < truck.height) next.push({ x: left, y: top, z: front });
+  if (right < truck.width / 2) {
+    const side = { x: right, y: box.y, z: front };
+    next.push(side);
+    if (options.projectPoints) {
+      project(next, side, 'y', 0, placed);
+      project(next, side, 'z', -truck.depth / 2, placed);
+    }
+  }
+  if (back < truck.depth / 2) {
+    const rear = { x: left, y: box.y, z: back };
+    next.push(rear);
+    if (options.projectPoints) {
+      project(next, rear, 'x', -truck.width / 2, placed);
+      project(next, rear, 'y', 0, placed);
+    }
+  }
+  if (top < truck.height && (box.stackable || options.projectPoints)) {
+    const above = { x: left, y: top, z: front };
+    if (box.stackable) next.push(above);
+    if (options.projectPoints) {
+      project(next, above, 'x', -truck.width / 2, placed);
+      project(next, above, 'z', -truck.depth / 2, placed);
+    }
+  }
   next.sort(comparePoints);
   return next.filter((p, i) => !i || comparePoints(p, next[i - 1]) !== 0);
 }
@@ -140,11 +179,12 @@ function findPlacement(item: OBBItem, poses: ReturnType<typeof posesFor>, space:
   const { truck, options, points, placed, limitsByBox, blocked } = space;
   if (!poses.length) return;
   const corner = !placed.length && options.cornerFirst !== false;
+  const alongDepth = options.alongDepth && !item.loadLast;
   const minHalfDepth = Math.min(...poses.map(p => p.depth)) / 2;
   let best: Placement | undefined;
 
   for (const point of points) {
-    if (best && best.preference === poses[0].preference && point.z + minHalfDepth > best.box.z) break;
+    if (!alongDepth && best && best.preference === poses[0].preference && point.z + minHalfDepth > best.box.z) break;
     if (blocked.has(point)) continue;
     let retry = false;
     for (const pose of poses) {
@@ -174,7 +214,7 @@ function findPlacement(item: OBBItem, poses: ReturnType<typeof posesFor>, space:
         const preferWall = item.loadLast || (options.preferWall && sideWallPose(pose));
         const wall = preferWall ? Number(atSideWall(other, truck)) - Number(atSideWall(box, truck)) : 0;
         const tie = options.practical ? y - other.y || x - other.x : x - other.x || y - other.y;
-        if ((preference - best.preference || z - other.z || wall || tie) >= 0) {
+        if ((preference - best.preference || (alongDepth ? x - other.x : 0) || z - other.z || wall || tie) >= 0) {
           retry = true;
           continue;
         }
@@ -302,7 +342,7 @@ export function extremePointsPack(
         for (const path of paths) clearance(path, actual, true);
         if (last) paths.push(entryPath(actual, truckDims));
       }
-      if (!point) space.points = updatePoints(space.points, box, truckDims);
+      if (!point) space.points = updatePoints(space, box);
     }
     return space.placed;
   }

@@ -56,6 +56,7 @@ const plan = truckEstimate(entries, undefined, modelVersion, {
 | [transport.ts](../packing/transport.ts) | 원본에서 박스 후보와 운반 단위 생성, mm를 cm로 변환 |
 | [orientation.ts](orientation.ts) | 여섯 축 순열을 적재와 가구 그림에 공통 적용 |
 | [loadTruck.ts](loadTruck.ts) | `extremePointsPack(items, space, options)`로 주어진 공간에 한 대 분량 배치 |
+| [uniform.ts](uniform.ts) | 같은 규격의 짐을 두 구역에 서로 직각으로 배치 |
 | [access.ts](access.ts) | 후문에서 목표 위치까지 손 간격과 작업 통로 검사 |
 | [retryFloor.ts](retryFloor.ts) | 한 대에 다 실리지 않은 소량 짐의 바닥 배치와 순서 재탐색 |
 | [packer.ts](packer.ts) | `optimizeOBB`로 단일 차종 시험, `packMultiTruck`으로 차량 조합 비교 |
@@ -69,6 +70,8 @@ const plan = truckEstimate(entries, undefined, modelVersion, {
 [적재 규칙과 탐색 한계](ALGORITHM.md) · [포장 과정과 주문 검증](../../docs/box-packing.md)
 
 ## 검사
+
+[정확도와 계산 시간 비교](../../scripts/packing-benchmark/README.md)에서 기준 버전과 같은 입력을 사용하는 방법을 확인할 수 있다.
 
 ```sh
 npm run typecheck

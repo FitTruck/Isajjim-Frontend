@@ -12,6 +12,86 @@ const mattress = { ...blanket, label: 'MATTRESS', height: 250 };
 const upright = [Orientation.LWH, Orientation.WLH];
 
 describe('포장 방법과 차량을 함께 계산한다', () => {
+  it.each([12, 13, 14])('침대와 우체국 5호 %i개를 한 대에 싣고 침대 위 22kg 한도를 지킨다', quantity => {
+    const bed = { furnitureId: 'bed', label: 'BED', quantity: 1 };
+    const boxes = { ...addedBox('BOX_5'), quantity };
+    const plan = truckEstimate([bed, boxes], 'BOX_5');
+    expect(plan.ready).toBe(true);
+    expect(plan.comparisonCost).toBe(100 + quantity);
+    const placed = plan.packing.trucks[0].placements;
+    expect(placed).toHaveLength(quantity + 1);
+    if (quantity === 14) {
+      const weak = truckEstimate([{ ...bed, maxTopLoadG: 21999 }, boxes], 'BOX_5');
+      expect(weak.comparisonCost).toBeGreaterThan(100 + quantity);
+    }
+  });
+
+  it('낮은 탁자 두 개 위에 긴 쿠션을 얹고 양쪽 받침의 상부 하중을 지킨다', () => {
+    const tables = { furnitureId: 'a', label: 'COFFEE_TABLE', quantity: 2, width: 840, depth: 1000, height: 500 };
+    const cushion = { furnitureId: 'b', label: 'CUSHION', quantity: 1, width: 900, depth: 2000, height: 150 };
+    const plan = truckEstimate([tables, cushion]);
+    expect(plan.ready).toBe(true);
+    expect(plan.comparisonCost).toBe(100);
+    expect(plan.packing.trucks[0].placements.find(p => p.itemId === 'b_0')).toMatchObject({ y: 50, weightG: 1500 });
+    const weak = truckEstimate([{ ...tables, maxTopLoadG: 1499 }, cushion]);
+    expect(weak.comparisonCost).toBeGreaterThan(100);
+  });
+
+  it('소파베드와 가전·가구 4개를 전부 바닥에 놓아 1톤 한 대에 싣는다', () => {
+    const entries = [
+      { label: 'AUTOMATIC_WASHER', width: 794, depth: 569, height: 900 },
+      { label: 'COFFEE_TABLE', width: 970, depth: 534, height: 425 },
+      { label: 'SOFA_BED', width: 1702, depth: 969, height: 825 },
+      { label: 'REFRIGERATOR', width: 744, depth: 742, height: 1650 },
+      { label: 'RECLINER', width: 774, depth: 1026, height: 900 },
+    ].map(item => ({ ...item, furnitureId: item.label, quantity: 1 }));
+    const plan = truckEstimate(entries);
+    expect(plan.ready).toBe(true);
+    expect(plan.comparisonCost).toBe(100);
+    expect(plan.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
+    const placed = plan.packing.trucks[0].placements;
+    expect(placed.map(p => p.itemId).sort()).toEqual(entries.map(e => e.label + '_0').sort());
+    expect(placed.every(p => p.y === 0 && upright.includes(p.orientation))).toBe(true);
+  });
+
+  it.each<[number, string]>([
+    [160, 'BED SOFA_BED ARMCHAIR CRIB'],
+    [160, 'BED SOFA_BED RECLINER BENCH'],
+    [160, 'BED SOFA_BED RECLINER CRIB'],
+    [100, 'BED CHAIR FOLDING_CHAIR AUTOMATIC_WASHER'],
+    [100, 'BED CHAIR STOOL AUTOMATIC_WASHER'],
+    [100, 'SOFA_BED BENCH COFFEE_TABLE CRIB'],
+    [100, 'SOFA_BED BENCH COFFEE_TABLE REFRIGERATOR'],
+    [100, 'SOFA_BED BENCH COFFEE_TABLE DRESSER'],
+    [100, 'SOFA_BED BENCH COFFEE_TABLE CABINET'],
+    [100, 'SOFA_BED BENCH CRIB REFRIGERATOR'],
+    [100, 'SOFA_BED BENCH REFRIGERATOR DRESSER'],
+    [100, 'SOFA_BED BENCH DRESSER CABINET'],
+    [100, 'SOFA_BED COFFEE_TABLE CRIB DRESSER'],
+  ])('기본 치수로 최저비용 %i를 유지한다 (%s)', (cost, names) => {
+    const plan = truckEstimate(names.split(' ').map(label => ({ label, furnitureId: label, quantity: 1 })));
+    expect(plan.ready).toBe(true);
+    expect(plan.comparisonCost).toBe(cost);
+    expect(plan.packing.trucks[0].placements).toHaveLength(4);
+  });
+
+  it('합포장 후 벤치의 상부 하중을 넘으면 가벼운 두 박스로 나눠 싣는다', () => {
+    const entries = [
+      { furnitureId: 'a', label: 'BENCH', width: 1600, depth: 650, height: 550, quantity: 4 },
+      { furnitureId: 'b', label: 'TOASTER', width: 100, depth: 210, height: 220, quantity: 2 },
+      { furnitureId: 'c', label: 'KETTLE', width: 180, depth: 190, height: 220, quantity: 2 },
+    ];
+    const plan = truckEstimate(entries);
+    expect(plan.ready).toBe(true);
+    expect(plan.comparisonCost).toBe(102);
+    expect(plan.box.quantity).toBe(2);
+    expect(plan.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
+    expect(plan.boxes.flatMap(b => b.contents)).toHaveLength(4);
+    const onTop = plan.packing.trucks[0].placements.filter(p => p.y > 0);
+    expect(onTop).toHaveLength(2);
+    expect(onTop.every(p => p.weightG! <= 10000)).toBe(true);
+  });
+
   it('같은 상자는 행을 맞추고 여러 대라면 끝까지 총비용을 비교한다', () => {
     const manual = addedBox();
     for (const [quantity, type, count] of [[60, '1ton', 1], [350, '5ton', 2]] as const) {

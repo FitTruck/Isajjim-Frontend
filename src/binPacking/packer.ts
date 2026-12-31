@@ -7,6 +7,7 @@ import { extremePointsPack, fittingPoses, loadingKey, sideWallPose } from './loa
 import { rotatedSize, UPRIGHT } from './orientation';
 import { floorNeed, reorderLoad } from './reorder';
 import { retryFloor } from './retryFloor';
+import { uniformPattern } from './uniform';
 import {
   type MultiTruckResult, type OBBItem, type PackingOptions,
   type PackingResult, type TruckPlacement, type TruckPreset,
@@ -168,12 +169,13 @@ function fitsTotals(items: OBBItem[], truck: Vehicle) {
   return true;
 }
 
-function* arrangements(items: OBBItem[], truck: Vehicle) {
+function* arrangements(items: OBBItem[], truck: Vehicle, allowFloorRetry = true) {
   const { rules, space, actual, type } = truck;
   const carry = !!rules.practical && items.some(item => item.loadLast && item.carry);
   const mayFit = carry && fitsTotals(items, truck);
   let selected: PackingResult | undefined;
   let score = -Infinity;
+  let mostPlaced = 0;
   for (const { load, orders } of loadVariants(items, truck)) {
     for (const strategy of strategies(load, orders, truck, mayFit)) {
       const corner = !strategy.wideFirst && !strategy.normalFirst && strategy.order !== 'longest';
@@ -192,6 +194,7 @@ function* arrangements(items: OBBItem[], truck: Vehicle) {
         }
         if (score >= EXTRA_ROOM_CM - TOLERANCE) break;
       } else if (!selected) {
+        mostPlaced = Math.max(mostPlaced, result.placedItems.length);
         yield result;
         if (result.success || (items.length === 1 && !carry)) return;
       }
@@ -202,21 +205,37 @@ function* arrangements(items: OBBItem[], truck: Vehicle) {
     }
     if (carry && !mayFit && items.length > 40) return;
   }
-  if (mayFit && !rules.order && items.length <= 40 && items.length > 1) {
-    const placedItems = retryFloor(items, space, rules);
-    if (placedItems && canLoadInOrder(placedItems, space)) {
-      yield {
-        success: true, truckType: type, placedItems, unplacedItems: [],
-        volumeUtilization: Math.round(placedItems.reduce((v, b) => v + volume(b), 0) / volume(actual) * 1000) / 10,
-        message: placedItems.length + '개 배치, 0개 미배치',
-      };
+  let placedItems;
+  if (rules.practical && !rules.order && items.length >= 2 && items.length <= 40
+    && (carry ? mayFit : fitsTotals(items, truck))) {
+    if (carry) placedItems = retryFloor(items, space, rules);
+    const first = loadingKey(items[0]);
+    if (!placedItems && items.length >= 3 && items.some(item => loadingKey(item) !== first)) {
+      const projected = extremePointsPack(items, space, { ...rules, projectPoints: true });
+      if (projected.success) {
+        placedItems = projected.placedItems;
+      } else if (items.some(item => !item.floorOnly && !item.loadLast)) {
+        const lengthwise = extremePointsPack(items, space, { ...rules, alongDepth: true });
+        if (lengthwise.success) placedItems = lengthwise.placedItems;
+      } else if (allowFloorRetry && items.length <= 6 && items.every(item => item.floorOnly && !item.loadLast && !item.carry)) {
+        placedItems = retryFloor(items, space, rules, 32);
+      }
     }
   }
+  placedItems ??= uniformPattern(items, truck, mostPlaced);
+  if (!placedItems || !canLoadInOrder(placedItems, space)) return;
+  const unplacedItems = items.slice(placedItems.length).map(item => item.id);
+  yield {
+    success: !unplacedItems.length, truckType: type, placedItems, unplacedItems,
+    volumeUtilization: Math.round(placedItems.reduce((v, b) => v + volume(b), 0) / volume(actual) * 1000) / 10,
+    message: placedItems.length + '개 배치, ' + unplacedItems.length + '개 미배치',
+  };
 }
 
 function bestSingle(items: OBBItem[], truck: Vehicle) {
   let best: PackingResult | undefined;
   for (const result of arrangements(items, truck)) {
+    if (result.success) return result;
     if (!best || result.placedItems.length > best.placedItems.length) best = result;
   }
   return best!;
@@ -292,18 +311,21 @@ function packBatch(items: OBBItem[], patterns: ReturnType<typeof patternsFor>) {
   return { cost: costs[items.length], trucks };
 }
 
-function* tryVehicle(state: Fleet, truck: Vehicle, automatic?: OBBItem[]) {
-  for (const result of arrangements(state.remaining, truck)) {
+type Alternatives = { items: OBBItem[]; hasCarry: boolean };
+
+function* tryVehicle(state: Fleet, truck: Vehicle, alternatives?: Alternatives) {
+  // 기본 자세만 시험하는 동안에는 옆면을 허용한 기존 배치보다 바닥 재탐색을 앞세우지 않는다.
+  for (const result of arrangements(state.remaining, truck, !alternatives)) {
     yield result;
     if (result.success) return;
   }
-  if (!state.trucks.length && automatic && fitsTotals(automatic, truck)) {
-    const retry = bestSingle(automatic, truck);
+  if (!state.trucks.length && alternatives?.hasCarry && fitsTotals(alternatives.items, truck)) {
+    const retry = bestSingle(alternatives.items, truck);
     if (retry.success) yield retry;
   }
 }
 
-function search(items: OBBItem[], vehicles: Vehicle[], best?: Fleet, automatic?: OBBItem[]): Fleet {
+function search(items: OBBItem[], vehicles: Vehicle[], best?: Fleet, alternatives?: Alternatives): Fleet {
   const canImprove = (bound: number, minTrucks: number) =>
     !best || bound < best.cost || (bound === best.cost && minTrucks < best.trucks.length);
   const cheapest = vehicles[0].cost;
@@ -360,7 +382,7 @@ function search(items: OBBItem[], vehicles: Vehicle[], best?: Fleet, automatic?:
           const extra = remainingCost(state.remaining, truck);
           if (extra && !canImprove(cost + extra, state.trucks.length + 2)) continue;
         }
-        for (const result of tryVehicle(state, truck, automatic)) {
+        for (const result of tryVehicle(state, truck, alternatives)) {
           if (!result.placedItems.length) continue;
           const placed = new Set(result.placedItems.map(p => p.itemId));
           const remaining = state.remaining.filter(item => !placed.has(item.id));
@@ -510,9 +532,9 @@ export function packMultiTruck(items: OBBItem[], options: PackingOptions = {}): 
     return vehicles.some(truck => fitsAlone(upright, truck)) ? upright : item;
   }) : eligible;
   const hasAlternatives = defaults.some((item, i) => item !== eligible[i]);
-  const retry = hasAlternatives && eligible.some(item => item.carry) ? eligible : undefined;
-  let fleet = search(defaults, vehicles, undefined, retry);
-  const singleCompared = retry && fleet.trucks.length === 1 && fleet.cost <= vehicles[0].cost * 2;
+  const alternatives = hasAlternatives ? { items: eligible, hasCarry: eligible.some(item => item.carry) } : undefined;
+  let fleet = search(defaults, vehicles, undefined, alternatives);
+  const singleCompared = alternatives?.hasCarry && fleet.trucks.length === 1 && fleet.cost <= vehicles[0].cost * 2;
   if (hasAlternatives && fleet.cost > vehicles[0].cost && !singleCompared) {
     fleet = search(eligible, vehicles, fleet);
   }
