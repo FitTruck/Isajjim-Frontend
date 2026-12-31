@@ -212,7 +212,7 @@ function EstimateDetail({ navigation, route }: Props) {
       </CardScreen>
       {dialog?.kind === 'complete' && (
         <ActionSheet
-          stacked title="이사를 완료할까요?"
+          title="이사를 완료할까요?"
           description={request && paymentState(request) === 'paid'
             ? '완료하면 결제 금액이 업체에 전달돼요\n짐이 모두 도착했는지 확인해 주세요'
             : '짐이 모두 도착했는지 확인해 주세요\n앱 결제가 필요한 예약은 결제 후 완료할 수 있어요'}
@@ -223,14 +223,14 @@ function EstimateDetail({ navigation, route }: Props) {
       {/* 서버는 예약도 같은 주소로 취소하므로, 그사이 예약됐으면 창을 닫는다. */}
       {dialog?.kind === 'cancel' && request?.status === 'OPEN' && (
         <ActionSheet
-          stacked destructive title="견적 요청을 취소할까요?"
-          description={'사진 속 이삿짐과 주소로 다시 요청할 수 있어요\n직접 추가한 박스와 희망 시간은 다시 입력해 주세요'}
+          destructive title="견적 요청을 취소할까요?"
+          description={'사진 속 이삿짐과 주소로\n다시 요청할 수 있어요\n직접 추가한 박스와 희망 시간은\n다시 입력해 주세요'}
           confirm="요청 취소하기" cancel="닫기" busy={busy}
           onClose={() => setDialog(undefined)} onConfirm={() => submit(dialog)}
         />
       )}
       {dialog?.kind === 'price' && (
-        <ActionSheet stacked title="이사 금액을 변경할까요?"
+        <ActionSheet title="이사 금액을 변경할까요?"
           description={`기존 금액 ${wonText(dialog.previous)} → 변경 금액 ${wonText(dialog.proposed)}\n거절하면 기존 금액이 유지돼요`}
           confirm="변경에 동의하기" cancel="변경 거절하기" busy={busy}
           onClose={() => setDialog(undefined)}

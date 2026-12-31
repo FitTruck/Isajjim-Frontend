@@ -174,7 +174,6 @@ function MoveForm({ navigation, route }: Props) {
       )}
       {(exit || failed) && (
         <ActionSheet
-          stacked
           {...(exit ? {
             ...exitTexts[!linked ? 'unlinked' : exit === 'failed' ? 'failed' : 'ask'],
             cancel: '작성 화면으로 돌아가기', busy: exit === 'saving', onClose: () => setExit(null), onConfirm: leave,

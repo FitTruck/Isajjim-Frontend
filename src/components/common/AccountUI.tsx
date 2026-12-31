@@ -26,7 +26,6 @@ interface SheetProps {
   destructive?: boolean;
   busy?: boolean;
   disabled?: boolean;
-  stacked?: boolean;
   onClose: () => void;
   onCancel?: () => void;
   onConfirm?: () => void;
@@ -35,7 +34,7 @@ interface SheetProps {
 
 export function ActionSheet({
   title, description, confirm = '확인', cancel = '취소', destructive,
-  busy, disabled, stacked, onClose, onCancel, onConfirm, children,
+  busy, disabled, onClose, onCancel, onConfirm, children,
 }: SheetProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -48,21 +47,20 @@ export function ActionSheet({
             {!!description && <Text style={styles.description}>{description}</Text>}
             {children}
           </ScrollView>
-          <View style={[styles.actions, stacked && styles.stacked]}>
-            {onConfirm && (
-              <TouchableOpacity accessibilityRole="button" disabled={busy}
-                style={[styles.action, stacked && styles.plain]} onPress={onCancel ?? onClose}>
-                <Text style={[styles.label, stacked && styles.plainLabel]}>{cancel}</Text>
-              </TouchableOpacity>
-            )}
+          <View style={styles.actions}>
             <TouchableOpacity
               accessibilityRole="button"
               disabled={busy || disabled}
-              style={[styles.action, stacked && styles.full, destructive ? styles.red : styles.orange, (busy || disabled) && styles.disabled]}
+              style={[styles.action, destructive ? styles.red : styles.orange, (busy || disabled) && styles.disabled]}
               onPress={onConfirm ?? onClose}
             >
               <Text style={[styles.label, styles.white]}>{busy ? '처리 중…' : confirm}</Text>
             </TouchableOpacity>
+            {onConfirm && (
+              <TouchableOpacity accessibilityRole="button" disabled={busy} style={styles.action} onPress={onCancel ?? onClose}>
+                <Text style={[styles.label, styles.cancel]}>{cancel}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -117,18 +115,12 @@ const styles = StyleSheet.create({
     textAlign: 'center', color: '#666', fontSize: 17, lineHeight: 24,
     letterSpacing: -0.17, fontFamily: 'Pretendard-Regular',
   },
-  actions: { flexDirection: 'row', gap: 8 },
-  stacked: { flexDirection: 'column-reverse' },
-  full: { flex: 0, width: '100%' },
-  plain: { flex: 0, width: '100%', backgroundColor: 'transparent' },
-  plainLabel: { fontFamily: 'Pretendard-Medium', color: '#666' },
+  actions: { gap: 8 },
   menu: { padding: 16, paddingTop: 16, gap: 0 },
   menuItem: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 },
-  action: {
-    flex: 1, minHeight: 52, borderRadius: 99, backgroundColor: '#E9E9E9',
-    alignItems: 'center', justifyContent: 'center',
-  },
+  action: { minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 17, fontFamily: 'Pretendard-SemiBold', lineHeight: 24, letterSpacing: -0.17 },
+  cancel: { fontFamily: 'Pretendard-Medium', color: '#666' },
   disabled: { opacity: 0.5 },
   white: { color: '#FFF' },
   red: { backgroundColor: '#FF383C' },
