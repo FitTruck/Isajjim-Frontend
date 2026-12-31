@@ -4,13 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AISLE_CM, TRUCK_PRESETS } from '../../binPacking/constants';
 import { brand, RoundButton } from '../common/MobileUI';
 import Space3D from '../Space/LazySpace3D';
-import { describeTrucks, LoadPlan, Row } from './inventory';
-import InventoryList from './InventoryList';
+import { describeTrucks, LoadPlan, packingCaption, Row } from './inventory';
+import InventoryGroups from './InventoryGroups';
 import { highlightFor } from './loadHighlight';
 import { loadingGuide } from './loadingGuide';
 import TruckDiagram from './TruckDiagram';
-
-const LIST_HEADING = 50, LIST_ROW = 57;
 
 interface Props {
   plan: LoadPlan;
@@ -29,7 +27,7 @@ function cargoSpace(trucks: LoadPlan['trucks']) {
 export default function PackingViewer({ plan, rows, initial, use3D, onClose }: Props) {
   const { top, bottom } = useSafeAreaInsets();
   const list = useRef<ScrollView>(null);
-  const positioned = useRef(false);
+  const positioned = useRef(!initial);
   const idOf = (row: Row | null) => row?.entries[0].furnitureId ?? null;
   const [selected, setSelected] = useState(() => idOf(initial));
   const [showOrder, setShowOrder] = useState(false);
@@ -41,11 +39,10 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
   const itemIds = highlight?.itemIds.size ? highlight.itemIds : null;
   const { trucks } = plan.packing;
 
-  function positionList() {
+  // 고르고 들어온 짐이 보이도록 처음 한 번만 목록을 옮긴다.
+  function positionList(y: number) {
     if (positioned.current) return;
     positioned.current = true;
-    const index = showOrder ? 0 : rows.findIndex(row => idOf(row) === selected);
-    const y = index > 0 ? LIST_HEADING + LIST_ROW * (index - 1) : 0;
     list.current?.scrollTo({ y, animated: false });
   }
 
@@ -64,8 +61,8 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
           {!!order.length && (
             <Pressable accessibilityRole="button" aria-expanded={showOrder} style={styles.toggle}
               onPress={() => {
-                positioned.current = false;
                 setShowOrder(!showOrder);
+                list.current?.scrollTo({ y: 0, animated: false });
               }}>
               <Text style={styles.message}>{showOrder ? '싣는 순서 접기' : '싣는 순서 보기'}</Text>
             </Pressable>
@@ -105,7 +102,7 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
           )}
         </View>
         <ScrollView
-          ref={list} onContentSizeChange={positionList} style={styles.list}
+          ref={list} style={styles.list}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(16, bottom) }}
         >
           {showOrder && (
@@ -119,7 +116,8 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
               ))}
             </View>
           )}
-          <InventoryList rows={rows} selected={selected}
+          <InventoryGroups rows={rows} selected={selected} onSelectedLayout={positionList}
+            captionOf={row => packingCaption(row, plan)}
             onSelect={row => setSelected(current => current === idOf(row) ? null : idOf(row))} />
         </ScrollView>
       </View>

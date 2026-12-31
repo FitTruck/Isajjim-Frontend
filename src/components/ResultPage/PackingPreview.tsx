@@ -1,7 +1,7 @@
 import React, { forwardRef, useImperativeHandle, useMemo, useState } from 'react';
 import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LoadPlan, Row, rowsFor } from './inventory';
+import { LoadPlan, loadRows, Row } from './inventory';
 import PackingViewer from './PackingViewer';
 import TruckPager from './TruckPager';
 
@@ -24,7 +24,7 @@ export const PackingPreview = forwardRef<PackingHandle, { plan: LoadPlan }>(func
   const [expanded, setExpanded] = useState(false);
   const [available, setAvailable] = useState<boolean>();
   const [selected, setSelected] = useState<Row | null>(null);
-  const rows = useMemo(() => rowsFor(plan.belongings, true), [plan]);
+  const rows = useMemo(() => loadRows(plan), [plan]);
 
   function open(row: Row | null) {
     if (available === undefined) setAvailable(supports3D());
