@@ -9,14 +9,14 @@ import { mockNavigation, mockScreenEnvironment, Navigation } from '../../testing
 let navigation: Navigation;
 const steps: string[] = [];
 
-async function show() {
+async function show(user: object = { name: '김이사', socialProvider: 'NAVER' }) {
   jest.resetModules();
   navigation = mockNavigation();
   mockScreenEnvironment(navigation);
   jest.doMock('expo-image-picker', () => ({}));
   jest.doMock('../../api/axiosInstance', () => ({
     __esModule: true,
-    default: { get: async () => ({ data: { data: { name: '김이사', socialProvider: 'NAVER' } } }) },
+    default: { get: async () => ({ data: { data: user } }) },
   }));
   jest.doMock('../../auth/tokenStorage', () => ({
     getAccessToken: () => 'token', getLastProvider: () => 'kakao', getMyUserId: () => 1, setRedirectPath: () => {},
@@ -52,5 +52,12 @@ describe('로그인 계정', () => {
     await press(/로그인 계정/);
     expect(screen.getByRole('button', { name: '로그아웃' })).toBeTruthy();
     expect(screen.queryByText('다른 계정으로 로그인')).toBeNull();
+  });
+
+  it('연결된 계정을 몰라도 열린 창에는 부제를 두지 않는다', async () => {
+    await show({ name: '김이사', socialProvider: 'UNKNOWN' });
+    expect(screen.getAllByText('소셜 로그인')).toHaveLength(1);
+    await press(/로그인 계정/);
+    expect(screen.getAllByText('소셜 로그인')).toHaveLength(1);
   });
 });

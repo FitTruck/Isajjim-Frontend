@@ -131,8 +131,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
         <ActionSheet title="휴대전화 번호" description="연결된 소셜 계정의 설정에서 휴대전화 번호를 확인해 주세요." onClose={close} />
       )}
       {dialog === 'account' && (
-        <ActionSheet title="로그인 계정" description={account ? undefined : accountLabel} confirm="닫기"
-          busy={leaving} onClose={close}>
+        <ActionSheet title="로그인 계정" confirm="닫기" busy={leaving} onClose={close}>
           {account && <View style={styles.account}><AccountRow account={account} /></View>}
           <TouchableOpacity accessibilityRole="button" disabled={leaving} style={styles.logout} onPress={logout}>
             <Text style={styles.logoutText}>로그아웃</Text>
