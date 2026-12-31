@@ -30,7 +30,7 @@ export default function NotificationSettingsPage() {
     try {
       await savePreferences(next);
       setPrefs(next);
-      if (key === 'enabled' && Platform.OS !== 'web' && getAccessToken()) {
+      if (key !== 'marketing' && Platform.OS !== 'web' && getAccessToken()) {
         const synced = next.enabled ? await registerFCMToken() : await unregisterFCMToken();
         if (!synced) {
           await savePreferences(prefs);
@@ -74,7 +74,7 @@ export default function NotificationSettingsPage() {
       <Text style={styles.info}>
         {error || (Platform.OS === 'web'
           ? '설정은 이 브라우저에 저장돼요. 푸시 알림은 모바일 앱에서 받을 수 있어요.'
-          : '종류별 설정은 앱 사용 중 이 기기에서 받는 알림에 적용돼요.')}
+          : '설정은 이 기기에서 받는 알림에만 적용돼요.')}
       </Text>
     </SettingsScreen>
   );

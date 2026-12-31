@@ -76,9 +76,14 @@ export async function registerFCMToken(): Promise<boolean> {
 
     return await enqueue(async () => {
       if (stale()) return false;
+      // 앱이 꺼져 있을 때는 서버가 종류별 설정을 보고 걸러야 한다.
+      const { chat, offer, estimate } = await getPreferences();
       await api.post('/api/v1/users/device-token', {
         token,
         deviceType: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
+        chatEnabled: chat,
+        offerEnabled: offer,
+        estimateEnabled: estimate,
       });
       _token = token;
       return true;
