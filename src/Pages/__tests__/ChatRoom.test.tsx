@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { mockNavigation, mockScreenEnvironment, Navigation } from '../../testing/screen';
 
 type Send = (roomId: number, content: string, type: string, failed: () => void) => void;
@@ -111,6 +111,19 @@ describe('채팅방 화면', () => {
     await show();
     await act(async () => { fireEvent.click(button('사진 보내기')); });
     expect(screen.getByText('사진을 보내지 못했어요. 다시 시도해 주세요.')).toBeTruthy();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('사진을 올리는 중에 채팅방을 나가면 보내지 않는다', async () => {
+    pick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg', fileName: 'a.jpg' }] });
+    presign.mockResolvedValue([{ presignedUrl: 'https://put/a', fileUrl: 'https://photo/a.jpg' }]);
+    let finish = () => {};
+    upload.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    await show();
+    await act(async () => { fireEvent.click(button('사진 보내기')); });
+    expect(upload).toHaveBeenCalled();
+    cleanup();
+    await act(async () => finish());
     expect(send).not.toHaveBeenCalled();
   });
 
