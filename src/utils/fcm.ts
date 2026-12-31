@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { getPreferences, shouldNotify } from './notificationPreferences';
 import { getAccessToken } from '../auth/tokenStorage';
 import api from '../api/axiosInstance';
+import { getNotifications, markNotificationRead } from '../api/notificationApi';
 import { openRoute } from '../auth/navigationRef';
 
 if (Platform.OS === 'android') {
@@ -118,6 +119,20 @@ function readId(value: unknown) {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
+// 푸시에는 알림 id가 없어 목록에서 같은 알림을 찾는다.
+async function markTappedRead({ data, body }: Notifications.NotificationContent, quoteRequestId: number) {
+  try {
+    const { notifications } = await getNotifications();
+    const same = notifications.filter(item => !item.read && item.type === data.type
+      && item.quoteRequestId === quoteRequestId && (!body || item.body === body));
+    // 내용을 모르면 같은 요청에 온 다른 업체의 견적과 구별할 수 없어 최근 것만 바꾼다.
+    const targets = body ? same : same.slice(0, 1);
+    await Promise.all(targets.map(item => markNotificationRead(item.notificationId)));
+  } catch {
+    console.warn('[FCM] 누른 알림을 읽음으로 바꾸지 못함');
+  }
+}
+
 let handledResponse: string | null = null;
 
 function openTapped({ notification }: Notifications.NotificationResponse) {
@@ -132,6 +147,7 @@ function openTapped({ notification }: Notifications.NotificationResponse) {
   if (roomId) openRoute({ name: 'ChatRoom', params: { roomId, targetName: content.title ?? '채팅' } });
   else if (quoteRequestId) {
     openRoute({ name: 'EstimateDetail', params: { quoteRequestId } });
+    void markTappedRead(content, quoteRequestId);
   }
 }
 
