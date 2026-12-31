@@ -8,7 +8,7 @@ import type { AppLogin } from '../../api/appLogin';
 import { mockNavigation, mockScreenEnvironment, Navigation } from '../../testing/screen';
 
 let navigation: Navigation & { navigate: jest.Mock };
-const openBrowser = jest.fn<(url: string) => Promise<void>>();
+const openBrowser = jest.fn<(url: string, options?: object) => Promise<void>>();
 type Result = AppLogin | 'canceled' | 'unavailable';
 const kakao: AppLogin = { provider: 'KAKAO', idToken: 'id' };
 const apple: AppLogin = { provider: 'APPLE', idToken: 'id', authCode: 'code', name: '홍길동' };
@@ -85,6 +85,13 @@ describe('카카오 버튼', () => {
     kakaoApp.mockResolvedValue('unavailable');
     await press('카카오');
     expect(openBrowser.mock.calls[0][0]).toContain('/oauth2/authorization/kakao?');
+  });
+});
+
+describe('Google 버튼', () => {
+  it('구글 계정 화면이 떠도 닫히지 않게 인터넷 창을 앱 안에 연다', async () => {
+    await press('Google');
+    expect(openBrowser).toHaveBeenCalledWith(expect.stringContaining('/oauth2/authorization/google?'), { createTask: false });
   });
 });
 
