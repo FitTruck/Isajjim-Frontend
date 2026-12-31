@@ -40,7 +40,7 @@ describe('가구 모양', () => {
     }
   });
 
-  it.each<RoundShape>(['fan', 'plant', 'lamp'])('둥근 %s는 측정한 크기를 지키고 면이 바깥을 향한다', shape => {
+  it.each<RoundShape>(['fan', 'plant', 'lamp', 'bedding'])('둥근 %s는 측정한 크기를 지키고 면이 바깥을 향한다', shape => {
     for (const [width, height, depth] of sizes) {
       const parts = buildRoundParts(shape, width, height, depth);
       const edge = (key: 'x' | 'y' | 'z') => [
