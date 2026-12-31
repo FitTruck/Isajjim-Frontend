@@ -283,7 +283,7 @@ Bin Packing 알고리즘 구현입니다.
 | 함수 | 설명 |
 |------|------|
 | `extremePointsPack()` | Extreme Points 알고리즘으로 단일 트럭 배치 |
-| `optimizeOBB()` | 지정 트럭 또는 자동 선택 (단일) |
+| `optimizeOBB()` | 지정한 트럭 한 대에 배치 |
 | `packMultiTruck()` | 멀티트럭 자동 최적화 |
 
 **알고리즘 특징:**

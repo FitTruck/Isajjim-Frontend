@@ -128,7 +128,7 @@ describe('후문에서 취급 주의 짐을 들고 들어갈 공간', () => {
   it('여러 대로 나누어도 트럭마다 실을 순서와 통로를 검증하고 수량을 보존한다', () => {
     const plan = truckEstimate([{ ...bed, quantity: 5 }, tv, mirror, { ...addedBox(), quantity: 4 }]);
     expect(plan.ready).toBe(true);
-    expect(plan.packing.totalTrucks).toBeGreaterThan(1);
+    expect(plan.packing.trucks.length).toBeGreaterThan(1);
     const ids = plan.packing.trucks.flatMap(t => t.placements.map(p => p.itemId));
     expect(ids.sort()).toEqual(plan.transport.units.map(u => u.id).sort());
     for (const { type, placements } of plan.packing.trucks) {

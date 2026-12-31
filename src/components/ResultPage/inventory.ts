@@ -238,7 +238,7 @@ const compareCoverage = (a: TruckPlan, b: TruckPlan) =>
 const compareCost = (a: TruckPlan, b: TruckPlan) =>
   a.comparisonCost - b.comparisonCost || a.box.quantity - b.box.quantity;
 
-export type EstimateInput = [entries: readonly Entry[], type?: BoxType, modelVersion?: string, options?: EstimateOptions];
+type EstimateInput = [entries: readonly Entry[], type?: BoxType, modelVersion?: string, options?: EstimateOptions];
 
 export const truckEstimate = (...input: EstimateInput) => finish(truckEstimateSteps(...input));
 

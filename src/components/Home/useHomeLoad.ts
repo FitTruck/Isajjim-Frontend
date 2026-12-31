@@ -15,7 +15,7 @@ export interface HomeLoad {
 const trucksOf = (items: Parameters<typeof vehicleText>[0]) => vehicleText(items).split(' · ').sort().join();
 
 /** 업체에 보낸 차량과 다르게 그려지면 잘못된 정보이므로 쓰지 않는다. 직접 추가한 박스는 서버에 없어 달라질 수 있다. */
-export function matchesRequest(plan: LoadPlan, move: Move) {
+function matchesRequest(plan: LoadPlan, move: Move) {
   const planned = estimateItems(plan).map(({ category, type, quantity }) => ({ category, itemType: type, quantity }));
   return trucksOf(planned as Move['estimate']['items']) === trucksOf(move.estimate.items ?? []);
 }
