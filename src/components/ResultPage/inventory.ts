@@ -8,7 +8,7 @@ import type { UploadedImage } from '../../types/common';
 import type { FurnitureEvidence } from '../../types/observation';
 import { packClothing } from '../../packing/packClothing';
 import { planTransport, toTruckItems, TRANSPORT_RULE_VERSION, type HandlingInput, type TransportChoice } from '../../packing/transport';
-import { BOX_TARE_G } from '../../packing/handling';
+import { BOX_TARE_G, openBoxHeight, PLANT_GROUP } from '../../packing/handling';
 import { textileWeightsG } from '../../packing/folding';
 import { SimulationFurniture } from '../../types/simulation';
 import { finish, type Steps } from '../../utils/steps';
@@ -188,6 +188,7 @@ function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | und
   const clothing = packClothing(bundles, type);
   const packed = new Set(packedBoxes.flatMap(box => box.contents.map(item => item.sourceId)));
   const loose = measuredCargo.filter(entry => !packed.has(entry.furnitureId));
+  const heights = new Map(measuredCargo.map(entry => [entry.furnitureId, entry.height]));
   const fragile = new Set(planned.units.filter(unit => unit.loadLast).map(unit => unit.sourceId));
   const missing = unmeasured.filter(entry => !packed.has(entry.furnitureId))
     .concat(active.filter(entry => clothing.missing.includes(entry.furnitureId)));
@@ -200,11 +201,17 @@ function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | und
     const units = planned.units.filter(unit => !packed.has(unit.sourceId));
     for (const unit of planTransport(containers).units) {
       const contents = unit.sourceId === 'packed-box' ? boxes[unit.copyIndex] : undefined;
-      const loadLast = contents?.group === 'fragile' || !!contents?.contents.some(c => fragile.has(c.sourceId));
+      // 화분 박스는 뚜껑이 열려 있어 위를 비우지만, 튼튼한 가구 위에는 올릴 수 있다.
+      const plants = contents?.group === PLANT_GROUP
+        ? contents.contents.map(item => heights.get(item.sourceId) ?? 0) : [];
+      const loadLast = !plants.length
+        && (contents?.group === 'fragile' || !!contents?.contents.some(c => fragile.has(c.sourceId)));
+      const clearTop = loadLast || plants.length > 0;
       units.push({
-        ...unit, weightG: (contents?.weightG ?? spec.maxWeightG) + BOX_TARE_G,
+        ...unit, sizeMm: { ...unit.sizeMm, height: openBoxHeight(plants, spec.innerMm, spec.outerMm) },
+        weightG: (contents?.weightG ?? spec.maxWeightG) + BOX_TARE_G,
         loadLast, carry: loadLast ? 'fragile' : undefined,
-        floorOnly: loadLast, stackable: !loadLast, maxTopLoadG: loadLast ? 0 : unit.maxTopLoadG,
+        floorOnly: loadLast, stackable: !clearTop, maxTopLoadG: clearTop ? 0 : unit.maxTopLoadG,
       });
     }
     const transport = { choices: planned.choices, units };

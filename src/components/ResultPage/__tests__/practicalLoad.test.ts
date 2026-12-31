@@ -270,7 +270,8 @@ describe('가구 자세와 마지막 반입', () => {
 
   it('거울 두 장을 세울 변을 함께 바꿔 소파와 화분의 자리를 확보한다', () => {
     const pair = { ...mirror, width: 1010, height: 1600, quantity: 2 };
-    const plants = { furnitureId: 'p', label: 'PLANT', width: 390, depth: 350, height: 510, quantity: 3 };
+    const plants = { furnitureId: 'p', label: 'PLANT', width: 390, depth: 350, height: 510, quantity: 3,
+      transportChoice: 'WHOLE' as const };
     const plan = truckEstimate([pair, plants, { ...sofa, width: 2400, depth: 890, height: 870 }]);
     expect(plan.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
     const loaded = plan.packing.trucks[0].placements;

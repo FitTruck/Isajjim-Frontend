@@ -1,6 +1,6 @@
 import type { BoxCapacity, SizeMm } from './boxSpecs';
 
-export const PACKING_RULE_VERSION = 5;
+export const PACKING_RULE_VERSION = 6;
 
 export interface SmallItem {
   sourceId: string | number;

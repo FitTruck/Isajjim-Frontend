@@ -204,6 +204,48 @@ describe('상부 적재 제한', () => {
   });
 });
 
+describe('박스에 들어가는 짐', () => {
+  const small = { furnitureId: 1, quantity: 1, width: 300, depth: 300, height: 300 };
+
+  it.each(['FLOWERPOT', 'PLANT', 'CHAIR', 'STEP_STOOL', 'LAMP', 'PRINTER', 'DESK'])('작은 %s은 박스에 담는다', label => {
+    const plan = truckEstimate([{ ...small, label }]);
+    expect(plan.box.quantity).toBe(1);
+    expect(plan.boxes[0].contents).toMatchObject([{ sourceId: 1 }]);
+    expect(plan.transport.units.map(unit => unit.sourceId)).toEqual(['packed-box']);
+  });
+
+  it('박스보다 크거나 한도보다 무거우면 그대로 싣는다', () => {
+    for (const change of [{ height: 900 }, { weightG: 30000 }]) {
+      const plan = truckEstimate([{ ...small, label: 'FLOWERPOT', ...change }]);
+      expect(plan.box.quantity).toBe(0);
+      expect(plan.transport.units.map(unit => unit.sourceId)).toEqual([1]);
+    }
+  });
+
+  it('의자는 눕혀 담고 화분은 세워서 뚜껑을 연 박스에 담는다', () => {
+    const tall = { ...small, width: 250, depth: 250, height: 450 };
+    const stool = truckEstimate([{ ...tall, label: 'STOOL' }]);
+    expect(stool.box.quantity).toBe(1);
+    expect(stool.transport.units[0].sizeMm.height).toBe(350);
+    // 잎이 박스 위로 나오므로 그만큼 높은 박스로 싣고, 위에는 아무것도 올리지 않는다.
+    const plant = truckEstimate([{ ...tall, label: 'FLOWERPOT' }]);
+    expect(plant.box.quantity).toBe(1);
+    expect(plant.transport.units[0]).toMatchObject({ sizeMm: { width: 550, depth: 400, height: 460 }, stackable: false, maxTopLoadG: 0 });
+    expect(truckEstimate([{ ...tall, label: 'FLOWERPOT', height: 681 }]).box.quantity).toBe(0);
+  });
+
+  it('낮은 화분도 박스 안에서 서로 쌓지 않는다', () => {
+    const plan = truckEstimate([{ ...small, label: 'FLOWERPOT', width: 250, depth: 250, height: 160, quantity: 4 }], 'DAN_PLASTIC_BOX_5');
+    expect(plan.boxes.map(box => box.contents.length)).toEqual([2, 2]);
+    expect(plan.boxes.flatMap(box => box.contents).every(item => item.y === 0)).toBe(true);
+  });
+
+  it('그대로 싣기로 바꾼 짐은 박스에서 뺀다', () => {
+    const plan = truckEstimate([{ ...small, label: 'FLOWERPOT', transportChoice: 'WHOLE' }]);
+    expect(plan.box.quantity).toBe(0);
+  });
+});
+
 describe('박스 규격 자동 선택', () => {
   it('박스 규격을 자동으로 고르면 직접 고를 때보다 비싸지 않다', () => {
     // 처음 실어 본 결과는 두 규격 모두 5톤이고, 다시 실어 보면 우체국 5호만 1톤 2대가 된다.
@@ -225,6 +267,9 @@ describe('여러 대로 나뉜 짐', () => {
   // 이전에는 모두 2.5톤 2대(비교 비용 320)를 추천했다. 5톤 1대는 250이다.
   it.each([
     [{ AUTOMATIC_WASHER: 2, MATTRESS: 1, BED: 3, DRESSER: 3, DESK: 1 }],
+    [{ MATTRESS: 2, TV: 1, DESK: 2, CHAIR: 3, BED: 3 }],
+    [{ CHAIR: 2, REFRIGERATOR: 1, SHELF: 2, BED: 3, DRESSER: 3 }],
+    [{ SHELF: 1, CHAIR: 3, DESK: 3, BED: 3, TV: 1, MATTRESS: 3 }],
   ])('%j은 5톤 한 대에 싣는다', quantities => {
     const plan = truckEstimate(Object.entries(quantities).map(([label, quantity], index) => ({
       furnitureId: index + 1, label, quantity,

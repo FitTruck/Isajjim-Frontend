@@ -21,9 +21,9 @@ export function poseSamples(): Record<string, Sample[]> {
     for (const depth of [1900, 1920, 1940, 1960, 1980]) {
       const bed = furniture('BED', width, depth, 450);
 
-      // 침대 앞뒤로 남는 깊이 800~880mm에는 끝면으로 세운 가구와 의자가 나란히 들어간다.
+      // 침대 앞뒤로 남는 깊이 800~880mm에는 끝면으로 세운 가구와 바닥에만 놓는 안락의자가 나란히 들어간다.
       // 박스까지 바닥에 놓으려면 세 짐이 깊이 방향으로 서로 겹쳐 폭 900+550+380mm가 필요하다.
-      const chair = furniture('CHAIR', 550, 575, 950);
+      const chair = furniture('ARMCHAIR', 550, 575, 950);
       for (const item of [furniture('SOFA', 1550, 900, 800), furniture('DINING_TABLE', 1550, 900, 750)]) {
         const cargo = [bed, item, chair];
         tiltOnly.push(sample(cargo, 0));

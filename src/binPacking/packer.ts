@@ -222,7 +222,8 @@ function* arrangements(items: OBBItem[], truck: Vehicle, allowFloorRetry = true)
       } else if (items.some(item => !item.floorOnly && !item.loadLast)) {
         const lengthwise = extremePointsPack(items, space, { ...rules, alongDepth: true });
         if (lengthwise.success) placedItems = lengthwise.placedItems;
-      } else if (allowFloorRetry && items.length <= 6 && items.every(item => item.floorOnly && !item.loadLast && !item.carry)) {
+      }
+      if (!placedItems && allowFloorRetry && items.length <= 6 && items.every(item => !item.loadLast && !item.carry)) {
         placedItems = retryFloor(items, space, rules, 32);
       }
     }

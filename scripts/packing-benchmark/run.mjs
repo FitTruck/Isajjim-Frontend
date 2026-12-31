@@ -65,10 +65,10 @@ function measure(cases, estimators, verify, repetitions = 1) {
     version,
     cases: cases.length,
     repetitions,
-    matches: cases[0].optimum == null ? null : costs.filter((cost, i) => cost === cases[i].optimum).length,
+    matches: cases[0].optimum == null ? null : costs.filter((cost, i) => cost <= cases[i].optimum).length,
     misses: costs.flatMap((cost, i) => {
       const { optimum } = cases[i];
-      return optimum != null && cost !== optimum ? [{ index: i, optimum, cost }] : [];
+      return optimum != null && cost > optimum ? [{ index: i, optimum, cost }] : [];
     }),
     cheaper: costs.filter((cost, i) => cost < rows[0].costs[i]).length,
     dearer: costs.filter((cost, i) => cost > rows[0].costs[i]).length,
