@@ -83,12 +83,35 @@ describe('session renewal', () => {
     expect(ctx.resetToLogin).not.toHaveBeenCalled();
   });
 
+  it.each([503, 429, undefined])('keeps the session on temporary refresh failure (%s)', async status => {
+    const failure = new ctx.axios.AxiosError('temporary');
+    if (status) failure.response = { status };
+    ctx.reissue.mockRejectedValue(failure);
+    serve(ctx, fresh);
+    await expect(ctx.api.get('/a')).rejects.toBe(failure);
+    expect(ctx.tokens.getAccessToken()).toBe(old);
+    expect(ctx.tokens.getRefreshToken()).toBe('r1');
+    expect(ctx.resetToLogin).not.toHaveBeenCalled();
+    expect(ctx.reissue).toHaveBeenCalledWith('https://api.test/api/v1/users/reissue', { refreshToken: 'r1' }, { timeout: 10000 });
+  });
+
   it('logs out once when renewal is rejected', async () => {
-    ctx.reissue.mockRejectedValue(new Error('expired'));
+    const expired = new ctx.axios.AxiosError('expired');
+    expired.response = { status: 401 };
+    ctx.reissue.mockRejectedValue(expired);
     serve(ctx, fresh);
     const results = await Promise.allSettled([ctx.api.get('/a'), ctx.api.get('/b')]);
     expect(results.map(r => r.status)).toEqual(['rejected', 'rejected']);
     expect(ctx.tokens.getAccessToken()).toBeNull();
+    expect(ctx.resetToLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the session if the chat connection alone discovers an invalid refresh token', async () => {
+    const invalid = new ctx.axios.AxiosError('invalid refresh token');
+    invalid.response = { status: 401 };
+    ctx.reissue.mockRejectedValue(invalid);
+    await expect(ctx.renewAccessToken(old)).rejects.toBe(invalid);
+    expect(ctx.tokens.getRefreshToken()).toBeNull();
     expect(ctx.resetToLogin).toHaveBeenCalledTimes(1);
   });
 
