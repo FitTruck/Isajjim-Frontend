@@ -58,6 +58,7 @@ describe('리퀴드 글래스', () => {
   it('글래스를 쓰면 헤더에 흐림 판을 겹치지 않는다', () => {
     expect(surfaces(glass.header)).toEqual(['gradient']);
     expect(surfaces(plain.header)).toEqual(['blur']);
+    expect(plain.header).toContain('rgba(246,246,246,0.87)');
   });
 
   it('디자인이나 API 중 하나라도 없으면 기존 모양으로 그린다', () => {

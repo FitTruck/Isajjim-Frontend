@@ -147,7 +147,8 @@ export default function MobileHome() {
             )}
           </View>
         )}
-        <View style={[styles.header, {paddingTop: top + 8}]}>
+        {/* 배경색이 없는 View는 앱에서 지워져, 헤더의 빈 곳을 누르면 뒤쪽 목록이 눌린다. */}
+        <View collapsable={false} style={[styles.header, {paddingTop: top + 8}]}>
           <HeaderBackdrop color="#f6f6f6" veil="df" />
           <Brand />
           <NotificationBell />
