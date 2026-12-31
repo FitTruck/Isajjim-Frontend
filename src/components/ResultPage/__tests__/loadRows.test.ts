@@ -39,7 +39,10 @@ describe('견적 결과의 짐 목록', () => {
 
   it("이름을 '박스'로 바꾼 가구와 포장 박스를 합치지 않는다", () => {
     const { shown } = listed([{ ...sofa, displayName: '박스' }, pot]);
-    expect(shown.filter(([name]) => name === '박스')).toEqual([['박스', 1, ''], ['박스', 2, '화분 포장']]);
+    expect(shown.filter(([name]) => name === '박스')).toEqual([
+      ['박스', 1, ''],
+      ['박스', 2, '화분 포장'],
+    ]);
     expect(ownedRows([{ ...sofa, displayName: '박스' }, addedBox()])).toHaveLength(2);
   });
 
@@ -49,7 +52,10 @@ describe('견적 결과의 짐 목록', () => {
 
   it('박스를 누르면 그림에서 모든 박스를 찾는다', () => {
     const { plan, rows } = listed([sofa, pot, stool]);
-    const { itemIds, message } = highlightFor(rows.find(row => row.name === '박스')!, plan);
+    const { itemIds, message } = highlightFor(
+      rows.find(row => row.name === '박스')!,
+      plan,
+    );
     expect([...itemIds].sort()).toEqual(['packed-box_0', 'packed-box_1', 'packed-box_2']);
     expect(message).toBe('박스 3개를 표시하고 있어요');
   });
