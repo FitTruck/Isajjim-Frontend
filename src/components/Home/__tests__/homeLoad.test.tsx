@@ -13,6 +13,7 @@ const draft = (furnitureList: object[], more: object = {}) =>
   ({ estimateId: 7, analysisResult: { data: { images: images(furnitureList) } }, ...more }) as any;
 
 const calculate = jest.fn();
+let focused = true;
 let useHomeLoad: typeof import('../useHomeLoad').useHomeLoad;
 
 const placed = (plan: any) => plan.packing.trucks.flatMap((truck: any) => truck.placements).map((item: any) => item.itemId);
@@ -27,13 +28,18 @@ describe('홈 카드의 적재 모습', () => {
   beforeEach(() => {
     jest.resetModules();
     calculate.mockClear();
+    focused = true;
     jest.doMock('react', () => React);
+    jest.doMock('@react-navigation/native', () => ({ useIsFocused: () => focused }));
+    jest.doMock('@react-native-async-storage/async-storage', () => ({
+      __esModule: true, default: { getItem: async () => null, setItem: async () => {} },
+    }));
     jest.doMock('../../../api/axiosInstance', () => ({ __esModule: true, default: {} }));
     jest.doMock('../../ResultPage/inventory', () => {
       const actual = jest.requireActual<typeof import('../../ResultPage/inventory')>('../../ResultPage/inventory');
-      return { ...actual, truckEstimate: (...args: Parameters<typeof actual.truckEstimate>) => {
+      return { ...actual, truckEstimateSteps: (...args: Parameters<typeof actual.truckEstimateSteps>) => {
         calculate();
-        return actual.truckEstimate(...args);
+        return actual.truckEstimateSteps(...args);
       } };
     });
     useHomeLoad = require('../useHomeLoad').useHomeLoad;
@@ -54,6 +60,17 @@ describe('홈 카드의 적재 모습', () => {
   it('홈을 다시 열어 사진 주소만 바뀌면 다시 계산하지 않는다', async () => {
     const first = await load(null, null, move([sofa]));
     expect(await load(null, null, move([sofa], {}, 'b.jpg'))).toBe(first);
+    expect(calculate).toHaveBeenCalledTimes(1);
+  });
+
+  it('다른 화면에 가려진 동안에는 짐이 바뀌어도 계산하지 않는다', async () => {
+    focused = false;
+    const { result, rerender } = renderHook(() => useHomeLoad(draft([sofa]), null));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(calculate).not.toHaveBeenCalled();
+    focused = true;
+    rerender();
+    await waitFor(() => expect(result.current.plan).not.toBeNull());
     expect(calculate).toHaveBeenCalledTimes(1);
   });
 

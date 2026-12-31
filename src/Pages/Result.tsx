@@ -29,7 +29,7 @@ export default function Result({ navigation }: Props) {
   const estimateId = requestData?.estimateId;
   const boxType = requestData?.boxType;
   const reviewing = review && entries.some(entry => entry.quantity > 0);
-  const { estimate, calculating } = useTruckEstimate({
+  const { estimate, calculating, failed } = useTruckEstimate({
     enabled: reviewing, saved: requestData?.loadPlan, entries, boxType,
     modelVersion: requestData?.analysisResult?.data.modelVersion,
   });
@@ -72,6 +72,12 @@ export default function Result({ navigation }: Props) {
                 navigation.navigate('UserSelect', { estimateId });
               }}
             />}
+            {failed && (
+              <View style={styles.empty}>
+                <Text style={styles.title}>트럭을 계산하지 못했어요</Text>
+                <PrimaryButton label="이삿짐 다시 확인하기" onPress={() => setReview(false)} />
+              </View>
+            )}
             {calculating && (
               <View accessibilityRole="progressbar" aria-live="polite" style={styles.calculating}>
                 <ActivityIndicator color="#ff480e" />

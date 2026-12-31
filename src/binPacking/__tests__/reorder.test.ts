@@ -1,3 +1,4 @@
+import { finish } from '../../utils/steps';
 import { describe, expect, it } from '@jest/globals';
 import { canLoadInOrder } from '../access';
 import { optimizeOBB, packMultiTruck } from '../packer';
@@ -95,7 +96,7 @@ describe('싣는 순서를 바꿔 다시 싣기', () => {
   it('들어갈 수 없으면 정한 횟수만 시도하고 원래 견적을 유지한다', () => {
     const large = [...cargo, furniture('closet', 100, 100, 160)];
     let complete = false;
-    const tries = reorderLoad(large, oneTon, { practical: true }, 50, r => (complete ||= r.success));
+    const tries = finish(reorderLoad(large, oneTon, { practical: true }, 50, function* (r) { return (complete ||= r.success); }));
     expect(tries).toBe(50);
     expect(complete).toBe(false);
     const result = packMultiTruck(large, { practical: true });

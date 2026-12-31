@@ -1,36 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BoxType } from '../../packing/boxSpecs';
-import { type Entry, type LoadPlan, truckEstimate } from './inventory';
+import type { LoadPlan } from './inventory';
+import { planKey, requestPlan, storedPlan, type PlanInput } from './planStore';
 
-interface Source {
+interface Source extends PlanInput {
   enabled: boolean;
   saved?: LoadPlan;
-  entries: readonly Entry[];
-  boxType?: BoxType;
-  modelVersion?: string;
+  /** 다른 화면에 가려진 동안에는 계산을 시작하지 않는다. */
+  paused?: boolean;
 }
 
-/** 짐이 많으면 계산이 몇 초 동안 화면을 멈춘다. 계산 중 안내를 먼저 그리고, 그동안에는 직전 견적을 돌려준다. */
-export function useTruckEstimate({ enabled, saved, entries, boxType, modelVersion }: Source) {
+/** 짐이 그대로면 저장된 견적을 쓰고, 바뀌었으면 나눠서 계산한다. 계산하는 동안에는 직전 견적을 돌려준다. */
+export function useTruckEstimate({ enabled, saved, paused = false, entries, boxType, modelVersion }: Source) {
   const input = useMemo(() => ({ entries, boxType, modelVersion }), [entries, boxType, modelVersion]);
-  const [result, setResult] = useState<{ input: typeof input; plan: LoadPlan } | null>(null);
-  const calculating = enabled && !saved && result?.input !== input;
+  const key = useMemo(() => planKey(input), [input]);
+  const [result, setResult] = useState<{ key: string; plan: LoadPlan | null } | null>(null);
+  const finished = result?.key === key;
+  const plan = saved ?? (finished ? result.plan : storedPlan(key)) ?? null;
+  const failed = enabled && !plan && finished;
+  const calculating = enabled && !plan && !finished;
 
   useEffect(() => {
-    if (!calculating) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setResult({
-        input, plan: truckEstimate(input.entries, input.boxType, input.modelVersion),
-      }));
+    if (!calculating || paused) return;
+    let left = false;
+    const request = requestPlan(key, input);
+    request.plan.then(done => {
+      if (!left && done) setResult({ key, plan: done });
+    }, error => {
+      console.error('[LoadPlan] 적재 계산 실패', error);
+      if (!left) setResult({ key, plan: null });
     });
     return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
+      left = true;
+      request.release();
     };
-  }, [calculating, input]);
+  }, [calculating, paused, key, input]);
 
   const shown = useRef<LoadPlan | null>(null);
-  if (!calculating) shown.current = saved ?? result?.plan ?? null;
-  return { estimate: enabled ? shown.current : null, calculating };
+  if (!calculating) shown.current = plan;
+  return { estimate: enabled ? shown.current : null, calculating, failed };
 }

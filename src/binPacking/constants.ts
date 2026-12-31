@@ -12,6 +12,9 @@ export const DEFAULT_TRUCK_COSTS: Readonly<Record<string, number>> = {
   '1ton': 100, '2.5ton': 160, '5ton': 250,
 };
 
+// 배치 계산이나 저장하는 결과의 모양을 바꾸면 올린다. 기기에 저장된 이전 결과를 쓰지 않게 된다.
+export const LOADING_RULE_VERSION = 1;
+
 export const WORK_CLEARANCE_CM = 2;
 export const WORK_VOLUME_RATIO = 0.8;
 export const WORK_SUPPORT_RATIO = 0.9;

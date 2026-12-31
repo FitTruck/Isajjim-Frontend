@@ -1,5 +1,5 @@
-import { cheaperSingleTruck, packMultiTruck } from '../../binPacking/packer';
-import type { PackingOptions } from '../../binPacking/types';
+import { cheaperSingleTruck, draftTrucks, improveTrucks } from '../../binPacking/packer';
+import type { MultiTruckResult, PackingOptions } from '../../binPacking/types';
 import { DEFAULT_TRUCK_COSTS, TRUCK_ORDER, TRUCK_PRESETS } from '../../binPacking/constants';
 import { BOX_SPECS, BOX_SPEC_VERSION, BOX_TYPES, BoxType, DEFAULT_BOX_TYPE, SizeMm } from '../../packing/boxSpecs';
 import { categorySize, CATEGORY_SIZE_VERSION } from '../../packing/categorySizes';
@@ -11,6 +11,7 @@ import { planTransport, toTruckItems, TRANSPORT_RULE_VERSION, type HandlingInput
 import { BOX_TARE_G } from '../../packing/handling';
 import { textileWeightsG } from '../../packing/folding';
 import { SimulationFurniture } from '../../types/simulation';
+import { finish, type Steps } from '../../utils/steps';
 import { translateLabel } from '../../utils/Translator';
 
 export interface Entry extends Omit<SimulationFurniture, keyof SizeMm>, Partial<SizeMm>, HandlingInput {
@@ -117,7 +118,39 @@ interface EstimateOptions extends Pick<PackingOptions, 'truckCosts' | 'rearDoors
   boxCosts?: Partial<Record<BoxType, number>>;
 }
 
-function plansForBox(active: Entry[], type: BoxType, modelVersion: string | undefined, options: EstimateOptions) {
+const rulesFor = ({ truckCosts, rearDoors }: EstimateOptions): PackingOptions => ({ practical: true, truckCosts, rearDoors });
+
+interface Packed {
+  box: { type: BoxType; quantity: number };
+  boxCost: number;
+  belongings: Entry[];
+  boxes: ReturnType<typeof packSmallItems>['boxes'];
+  clothing: ReturnType<typeof packClothing>;
+  separate: ReturnType<typeof packSmallItems>['separate'];
+  cargo: (Entry & SizeMm)[];
+  unmeasured: Entry[];
+  transport: Pick<ReturnType<typeof planTransport>, 'choices' | 'units'>;
+  versions: { model: string | null; boxSpec: number; packing: number; transport: number; categorySizes: number };
+}
+
+/** 포장한 짐에 트럭 배치를 더한다. */
+function withTrucks(packed: Packed, packing: MultiTruckResult, options: EstimateOptions) {
+  const counts = new Map<string, number>();
+  for (const truck of packing.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
+  return {
+    ...packed,
+    comparisonCost: packing.cost + packed.boxCost,
+    ready: packing.success && packing.trucks.length > 0 && packed.unmeasured.length === 0,
+    rearDoorEstimated: packing.trucks.some(truck => !options.rearDoors?.[truck.type]),
+    trucks: Array.from(counts, ([type, quantity]) => ({ type, quantity })),
+    unplaced: packing.unplacedItems.length,
+    packing,
+  };
+}
+
+type TruckPlan = ReturnType<typeof withTrucks>;
+
+function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | undefined, options: EstimateOptions): Steps<TruckPlan[]> {
   const spec = BOX_SPECS[type];
   const price = options.boxCosts?.[type] ?? 1;
   if (!Number.isFinite(price) || price < 0) throw new RangeError('박스 비교 비용은 0 이상이어야 합니다.');
@@ -159,7 +192,7 @@ function plansForBox(active: Entry[], type: BoxType, modelVersion: string | unde
   const missing = unmeasured.filter(entry => !packed.has(entry.furnitureId))
     .concat(active.filter(entry => clothing.missing.includes(entry.furnitureId)));
 
-  function load(boxes: typeof packedBoxes) {
+  function* load(boxes: typeof packedBoxes): Steps<TruckPlan> {
     const containers = [];
     if (boxes.length) containers.push(boxEntry('packed-box', type, boxes.length));
     if (clothing.boxes.length) containers.push(boxEntry('clothing-box', type, clothing.boxes.length));
@@ -175,57 +208,60 @@ function plansForBox(active: Entry[], type: BoxType, modelVersion: string | unde
       });
     }
     const transport = { choices: planned.choices, units };
-    const result = packMultiTruck(toTruckItems(units), {
-      practical: true, truckCosts: options.truckCosts, rearDoors: options.rearDoors,
-    });
-    const counts = new Map<string, number>();
-    for (const truck of result.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
     const quantity = boxes.length + clothing.boxes.length + manualCount;
-    return {
-      box: { type, quantity }, comparisonCost: result.cost + quantity * price,
+    const items = toTruckItems(units), rules = rulesFor(options);
+    const packing = yield* improveTrucks(items, yield* draftTrucks(items, rules), rules);
+    return withTrucks({
+      box: { type, quantity }, boxCost: quantity * price,
       belongings: active,
       boxes, clothing, separate, cargo, unmeasured: missing, transport,
       versions: { model: modelVersion ?? null, boxSpec: BOX_SPEC_VERSION, packing: PACKING_RULE_VERSION,
         transport: TRANSPORT_RULE_VERSION, categorySizes: CATEGORY_SIZE_VERSION },
-      ready: result.success && result.trucks.length > 0 && missing.length === 0,
-      rearDoorEstimated: result.trucks.some(truck => !options.rearDoors?.[truck.type]),
-      trucks: Array.from(counts, ([type, quantity]) => ({ type, quantity })),
-      unplaced: result.unplacedItems.length,
-      packing: result,
-    };
+    }, packing, options);
   }
 
-  const compact = load(packedBoxes);
+  const compact = yield* load(packedBoxes);
   if (!previousBoxes) return [compact];
   const cheapest = Math.min(...TRUCK_ORDER.map(t => options.truckCosts?.[t] ?? DEFAULT_TRUCK_COSTS[t]));
   const extra = (previousBoxes.length - packedBoxes.length) * price;
   if (compact.packing.success && compact.packing.cost <= cheapest + extra) return [compact];
-  return [compact, load(previousBoxes)];
+  return [compact, yield* load(previousBoxes)];
 }
 
-export function truckEstimate(entries: readonly Entry[], type?: BoxType, modelVersion?: string, options: EstimateOptions = {}) {
+/** 빠지거나 따로 싣는 짐이 적은 순서 */
+const compareCoverage = (a: TruckPlan, b: TruckPlan) =>
+  Number(b.ready) - Number(a.ready)
+  || a.unmeasured.length - b.unmeasured.length || a.unplaced - b.unplaced
+  || a.separate.length - b.separate.length;
+
+const compareCost = (a: TruckPlan, b: TruckPlan) =>
+  a.comparisonCost - b.comparisonCost || a.box.quantity - b.box.quantity;
+
+export type EstimateInput = [entries: readonly Entry[], type?: BoxType, modelVersion?: string, options?: EstimateOptions];
+
+export const truckEstimate = (...input: EstimateInput) => finish(truckEstimateSteps(...input));
+
+/** 화면을 멈추지 않도록 나눠서 할 수 있는 견적 계산 */
+export function* truckEstimateSteps(...[entries, type, modelVersion, options = {}]: EstimateInput): Steps<
+  TruckPlan & { sideSuggestion: SideSuggestion | null }
+> {
   const active = entries.filter(entry => entry.quantity > 0).map(withEstimateSize);
   if (new Set(active.map(entry => String(entry.furnitureId))).size !== active.length) {
     throw new Error('중복된 짐 ID는 한 번만 입력해야 합니다.');
   }
-  const candidates = plansForBox(active, type ?? DEFAULT_BOX_TYPE, modelVersion, options);
+  const candidates = yield* plansForBox(active, type ?? DEFAULT_BOX_TYPE, modelVersion, options);
   const first = candidates[0];
   if (!type && (first.box.quantity || first.separate.length || first.clothing.missing.length)) {
     for (const other of BOX_TYPES) {
-      if (other !== first.box.type) candidates.push(...plansForBox(active, other, modelVersion, options));
+      if (other !== first.box.type) candidates.push(...yield* plansForBox(active, other, modelVersion, options));
     }
   }
-  const plan = candidates.sort((a, b) =>
-    Number(b.ready) - Number(a.ready)
-    || a.unmeasured.length - b.unmeasured.length || a.unplaced - b.unplaced
-    || a.separate.length - b.separate.length
-    || a.comparisonCost - b.comparisonCost || a.box.quantity - b.box.quantity
-  )[0];
-  let suggestion = null;
+  const [plan] = candidates.sort((a, b) => compareCoverage(a, b) || compareCost(a, b));
+  let suggestion: SideSuggestion | null = null;
   let ceiling = plan.ready ? plan.comparisonCost : Infinity;
   for (const candidate of candidates) {
     if (candidate.separate.length > plan.separate.length) continue;
-    const option = sideSuggestion(candidate, options, ceiling);
+    const option = yield* sideSuggestion(candidate, options, ceiling);
     if (option) {
       suggestion = option;
       ceiling = option.comparisonCost;
@@ -234,7 +270,14 @@ export function truckEstimate(entries: readonly Entry[], type?: BoxType, modelVe
   return { ...plan, sideSuggestion: suggestion };
 }
 
-function sideSuggestion(plan: ReturnType<typeof plansForBox>[number], settings: EstimateOptions, ceiling: number) {
+interface SideSuggestion {
+  type: string;
+  sourceIds: Entry['furnitureId'][];
+  box: TruckPlan['box'];
+  comparisonCost: number;
+}
+
+function* sideSuggestion(plan: TruckPlan, settings: EstimateOptions, ceiling: number): Steps<SideSuggestion | null> {
   if (plan.unmeasured.length) return null;
   const { units, choices } = plan.transport;
   const confirmed = new Set(plan.belongings.filter(item => item.transportChoice).map(item => item.furnitureId));
@@ -247,16 +290,13 @@ function sideSuggestion(plan: ReturnType<typeof plansForBox>[number], settings: 
   const items = toTruckItems(units.map(unit => ({
     ...unit, orientations: side.get(unit.sourceId) ?? unit.orientations,
   })));
-  const boxCost = plan.comparisonCost - plan.packing.cost;
-  const result = cheaperSingleTruck(items, ceiling - boxCost, {
-    practical: true, truckCosts: settings.truckCosts, rearDoors: settings.rearDoors,
-  });
+  const result = yield* cheaperSingleTruck(items, ceiling - plan.boxCost, rulesFor(settings));
   if (!result) return null;
   const poses = new Map(result.placedItems.map(item => [item.itemId, item.orientation]));
   const affected = new Set(units.filter(unit => side.has(unit.sourceId) &&
     !unit.orientations.includes(poses.get(unit.id)!)).map(unit => unit.sourceId));
   if (!affected.size) return null;
-  return { type: result.truckType, sourceIds: [...affected], box: plan.box, comparisonCost: result.cost + boxCost };
+  return { type: result.truckType, sourceIds: [...affected], box: plan.box, comparisonCost: result.cost + plan.boxCost };
 }
 
 export type LoadPlan = ReturnType<typeof truckEstimate>;
