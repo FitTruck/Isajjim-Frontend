@@ -11,9 +11,10 @@ function mergeSets(json) {
   const merge = (target, source) => {
     for (const [key, value] of Object.entries(source)) {
       if (key.startsWith('$')) continue;
-      target[key] = isObject(value) && !isToken(value) && isObject(target[key]) && !isToken(target[key])
-        ? merge(target[key], value)
-        : value;
+      target[key] =
+        isObject(value) && !isToken(value) && isObject(target[key]) && !isToken(target[key])
+          ? merge(target[key], value)
+          : value;
     }
     return target;
   };
@@ -24,7 +25,8 @@ function flatten(node, path = [], found = new Map()) {
   for (const [key, value] of Object.entries(node)) {
     if (key.startsWith('$') || !isObject(value)) continue;
     const next = [...path, key];
-    if (isToken(value)) found.set(next.join('.'), { value: value.$value ?? value.value, type: value.$type ?? value.type });
+    if (isToken(value))
+      found.set(next.join('.'), { value: value.$value ?? value.value, type: value.$type ?? value.type });
     else flatten(value, next, found);
   }
   return found;
@@ -64,9 +66,13 @@ const key = name => (IDENTIFIER.test(name) ? name : quote(name));
 
 function print(node, depth) {
   const pad = '  '.repeat(depth);
-  return Object.entries(node).map(([name, value]) => (isObject(value)
-    ? `${pad}${key(name)}: {\n${print(value, depth + 1)}${pad}},\n`
-    : `${pad}${key(name)}: ${typeof value === 'number' ? value : quote(value)},\n`)).join('');
+  return Object.entries(node)
+    .map(([name, value]) =>
+      isObject(value)
+        ? `${pad}${key(name)}: {\n${print(value, depth + 1)}${pad}},\n`
+        : `${pad}${key(name)}: ${typeof value === 'number' ? value : quote(value)},\n`,
+    )
+    .join('');
 }
 
 function buildTokens(json) {
@@ -78,7 +84,7 @@ function buildTokens(json) {
     if (!rest.length) throw new Error(`${name}: 토큰은 그룹 안에 있어야 합니다`);
     if (!IDENTIFIER.test(group)) throw new Error(`${name}: 그룹 이름은 영문과 숫자로 써야 합니다`);
     let target = (groups[group] ??= {});
-    for (const part of rest.slice(0, -1)) target = (target[part] ??= {});
+    for (const part of rest.slice(0, -1)) target = target[part] ??= {};
     target[rest.at(-1)] = convert(name, token.type, resolve(name));
   }
   return Object.entries(groups)
