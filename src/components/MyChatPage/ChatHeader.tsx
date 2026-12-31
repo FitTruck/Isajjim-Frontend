@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BlurView } from 'expo-blur';
 import type { ChatRoomTarget } from '../../types/chat';
+import HeaderBackdrop from '../common/HeaderBackdrop';
 import { RoundButton } from '../common/MobileUI';
 import ChatAvatar from './ChatAvatar';
 import { chatTag } from './chatTag';
@@ -15,7 +15,7 @@ interface Props {
 export default function ChatHeader({ target, onBack, onMenu }: Props) {
   return (
     <View style={styles.header} pointerEvents="box-none">
-      <BlurView tint="light" intensity={28} style={styles.blur} pointerEvents="none" />
+      <HeaderBackdrop color="#ffffff" veil="85" height={62} />
       <RoundButton label="뒤로 가기" icon="back" onPress={onBack} />
       <View style={styles.center} pointerEvents="none">
         <View style={styles.avatar}>
@@ -45,7 +45,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  blur: { position: 'absolute', top: 0, left: 0, right: 0, height: 62, backgroundColor: 'rgba(255,255,255,0.52)' },
   center: { alignItems: 'center', maxWidth: 160, flex: 1 },
   avatar: { marginBottom: -4, zIndex: 1 },
 });
