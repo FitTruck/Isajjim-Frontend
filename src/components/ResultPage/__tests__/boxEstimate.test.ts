@@ -104,6 +104,19 @@ describe('이삿짐 → 포장 → 트럭 → 접수', () => {
     expect(estimateItems(result)).toEqual([truck, { category: 'BOX', type: 'DAN_PLASTIC_BOX_5', quantity: 1 }]);
   });
 
+  it('화분을 담은 박스에는 그릴 화분을 원래 높이로 알려 주고 박스 개수는 그대로 센다', () => {
+    const tall = { furnitureId: 'p', label: 'PLANT', width: 300, depth: 300, height: 450, quantity: 1 };
+    const short = { ...tall, furnitureId: 'q', height: 200 };
+    for (const plant of [tall, short]) {
+      const plan = truckEstimate([sofa, plant]);
+      const box = plan.cargo.find(entry => entry.type === 'box')!;
+      expect(plan.box.quantity).toBe(1);
+      expect(box.quantity).toBe(1);
+      expect(box.plants).toEqual({ 0: [expect.objectContaining({ width: 300, depth: 300, height: plant.height })] });
+    }
+    expect(truckEstimate(household).cargo.every(entry => !entry.plants)).toBe(true);
+  });
+
   it('단프라 → 우체국 → 단프라 전환 시 원본과 적재 위치, 수량, 접수 목록을 복원한다', () => {
     const before = JSON.stringify(household);
     const first = truckEstimate(household);

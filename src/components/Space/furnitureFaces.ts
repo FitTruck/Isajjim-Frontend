@@ -1,7 +1,8 @@
-import { BOX_KINDS, FURNITURE_KINDS, type FurnitureKind, type ImageFace } from './furnitureKinds';
+import { rotatedSize } from '../../binPacking/orientation';
+import type { PlantSpot } from '../../types/simulation';
+import { FURNITURE_KINDS, type FurnitureKind, type ImageFace } from './furnitureKinds';
 import { type Bounds, buildParts, type ModelSize, placedAxes, type Placement } from './furnitureShapes';
-import { boxBody } from './boxSize';
-import { buildRoundParts, isRound, POT_RIM_BASE, type Point, type RoundFace } from './roundShapes';
+import { buildRoundParts, isRound, type Point, type RoundFace } from './roundShapes';
 
 export interface Face {
   corners: readonly Point[];
@@ -21,37 +22,23 @@ export interface FacePart extends Bounds {
   faces: Face[];
 }
 
-const BOX_WALL_CM = 2;
-
-/** 뚜껑을 연 규격 크기 박스와, 그 안에 담겨 화분 테두리와 잎이 위로 나온 식물 */
-function plantBoxFaces(kind: FurnitureKind, placement: Placement & ModelSize, body: number): FacePart[] {
-  // x와 z는 짐의 가운데 자리다.
-  const { x, y, z, width, depth, height } = placement;
-  const [box] = furnitureFaces(kind, { ...placement, height: body });
-  const inset = (at: number, center: number) => at + Math.sign(center - at) * BOX_WALL_CM;
-  const faces = box.faces.flatMap(face => {
-    if (face.image !== 'top') return face;
-    const corners = face.corners.map(([cx, cy, cz]): Point => [inset(cx, x), cy + 0.1, inset(cz, z)]);
-    return [{ ...face, image: undefined }, { ...face, image: undefined, corners, color: FURNITURE_KINDS[kind].line }];
+/** 박스에 담은 화분들을 박스 없이 실제 크기로, 박스 자리의 가운데에 모아 그린다. */
+function plantFaces(plants: readonly PlantSpot[], box: Placement & ModelSize): FacePart[] {
+  const middle = (at: 'x' | 'z', size: 'width' | 'depth') =>
+    (Math.min(...plants.map(p => p[at])) + Math.max(...plants.map(p => p[at] + p[size]))) / 2;
+  const [x, z] = [middle('x', 'width'), middle('z', 'depth')];
+  return plants.flatMap(plant => {
+    const size = rotatedSize({ width: plant.width / 10, depth: plant.depth / 10, height: plant.height / 10 }, box.orientation);
+    const offset = rotatedSize({
+      width: (plant.x + plant.width / 2 - x) / 10, depth: (plant.z + plant.depth / 2 - z) / 10, height: 0,
+    }, box.orientation);
+    return furnitureFaces('plant', { ...box, ...size, x: box.x + offset.width, z: box.z + offset.depth });
   });
-  const above = height - body;
-  // 잎이 조금만 나와도 납작하게 퍼지지 않도록 나온 높이에 맞춰 폭을 정한다.
-  const spread = Math.min(width * 0.8, depth * 0.8, above * 3);
-  const plantHeight = above / (1 - POT_RIM_BASE);
-  const plant = furnitureFaces('plant', {
-    ...placement,
-    y: y + height - plantHeight,
-    width: spread,
-    depth: spread,
-    height: plantHeight,
-  });
-  return [{ ...box, faces }, ...plant.slice(-2)];
 }
 
 /** 짐 하나를 이미지를 입힐 면으로 나눈다. 단위는 cm이고 좌표는 트럭 기준이다. */
-export function furnitureFaces(kind: FurnitureKind, placement: Placement & ModelSize, loaded = false): FacePart[] {
-  const body = Object.values<FurnitureKind>(BOX_KINDS).includes(kind) && boxBody(placement);
-  if (body) return plantBoxFaces(kind, placement, body);
+export function furnitureFaces(kind: FurnitureKind, placement: Placement & ModelSize, loaded = false, plants?: PlantSpot[]): FacePart[] {
+  if (plants) return plantFaces(plants, placement);
   const { shape, sameBack } = FURNITURE_KINDS[kind];
   const {
     size: [w, h, d],

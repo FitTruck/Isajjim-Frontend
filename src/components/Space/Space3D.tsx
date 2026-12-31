@@ -13,7 +13,7 @@ import { PinLabels, PinTracker, usePinPositions } from './BoxPins';
 import { CAMERA_FOV, fitCamera } from './cameraFit';
 import { MultiTruckScene } from './MultiTruckScene';
 import { AnimatedControls, PinchZoomController } from './SceneControls';
-import { kindOf } from './furnitureKinds';
+import { looksOf } from './furnitureKinds';
 import { pinsFor, sceneBounds, viewCenter } from './sceneLayout';
 import { useLoadingMotion } from './useLoadingMotion';
 import { usePinchZoom } from './usePinchZoom';
@@ -31,7 +31,7 @@ export interface Space3DProps {
 
 export default function Space3D({ furniture, packing, instantResult = false, highlightedItemIds, pins }: Space3DProps) {
   const { trucks } = packing;
-  const kinds = useMemo(() => new Map(furniture.map(item => [String(item.furnitureId), kindOf(item)])), [furniture]);
+  const lookOf = useMemo(() => looksOf(furniture), [furniture]);
   const { truckIdx, visibleItemIds, completed } = useLoadingMotion(trucks, instantResult);
 
   const orbitControlsRef = useRef<any>(null);
@@ -62,7 +62,7 @@ export default function Space3D({ furniture, packing, instantResult = false, hig
           trucks={trucks}
           instant={instantResult}
           visibleItemIds={visibleItemIds}
-          kinds={kinds}
+          lookOf={lookOf}
           highlightedItemIds={highlightedItemIds}
         />
         <PinTracker pins={pinList} positions={pinPositions} />

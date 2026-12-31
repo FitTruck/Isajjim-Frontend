@@ -6,7 +6,7 @@ import { Orientation } from '../../../binPacking/types';
 import { furnitureTranslations } from '../../../utils/Translator';
 import { furnitureFaces } from '../furnitureFaces';
 import { buildModel } from '../furnitureGeometry';
-import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../furnitureKinds';
+import { FURNITURE_KINDS, type FurnitureKind, kindOf, looksOf } from '../furnitureKinds';
 
 const kinds = Object.keys(FURNITURE_KINDS) as FurnitureKind[];
 const IMAGE_FACES: Partial<Record<FurnitureKind, string[]>> = { fan: ['front'], plant: [], lamp: [], bedding: [], plain: [] };
@@ -44,28 +44,31 @@ describe('가구 이미지 종류', () => {
 });
 
 describe('화분을 담은 박스', () => {
-  const box = { x: 0, y: 10, z: 0, orientation: Orientation.LWH };
+  const plants = [
+    { x: 0, z: 0, width: 200, depth: 300, height: 450 },
+    { x: 200, z: 0, width: 200, depth: 300, height: 200 },
+  ];
+  const box = { furnitureId: 'packed-box', label: 'box', type: 'box', quantity: 2, width: 550, depth: 400, height: 350 };
 
-  it.each([[55, 40, 35], [40, 55, 35], [48, 38, 34]])('%s×%s 박스는 규격 크기로 그리고 화분은 그 위로 나온 만큼만 그린다', (width, depth, body) => {
-    const height = body + 11;
-    const [drawn, ...plant] = furnitureFaces('danplaBox', { ...box, width, depth, height });
-    expect([drawn.y0, drawn.y1]).toEqual([10, expect.closeTo(10 + body)]);
-    expect(drawn.faces.some(face => face.image === 'top')).toBe(false);
-    expect(Math.min(...plant.map(part => part.y0))).toBeCloseTo(10 + body);
-    expect(Math.max(...plant.map(part => part.y1))).toBeCloseTo(10 + height);
-    for (const part of plant) {
-      expect(part.x0).toBeGreaterThan(-width / 2);
-      expect(part.x1).toBeLessThan(width / 2);
-      expect(part.z0).toBeGreaterThan(-depth / 2);
-      expect(part.z1).toBeLessThan(depth / 2);
-    }
+  it('화분을 담은 박스만 화분으로 그리고 다른 박스는 그대로 그린다', () => {
+    const lookOf = looksOf([{ ...box, plants: { 1: plants } }]);
+    expect(lookOf('packed-box_0')).toEqual({ kind: 'danplaBox' });
+    expect(lookOf('packed-box_1')).toEqual({ kind: 'plant', plants });
+    expect(lookOf('unknown_0')).toBeUndefined();
   });
 
-  it('위로 나온 것이 없으면 뚜껑을 닫은 박스 하나로 그린다', () => {
-    const parts = furnitureFaces('danplaBox', { ...box, width: 55, depth: 40, height: 35 });
-    expect(parts).toHaveLength(1);
-    expect(parts[0].faces.some(face => face.image === 'top')).toBe(true);
-  });
+  it.each<[Orientation, 'x' | 'z', 'x' | 'z', number, number]>([[Orientation.LWH, 'x', 'z', 55, 40], [Orientation.WLH, 'z', 'x', 40, 55]])(
+    '%s 방향의 박스 자리 가운데에 화분을 실제 크기로 모두 그린다', (orientation, across, front, width, depth) => {
+      const placement = { x: 5, y: 10, z: -20, width, depth, height: 46, orientation };
+      const parts = furnitureFaces('plant', placement, false, plants);
+      expect(parts).toHaveLength(furnitureFaces('plant', placement).length * 2);
+      expect(parts.flatMap(part => part.faces).every(face => !face.image)).toBe(true);
+      const low = (axis: 'x' | 'y' | 'z') => Math.min(...parts.map(part => part[`${axis}0`]));
+      const high = (axis: 'x' | 'y' | 'z') => Math.max(...parts.map(part => part[`${axis}1`]));
+      expect([low('y'), high('y')]).toEqual([10, expect.closeTo(55)]);
+      expect([low(across), high(across)]).toEqual([expect.closeTo(placement[across] - 20), expect.closeTo(placement[across] + 20)]);
+      expect([low(front), high(front)]).toEqual([expect.closeTo(placement[front] - 15), expect.closeTo(placement[front] + 15)]);
+    });
 });
 
 describe('이미지를 입힌 가구', () => {

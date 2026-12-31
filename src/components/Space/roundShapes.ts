@@ -3,9 +3,6 @@ import type { Bounds } from './furnitureShapes';
 
 export type RoundShape = 'fan' | 'plant' | 'lamp' | 'bedding' | 'plain';
 
-/** 화분 테두리가 시작하는 높이의 비율 */
-export const POT_RIM_BASE = 0.3;
-
 export type Point = readonly [x: number, y: number, z: number];
 
 export interface RoundFace {
@@ -203,8 +200,8 @@ const builders: Record<RoundShape, (w: number, h: number, d: number) => RoundPar
     ].flat();
     return [
       ...stack(w, h, d, [
-        [0, POT_RIM_BASE, 0.19, 0.27, '#D68B62'],
-        [POT_RIM_BASE, base, 0.3, 0.3, '#E09A72'],
+        [0, 0.3, 0.19, 0.27, '#D68B62'],
+        [0.3, base, 0.3, 0.3, '#E09A72'],
       ]).map(p => ({ ...p, faces: p.faces.map(face => ({ ...face, edges: [] })) })),
       { ...boundsOf(leaves), faces: leaves },
     ];

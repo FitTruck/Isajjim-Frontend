@@ -6,7 +6,7 @@ import type { SimulationFurniture } from '../../types/simulation';
 import { DIMMED_OPACITY, shadeOf, TRUCK_COLORS } from '../Space/furnitureColors';
 import { type Face, type FacePart, furnitureFaces } from '../Space/furnitureFaces';
 import { FURNITURE_IMAGES } from '../Space/furnitureImages';
-import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../Space/furnitureKinds';
+import { FURNITURE_KINDS, type FurnitureKind, type Look, looksOf } from '../Space/furnitureKinds';
 import { loadedItems } from '../Space/furnitureShapes';
 import { truckShape } from '../Space/truckShape';
 import { boundsOf, facesViewer, paintOrder, project } from './isometric';
@@ -113,12 +113,12 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
   const { width: w, depth: d, height: h } = TRUCK_PRESETS[truck.type];
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const cargo = useMemo(() => {
-    const looks = new Map(entries.map(entry => [String(entry.furnitureId), kindOf(entry)]));
+    const lookOf = looksOf(entries);
     const loaded = loadedItems(truck.placements);
     return paintOrder(truck.placements.map(boundsOf)).map(index => {
       const item = truck.placements[index];
-      const kind = looks.get(item.itemId.replace(/_\d+$/, '')) ?? 'plain';
-      const parts = furnitureFaces(kind, item, loaded.has(item.itemId));
+      const { kind, plants }: Look = lookOf(item.itemId) ?? { kind: 'plain' };
+      const parts = furnitureFaces(kind, item, loaded.has(item.itemId), plants);
       return { item, kind, parts: paintOrder(parts).map(i => parts[i]) };
     });
   }, [truck, entries]);

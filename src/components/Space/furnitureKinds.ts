@@ -1,7 +1,9 @@
 import { type BoxType, DEFAULT_BOX_TYPE } from '../../packing/boxSpecs';
+import type { PlantSpot, SimulationFurniture } from '../../types/simulation';
 import { boxTypeOf } from './boxSize';
 import type { Shape } from './furnitureShapes';
 import type { RoundShape } from './roundShapes';
+import { baseIdOf } from './sceneLayout';
 
 export type ImageFace = 'front' | 'side' | 'top';
 
@@ -90,4 +92,22 @@ export function kindOf({ label, type, transportChoice, width, depth }: Item): Fu
   if (kind === 'bedding') return kind;
   if (transportChoice && !['WHOLE', 'ALLOW_SIDE', 'FLAT_MIRROR'].includes(transportChoice)) return 'plain';
   return kind ?? 'plain';
+}
+
+export interface Look {
+  kind: FurnitureKind;
+  /** 화분을 담은 박스라면 박스 대신 그릴 화분 */
+  plants?: PlantSpot[];
+}
+
+/** 실은 짐의 ID로 그릴 모양을 찾는 함수. 목록에 없는 짐이면 undefined를 준다. */
+export function looksOf(entries: readonly SimulationFurniture[]) {
+  const looks = new Map<string, Look>();
+  for (const entry of entries) {
+    looks.set(String(entry.furnitureId), { kind: kindOf(entry) });
+    for (const [copy, plants] of Object.entries(entry.plants ?? {})) {
+      looks.set(`${entry.furnitureId}_${copy}`, { kind: 'plant', plants });
+    }
+  }
+  return (itemId: string) => looks.get(itemId) ?? looks.get(baseIdOf(itemId));
 }

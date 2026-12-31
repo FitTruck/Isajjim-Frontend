@@ -103,7 +103,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
    - 백엔드가 준 가구 치수(`width`/`depth`/`height`, mm)로 박스 생성 (PLY는 로드하지 않음)
    - 라벨별 이미지(`furnitureKinds.ts`, `assets/furniture/`)를 정면·옆면·윗면에 입힘
    - 화분·조명·선풍기는 이미지 대신 둥근 입체 모양으로 그림 (`roundShapes.ts`, 선풍기 날개만 이미지 사용)
-   - 박스 그림은 규격 박스 두 가지(단프라 5호, 우체국 5호)만 씀. 전용 이미지가 없는 짐과 분해한 가구는 모서리가 둥근 회색 덩어리로 그림
+   - 박스 그림은 규격 박스 두 가지(단프라 5호, 우체국 5호)만 씀. 화분은 박스에 담아 계산하지만 박스 없이 화분만 그림. 전용 이미지가 없는 짐과 분해한 가구는 모서리가 둥근 회색 덩어리로 그림
 
 2. **Bin Packing** (`src/binPacking/packer.ts`):
    - `packMultiTruck()`: 멀티트럭 자동 최적화
