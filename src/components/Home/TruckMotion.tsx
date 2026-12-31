@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import { project } from '../ResultPage/isometric';
-import { viewBoxOf } from '../ResultPage/TruckDiagram';
+import { TruckCanvas, viewBoxOf } from '../ResultPage/TruckDiagram';
 import { TRUCK_BODY } from '../Space/furnitureColors';
 import { truckShape } from '../Space/truckShape';
 
@@ -84,7 +84,7 @@ export default function TruckMotion({ type, moving }: { type: string; moving: bo
           );
         })}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: glow }]}>
-        <Svg width="100%" height="100%" viewBox={[box.left, box.top, box.width, box.height].join(' ')}>
+        <TruckCanvas type={type}>
           <Defs>
             <RadialGradient id="tail-glow">
               <Stop offset="0" stopColor={TRUCK_BODY.tailLit} stopOpacity={0.55} />
@@ -101,7 +101,7 @@ export default function TruckMotion({ type, moving }: { type: string; moving: bo
               </React.Fragment>
             );
           })}
-        </Svg>
+        </TruckCanvas>
       </Animated.View>
     </View>
   );

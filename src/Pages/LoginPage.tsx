@@ -62,7 +62,7 @@ export default function LoginPage({ navigation, route }: Props) {
     const url = `${BACKEND_DOMAIN}/oauth2/authorization/${provider}?redirect_uri=${encodeURIComponent(redirect)}`;
     if (Platform.OS === 'web') window.location.assign(url);
     else {
-      try { await WebBrowser.openBrowserAsync(url); }
+      try { await WebBrowser.openBrowserAsync(url, { createTask: false }); }
       catch { setMessage('로그인 화면을 열 수 없어요\n다시 시도해 주세요'); }
     }
   };

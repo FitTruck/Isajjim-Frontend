@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ActionSheet } from '../components/common/AccountUI';
@@ -18,18 +18,11 @@ const ignore = () => {};
 export default function InquiryPage({ navigation }: NativeStackScreenProps<RootStackParamList, 'Inquiry'>) {
   const insets = useSafeAreaInsets();
   const [notice, setNotice] = useState<'unavailable' | 'voice'>();
-  const [keyboard, setKeyboard] = useState(false);
   // 문의 API가 생기면 이 목록에 주고받은 글을 더한다. 내 글은 mine으로 그린다.
   const [messages] = useState<ConversationMessage[]>(() => [{
     messageId: SUPPORT_ID, roomId: SUPPORT_ID, senderId: SUPPORT_ID, content: greeting,
     type: 'TEXT', createdAt: new Date().toISOString(),
   }]);
-
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
 
   const close = () => setNotice(undefined);
   const openChat = () => {
@@ -40,7 +33,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <KeyboardAvoider style={styles.container}>
+      <KeyboardAvoider style={styles.container} bottomInset={insets.bottom}>
         <MobileHeader title="문의하기" onBack={() => goBackOr(navigation, 'Settings')} />
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.messages} showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
@@ -49,7 +42,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
               preview={ignore} retry={ignore} onError={ignore} />
           ))}
         </ScrollView>
-        <InquiryComposer paddingBottom={12 + (keyboard ? 0 : insets.bottom)} onSend={() => setNotice('unavailable')}
+        <InquiryComposer paddingBottom={12 + insets.bottom} onSend={() => setNotice('unavailable')}
           onPickImages={() => setNotice('unavailable')} onVoiceHelp={() => setNotice('voice')} />
       </KeyboardAvoider>
       {notice === 'unavailable' && (

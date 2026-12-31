@@ -1,7 +1,10 @@
 import { mixColor } from './furnitureColors';
 import type { Bounds } from './furnitureShapes';
 
-export type RoundShape = 'fan' | 'plant' | 'lamp';
+export type RoundShape = 'fan' | 'plant' | 'lamp' | 'bedding';
+
+/** 화분에서 잎이 시작하는 높이의 비율 */
+export const LEAF_BASE = 0.38;
 export type Point = readonly [x: number, y: number, z: number];
 
 export interface RoundFace {
@@ -143,7 +146,36 @@ function leaf(
   }));
 }
 
+const FABRIC = ['#E8D9C5', '#C9D3DF'];
+const FOLD_CM = 13, MAX_FOLDS = 5;
+
+/** 모서리가 둥근 천 한 겹. 앞뒤로 길게 뻗은 팔각기둥이다. */
+function fold(w: number, d: number, y0: number, y1: number, color: string): RoundPart {
+  const r = Math.min((y1 - y0) * 0.36, w * 0.12), slope = r * 0.9;
+  const outline: Pair[] = [
+    [r, y0], [w - r, y0], [w, y0 + slope], [w, y1 - slope], [w - r, y1], [r, y1], [0, y1 - slope], [0, y0 + slope],
+  ];
+  const middle = (y0 + y1) / 2;
+  const sides = outline.map(([ax, ay], i): RoundFace => {
+    const [bx, by] = outline[(i + 1) % outline.length];
+    const corners: Point[] = [[ax, ay, 0], [bx, by, 0], [bx, by, d], [ax, ay, d]];
+    const normal = outward(corners, [(ax + bx) / 2 - w / 2, (ay + by) / 2 - middle, 0]);
+    return { corners, normal, color: lit(color, normal), edges: [] };
+  });
+  const ends = ([[0, -1], [d, 1]] as const).map(([z, sign]): RoundFace => {
+    const normal: Point = [0, 0, sign];
+    return { corners: outline.map(([x, y]): Point => [x, y, z]), normal, color: lit(color, normal), edges: outline.map((_, i) => i) };
+  });
+  const faces = [...sides, ...ends];
+  return { ...boundsOf(faces), faces };
+}
+
 const builders: Record<RoundShape, (w: number, h: number, d: number) => RoundPart[]> = {
+  bedding: (w, h, d) => {
+    const count = Math.min(MAX_FOLDS, Math.max(1, Math.round(h / FOLD_CM)));
+    return Array.from({ length: count }, (_, i) =>
+      fold(w, d, (h * i) / count, (h * (i + 1)) / count, FABRIC[i % FABRIC.length]));
+  },
   lamp: (w, h, d) =>
     stack(w, h, d, [
       [0, 0.03, 0.3, 0.3, '#6B4F33'],
@@ -155,7 +187,7 @@ const builders: Record<RoundShape, (w: number, h: number, d: number) => RoundPar
       [0.6, 1, 0.5, 0.24, '#F4E1B5'],
     ]),
   plant: (w, h, d) => {
-    const base = 0.38;
+    const base = LEAF_BASE;
     const around = (count: number, turn: number, reach: number, top: number, colors: readonly [string, string]) =>
       Array.from({ length: count }, (_, i) =>
         leaf(w, h, d, ((i + turn) * 2 * Math.PI) / count, [reach, top], base, colors),
