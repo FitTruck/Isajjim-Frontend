@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { ActionSheet, Avatar, MenuSheet } from '../components/common/AccountUI';
 import { NameInput } from '../components/SettingsPage/NameInput';
 import { AccountRow, Section, SettingsScreen, Row } from '../components/SettingsPage/SettingsUI';
+import { clearPlans } from '../components/ResultPage/planStore';
 import { clearAllMoveDrafts } from '../components/UserSelectPage/moveDraft';
 import { getMyUserId } from '../auth/tokenStorage';
 import { useProfile, uploadProfileImage } from '../components/SettingsPage/profile';
@@ -79,6 +80,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
       const owner = getMyUserId();
       await api.delete('/api/v1/users/withdrawal');
       await clearAllMoveDrafts(owner);
+      await clearPlans();
       endSession();
       setDialog('done');
     } catch {

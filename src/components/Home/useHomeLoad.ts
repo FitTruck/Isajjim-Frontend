@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import type { RequestData } from '../../context/EstimateContext';
 import { vehicleText } from '../../utils/moveText';
 import type { Move } from '../EstimatePage/moves';
@@ -10,9 +11,6 @@ export interface HomeLoad {
   plan: LoadPlan | null;
   calculating: boolean;
 }
-
-// 홈은 열 때마다 견적을 새로 받는다. 짐이 그대로면 몇 초 걸릴 수 있는 계산을 되풀이하지 않는다.
-let last: { key: string; plan: LoadPlan } | undefined;
 
 const trucksOf = (items: Parameters<typeof vehicleText>[0]) => vehicleText(items).split(' · ').sort().join();
 
@@ -30,18 +28,12 @@ export function useHomeLoad(draft: RequestData | null, submitted: RequestData | 
   const modelVersion = source?.analysisResult?.data.modelVersion;
   const boxType = source?.boxType;
 
-  const found = (images ?? []).flatMap(image => image.furnitureList ?? []);
-  const key = JSON.stringify([found, boxType, modelVersion]);
-  // 사진 주소만 바뀌면 같은 짐으로 본다.
-  const entries = useMemo(() => found, [key]);
-  const saved = source?.loadPlan ?? (last?.key === key ? last.plan : undefined);
+  const entries = useMemo(() => (images ?? []).flatMap(image => image.furnitureList ?? []), [images]);
+  // 홈은 이삿짐을 고치는 화면 뒤에도 떠 있다. 고칠 때마다 뒤에서 계산하지 않게 한다.
+  const focused = useIsFocused();
   const { estimate, calculating } = useTruckEstimate({
-    enabled: entries.some(entry => entry.quantity > 0), saved, entries, boxType, modelVersion,
+    enabled: entries.some(entry => entry.quantity > 0), saved: source?.loadPlan, paused: !focused, entries, boxType, modelVersion,
   });
-
-  useEffect(() => {
-    if (estimate && !calculating) last = { key, plan: estimate };
-  }, [estimate, calculating, key]);
 
   const usable = !!estimate && (!!source || !move?.request || matchesRequest(estimate, move));
   return { plan: usable ? estimate : null, calculating };

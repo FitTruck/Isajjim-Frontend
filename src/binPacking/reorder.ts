@@ -1,3 +1,4 @@
+import type { Steps } from '../utils/steps';
 import { canLoadInOrder } from './access';
 import { extremePointsPack, fittingPoses, type LoadOptions } from './loadTruck';
 import type { OBBItem, PackingResult, TruckPreset } from './types';
@@ -23,10 +24,10 @@ export function floorNeed(item: OBBItem, space: TruckPreset) {
  * 더 나은 배치가 나올 때마다 accept를 부르고, true를 받으면 멈춘다.
  * 실제로 시도한 횟수를 돌려준다.
  */
-export function reorderLoad(
+export function* reorderLoad(
   items: OBBItem[], space: TruckPreset, rules: LoadOptions, tries: number,
-  accept: (result: PackingResult) => boolean,
-) {
+  accept: (result: PackingResult) => Steps<boolean>,
+): Steps<number> {
   const random = seededRandom();
   const pick = (n: number) => Math.floor(random() * n);
   const need = new Map(items.map(item => [item.id, floorNeed(item, space)]));
@@ -41,6 +42,7 @@ export function reorderLoad(
   let left = Infinity;
 
   for (let n = 1; n <= tries; n++) {
+    yield;
     const nextOrder = order.slice();
     let nextLoad = load, nextLayout = layout;
     if (n > 1) {
@@ -63,7 +65,7 @@ export function reorderLoad(
     if (nextLeft > left) continue;
     const better = nextLeft < left;
     [order, load, layout, left] = [nextOrder, nextLoad, nextLayout, nextLeft];
-    if (better && canLoadInOrder(result.placedItems, space) && accept(result)) return n;
+    if (better && canLoadInOrder(result.placedItems, space) && (yield* accept(result))) return n;
   }
   return tries;
 }

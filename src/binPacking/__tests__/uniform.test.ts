@@ -1,3 +1,4 @@
+import { finish } from '../../utils/steps';
 import { describe, expect, it } from '@jest/globals';
 import { addedBox, truckEstimate } from '../../components/ResultPage/inventory';
 import { canLoadInOrder } from '../access';
@@ -134,7 +135,7 @@ describe('동일 규격 짐의 수평 회전', () => {
 
   it('폭을 나누면 각각 7개, 4개, 4개, 4개를 실을 수 있다', () => {
     const items = boxes(19, { width: 60, depth: 35, height: 70, floorOnly: true });
-    const result = cheaperSingleTruck(items, 160, practical);
+    const result = finish(cheaperSingleTruck(items, 160, practical));
     expect(result?.truckType).toBe('1ton');
     expect(result?.placedItems).toHaveLength(19);
   });
