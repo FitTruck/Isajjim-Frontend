@@ -41,14 +41,12 @@ export const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
               return (
                 <FurnitureModel
                   key={`${resetKey}-${truckIdx}-${placement.itemId}`}
-                  shape={furniture.shape}
-                  color={furniture.color}
+                  kind={furniture}
                   placement={placement}
                   truckDepthM={TRUCK_DIMENSIONS[truck.type as TruckType].depth}
                   instant={instant}
                   loaded={loaded.has(placement.itemId)}
                   visible={visibleItemIds.has(placement.itemId)}
-                  lit={lit}
                   dimmed={!!highlightedItemIds && !lit}
                 />
               );
