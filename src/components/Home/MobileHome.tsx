@@ -3,7 +3,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWi
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { RootStackParamList } from '../../types/navigation';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +12,7 @@ import { loadMoves } from '../EstimatePage/moveApi';
 import { type Move, resumeData } from '../EstimatePage/moves';
 import { dayText, district, vehicleText } from '../../utils/moveText';
 import { Brand } from '../common/Brand';
+import HeaderBackdrop from '../common/HeaderBackdrop';
 import { openTab } from '../common/openTab';
 import { brand, NotificationBell, PrimaryButton, useStartEstimate } from '../common/MobileUI';
 import { timesText } from '../UserSelectPage/moveDetails';
@@ -147,10 +147,12 @@ export default function MobileHome() {
             )}
           </View>
         )}
-        <BlurView tint="light" intensity={28} style={[styles.header, {paddingTop: top + 8}]}>
+        {/* 배경색이 없는 View는 앱에서 지워져, 헤더의 빈 곳을 누르면 뒤쪽 목록이 눌린다. */}
+        <View collapsable={false} style={[styles.header, {paddingTop: top + 8}]}>
+          <HeaderBackdrop color="#f6f6f6" veil="df" />
           <Brand />
           <NotificationBell />
-        </BlurView>
+        </View>
       </View>
     </View>
   );
@@ -158,7 +160,7 @@ export default function MobileHome() {
 
 const styles = StyleSheet.create({
   screen: {flex: 1, alignItems: 'center', backgroundColor: '#f6f6f6'},
-  header: {position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16, paddingBottom: 8, backgroundColor: '#f6f6f6df', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  header: {position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   card: {backgroundColor: '#fff', overflow: 'hidden', borderRadius: 20, marginHorizontal: 16, marginBottom: 16},
   illustration: {width: '100%', aspectRatio: 4/3, marginVertical: 8},
   icon: {width: 24, height: 24},

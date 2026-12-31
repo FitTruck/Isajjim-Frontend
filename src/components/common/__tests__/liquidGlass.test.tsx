@@ -34,8 +34,10 @@ function load(designEnabled: boolean, apiAvailable = designEnabled) {
   readdirSync(assets).forEach(file => jest.doMock(join(assets, file), () => file));
   const { RoundButton } = require('../MobileUI');
   const BottomTabBar = require('../BottomTabBar').default;
+  const HeaderBackdrop = require('../HeaderBackdrop').default;
   return {
     button: renderToStaticMarkup(<RoundButton label="닫기" icon="close" onPress={() => {}} badge={120} />),
+    header: renderToStaticMarkup(<HeaderBackdrop color="#f6f6f6" veil="df" />),
     unread: renderToStaticMarkup(<BottomTabBar activeTab="home" unread={120} />),
     tabBar: renderToStaticMarkup(<BottomTabBar activeTab="chat" />),
   };
@@ -51,6 +53,12 @@ describe('리퀴드 글래스', () => {
   it('지원하는 기기에서만 글래스로 그린다', () => {
     expect([surfaces(glass.button), surfaces(glass.tabBar)]).toEqual([['interactive-glass'], ['glass']]);
     expect([surfaces(plain.button), surfaces(plain.tabBar)]).toEqual([['gradient'], ['blur']]);
+  });
+
+  it('글래스를 쓰면 헤더에 흐림 판을 겹치지 않는다', () => {
+    expect(surfaces(glass.header)).toEqual(['gradient']);
+    expect(surfaces(plain.header)).toEqual(['blur']);
+    expect(plain.header).toContain('rgba(246,246,246,0.87)');
   });
 
   it('디자인이나 API 중 하나라도 없으면 기존 모양으로 그린다', () => {
