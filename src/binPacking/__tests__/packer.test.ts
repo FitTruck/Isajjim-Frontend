@@ -179,7 +179,7 @@ describe('Support Functions', () => {
 describe('Packer Functions', () => {
   describe('optimizeOBB - 단일 트럭', () => {
     it('빈 아이템 리스트는 성공', () => {
-      const result = optimizeOBB([]);
+      const result = optimizeOBB([], '1ton');
       expect(result.success).toBe(true);
       expect(result.placedItems).toHaveLength(0);
     });
@@ -187,7 +187,7 @@ describe('Packer Functions', () => {
     it('단일 아이템 배치', () => {
       const items: OBBItem[] = [{ id: 'sofa', width: 200, depth: 90, height: 85 }];
 
-      const result = optimizeOBB(items);
+      const result = optimizeOBB(items, '1ton');
       expect(result.success).toBe(true);
       expect(result.placedItems).toHaveLength(1);
       expect(result.truckType).toBe('1ton');
@@ -200,7 +200,7 @@ describe('Packer Functions', () => {
         { id: 'chair', width: 50, depth: 50, height: 80 },
       ];
 
-      const result = optimizeOBB(items);
+      const result = optimizeOBB(items, '1ton');
       expect(result.success).toBe(true);
       expect(result.placedItems.length).toBeGreaterThanOrEqual(1);
     });
@@ -215,9 +215,9 @@ describe('Packer Functions', () => {
     it('1톤에 안 들어가면 2.5톤 시도', () => {
       const items: OBBItem[] = [{ id: 'tall_wardrobe', width: 100, depth: 60, height: 175 }];
 
-      const result = optimizeOBB(items);
+      const result = packMultiTruck(items);
       expect(result.success).toBe(true);
-      expect(result.truckType).toBe('2.5ton');
+      expect(result.trucks.map(truck => truck.type)).toEqual(['2.5ton']);
     });
   });
 
@@ -266,7 +266,7 @@ describe('Multi-Truck Functions', () => {
 
       const result = packMultiTruck(items);
       expect(result.success).toBe(true);
-      expect(result.totalTrucks).toBe(1);
+      expect(result.trucks).toHaveLength(1);
     });
 
     it('많은 아이템은 멀티 트럭 사용', () => {
@@ -282,7 +282,6 @@ describe('Multi-Truck Functions', () => {
 
       const result = packMultiTruck(items);
       expect(result.trucks.length).toBeGreaterThanOrEqual(1);
-      expect(result.totalTrucks).toBe(result.trucks.length);
     });
 
     it('각 트럭에 적재율이 계산됨', () => {
@@ -307,7 +306,7 @@ describe('Integration Tests', () => {
       { id: 'nightstand', width: 50, depth: 40, height: 55 },
     ];
 
-    const result = optimizeOBB(items);
+    const result = optimizeOBB(items, '5ton');
 
     expect(result.volumeUtilization).toBeGreaterThan(0);
     expect(result.volumeUtilization).toBeLessThan(100);
@@ -321,7 +320,7 @@ describe('Integration Tests', () => {
       { id: 'large', width: 100, depth: 100, height: 50 },
     ];
 
-    const result = optimizeOBB(items);
+    const result = optimizeOBB(items, '1ton');
 
     const largeBox = result.placedItems.find((p) => p.itemId === 'large');
     const smallBox = result.placedItems.find((p) => p.itemId === 'small');

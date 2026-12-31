@@ -70,7 +70,6 @@ export interface MultiTruckResult {
   tightFit?: string;
   cost: number;
   trucks: TruckPlacement[];
-  totalTrucks: number;
   unplacedItems: string[];
 }
 

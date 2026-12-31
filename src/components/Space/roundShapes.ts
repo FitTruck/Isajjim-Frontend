@@ -18,7 +18,7 @@ export interface RoundFace {
   edges: number[];
 }
 
-export interface RoundPart extends Bounds {
+interface RoundPart extends Bounds {
   faces: RoundFace[];
 }
 

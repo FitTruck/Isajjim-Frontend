@@ -4,7 +4,7 @@ import { extremePointsPack, fittingPoses, type LoadOptions } from './loadTruck';
 import type { OBBItem, PackingResult, TruckPreset } from './types';
 
 // 같은 짐에는 항상 같은 견적이 나오도록 고정된 난수열을 쓴다.
-export function seededRandom(seed = 1) {
+function seededRandom(seed = 1) {
   let state = seed >>> 0;
   return () => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;

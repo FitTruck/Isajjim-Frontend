@@ -250,22 +250,8 @@ function* bestSingle(items: OBBItem[], truck: Vehicle): Steps<PackingResult> {
   return best!;
 }
 
-export function selectSmallestFittingTruck(items: OBBItem[], options: PackingOptions = {}) {
-  for (const truckType of TRUCK_ORDER.slice(0, -1)) {
-    const truck = vehicle(truckType, options);
-    if (!items.every(item => fitsAlone(item, truck))) continue;
-    const result = finish(bestSingle(items, truck));
-    if (result.success) return { truckType, result };
-  }
-  const truckType = TRUCK_ORDER[TRUCK_ORDER.length - 1];
-  return { truckType, result: finish(bestSingle(items, vehicle(truckType, options))) };
-}
-
-export function optimizeOBB(items: OBBItem[], truckType?: string, options: PackingOptions = {}): PackingResult {
-  return truckType && TRUCK_ORDER.includes(truckType)
-    ? finish(bestSingle(items, vehicle(truckType, options)))
-    : selectSmallestFittingTruck(items, options).result;
-}
+export const optimizeOBB = (items: OBBItem[], truckType: string, options: PackingOptions = {}): PackingResult =>
+  finish(bestSingle(items, vehicle(truckType, options)));
 
 interface Fleet {
   trucks: TruckPlacement[];
@@ -557,7 +543,7 @@ function fleetResult(items: OBBItem[], fleet: TruckPlacement[], vehicles: Vehicl
   const loaded = new Set(trucks.flatMap(t => t.placements.map(p => p.itemId)));
   const unplacedItems = items.filter(item => !loaded.has(item.id)).map(item => item.id);
   return {
-    success: !unplacedItems.length, trucks, totalTrucks: trucks.length, unplacedItems,
+    success: !unplacedItems.length, trucks, unplacedItems,
     cost: trucks.reduce((total, t) => total + vehicleOf(t).cost, 0),
   };
 }
