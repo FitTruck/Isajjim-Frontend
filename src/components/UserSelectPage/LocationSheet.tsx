@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View,
+  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -100,10 +100,7 @@ export default function LocationSheet({ label, onClose, onSelect }: Props) {
               <View style={styles.spacer} />
             </View>
             {found && (
-              <Pressable accessibilityRole="button" accessibilityLabel="현재 위치 다시 찾기"
-                onPress={locate} style={styles.refresh}>
-                <Image source={require('../../../assets/figma/713f1f2e8df1ab09.svg')} style={styles.refreshIcon} />
-              </Pressable>
+              <View style={styles.refresh}><RoundButton label="현재 위치 다시 찾기" icon="locate" onPress={locate} /></View>
             )}
           </View>
           <View style={styles.card}>
@@ -139,8 +136,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 64 },
   heading: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 19, backgroundColor: '#ffffffef', overflow: 'hidden', fontSize: 18, fontFamily: 'Pretendard-SemiBold', lineHeight: 26, letterSpacing: -0.18 },
   spacer: { width: 48 },
-  refresh: { position: 'absolute', right: 16, bottom: 16, backgroundColor: '#ffffffef', padding: 12, borderRadius: 24 },
-  refreshIcon: { width: 24, height: 24 },
+  refresh: { position: 'absolute', right: 16, bottom: 16 },
   pin: { position: 'absolute', alignSelf: 'center', alignItems: 'center', bottom: '50%' },
   callout: { backgroundColor: '#000c', paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10 },
   message: { fontFamily: 'Pretendard-SemiBold', color: '#fff', fontSize: 13, lineHeight: 18 },

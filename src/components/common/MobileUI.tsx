@@ -19,6 +19,7 @@ const icons = {
   close: require('../../../assets/figma/ed1889364550a74a.svg'),
   more: require('../../../assets/figma/e54a007bdbd43896.svg'),
   bell: require('../../../assets/figma/bell.svg'),
+  locate: require('../../../assets/figma/713f1f2e8df1ab09.svg'),
 };
 
 export function useStartEstimate() {
