@@ -9,7 +9,13 @@ const oneTon = { width: 168, depth: 278, height: 168 };
 const practical = { practical: true };
 const boxes = (count: number, changes: Partial<OBBItem> = {}) =>
   Array.from({ length: count }, (_, i) => ({
-    id: String(i), width: 48, depth: 38, height: 34, weightG: 11000, maxTopLoadG: 22000, ...changes,
+    id: String(i),
+    width: 48,
+    depth: 38,
+    height: 34,
+    weightG: 11000,
+    maxTopLoadG: 22000,
+    ...changes,
   }));
 
 function expectValidBoxLoad(placed: PlacedBox[]) {
@@ -28,8 +34,11 @@ describe('동일 규격 짐의 수평 회전', () => {
     const placed = plan.packing.trucks[0].placements;
     expect(placed).toHaveLength(69);
     expect(canLoadInOrder(placed, oneTon)).toBe(true);
-    expect(placed.every(({ x, y, z, width, depth }, i) =>
-      y <= 68 && checkSupport(x, y, z, width, depth, placed.slice(0, i), 0.9))).toBe(true);
+    expect(
+      placed.every(
+        ({ x, y, z, width, depth }, i) => y <= 68 && checkSupport(x, y, z, width, depth, placed.slice(0, i), 0.9),
+      ),
+    ).toBe(true);
   });
 
   it.each([64, 65, 66, 67, 68, 69])('박스 %i개를 자동 견적해도 1톤에 모두 싣는다', quantity => {
@@ -92,17 +101,29 @@ describe('동일 규격 짐의 수평 회전', () => {
   });
 
   it('뒤따르는 박스의 무게가 미상이거나 적재 제약이 다르면 첫 박스의 조건으로 쌓지 않는다', () => {
-    for (const change of [{ weightG: undefined }, { orientations: [Orientation.LWH] },
-      { maxTopLoadG: 21000 }, { floorOnly: true }, { stackable: false }]) {
-      const mixed = boxes(69).map((item, i) => i ? { ...item, ...change } : item);
+    for (const change of [
+      { weightG: undefined },
+      { orientations: [Orientation.LWH] },
+      { maxTopLoadG: 21000 },
+      { floorOnly: true },
+      { stackable: false },
+    ]) {
+      const mixed = boxes(69).map((item, i) => (i ? { ...item, ...change } : item));
       expect(optimizeOBB(mixed, '1ton', practical).success).toBe(false);
     }
   });
 
   it('서랍장 5개는 눕히거나 겹치지 않고 한 대에 싣는다', () => {
-    const plan = truckEstimate([{
-      furnitureId: 1, label: 'DRAWER', width: 1050, depth: 650, height: 800, quantity: 5,
-    }]);
+    const plan = truckEstimate([
+      {
+        furnitureId: 1,
+        label: 'DRAWER',
+        width: 1050,
+        depth: 650,
+        height: 800,
+        quantity: 5,
+      },
+    ]);
     expect(plan.comparisonCost).toBe(100);
     expect(plan.sideSuggestion).toBeNull();
     const placed = plan.packing.trucks[0].placements;
@@ -136,8 +157,12 @@ describe('동일 규격 짐의 수평 회전', () => {
   });
 
   it('허용 자세, 지지 하중, 바닥 전용, 중량, 부피와 후문 높이를 넘지 않는다', () => {
-    for (const limit of [{ orientations: [Orientation.LWH] }, { maxTopLoadG: 21000 },
-      { floorOnly: true }, { weightG: 15000, maxTopLoadG: 30000 }]) {
+    for (const limit of [
+      { orientations: [Orientation.LWH] },
+      { maxTopLoadG: 21000 },
+      { floorOnly: true },
+      { weightG: 15000, maxTopLoadG: 30000 },
+    ]) {
       expect(optimizeOBB(boxes(69, limit), '1ton', practical).success).toBe(false);
     }
     expect(optimizeOBB(boxes(69), '1ton', { ...practical, maxUtilization: 0.5 }).success).toBe(false);

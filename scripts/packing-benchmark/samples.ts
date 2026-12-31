@@ -18,12 +18,28 @@ const trucks: Bin[] = [
 const plastic: Bin = { size: [540, 390, 340], cost: 1, payloadG: 10000 };
 
 const labels = [
-  'BED', 'SOFA_BED', 'ARMCHAIR', 'CHAIR', 'RECLINER', 'FOLDING_CHAIR', 'STOOL', 'BENCH',
-  'COFFEE_TABLE', 'CRIB', 'DRAWER', 'REFRIGERATOR', 'AUTOMATIC_WASHER', 'DRESSER', 'CABINET',
+  'BED',
+  'SOFA_BED',
+  'ARMCHAIR',
+  'CHAIR',
+  'RECLINER',
+  'FOLDING_CHAIR',
+  'STOOL',
+  'BENCH',
+  'COFFEE_TABLE',
+  'CRIB',
+  'DRAWER',
+  'REFRIGERATOR',
+  'AUTOMATIC_WASHER',
+  'DRESSER',
+  'CABINET',
 ];
 
 function* combinations(count: number, start = 0): Generator<string[]> {
-  if (!count) { yield []; return; }
+  if (!count) {
+    yield [];
+    return;
+  }
   for (let i = start; i <= labels.length - count; i++) {
     for (const tail of combinations(count - 1, i + 1)) yield [labels[i], ...tail];
   }
@@ -38,7 +54,8 @@ function parcels(entries: Entry[]): Parcel[] {
     const { width, depth, height } = { ...categorySize(item.label), ...item };
     if (!width || !depth || !height) throw new Error(item.label);
     return Array<Parcel>(item.quantity).fill({
-      size: [width, depth, height], weightG: handlingFor(item.label).weightG,
+      size: [width, depth, height],
+      weightG: handlingFor(item.label).weightG,
     });
   });
 }
@@ -47,7 +64,7 @@ function sampler(seed: number) {
   let state = seed;
   return (n: number) => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    return Math.floor(state / 4294967296 * n);
+    return Math.floor((state / 4294967296) * n);
   };
 }
 
@@ -58,7 +75,7 @@ function kitchenSample(entries: Entry[]) {
 
 export function validationSamples(seed: number, furnitureCount = 150, kitchenCount = 150) {
   const pick = sampler(seed);
-  const vary = (mm: number) => Math.round(mm * (85 + pick(31)) / 100);
+  const vary = (mm: number) => Math.round((mm * (85 + pick(31))) / 100);
   const randomFurniture = Array.from({ length: furnitureCount }, () => {
     const pool = [...labels];
     const entries = Array.from({ length: 5 }, () => {
@@ -70,8 +87,11 @@ export function validationSamples(seed: number, furnitureCount = 150, kitchenCou
   });
   const randomKitchen = Array.from({ length: kitchenCount }, () => {
     const entries = Array.from({ length: 4 }, (_, i) => ({
-      ...entry(i % 2 ? 'TOASTER' : 'KETTLE'), furnitureId: 'kitchen-' + i,
-      width: 200 + pick(201), depth: 120 + pick(151), height: 120 + pick(126),
+      ...entry(i % 2 ? 'TOASTER' : 'KETTLE'),
+      furnitureId: 'kitchen-' + i,
+      width: 200 + pick(201),
+      depth: 120 + pick(151),
+      height: 120 + pick(126),
     }));
     return kitchenSample(entries);
   });
@@ -82,15 +102,25 @@ export function expandedSamples(seed: number) {
   const { randomFurniture, randomKitchen } = validationSamples(seed, 1000, 5000);
   const pick = sampler(seed + 1);
   function varied(count: number) {
-    return Array.from({ length: 1250 }, () => kitchenSample(
-      Array.from({ length: count }, (_, i) => ({
-        ...entry(pick(2) ? 'TOASTER' : 'KETTLE'), furnitureId: 'appliance-' + i,
-        width: 160 + pick(261), depth: 100 + pick(191), height: 110 + pick(151),
-      })),
-    ));
+    return Array.from({ length: 1250 }, () =>
+      kitchenSample(
+        Array.from({ length: count }, (_, i) => ({
+          ...entry(pick(2) ? 'TOASTER' : 'KETTLE'),
+          furnitureId: 'appliance-' + i,
+          width: 160 + pick(261),
+          depth: 100 + pick(191),
+          height: 110 + pick(151),
+        })),
+      ),
+    );
   }
   return {
-    randomFurniture, randomKitchen, varied3: varied(3), varied4: varied(4), varied5: varied(5), varied6: varied(6),
+    randomFurniture,
+    randomKitchen,
+    varied3: varied(3),
+    varied4: varied(4),
+    varied5: varied(5),
+    varied6: varied(6),
   };
 }
 
@@ -104,7 +134,8 @@ export function supportSamples() {
           { ...entry('BED'), width: 1450 + i * 15, depth: 2050 + i * 20, height: 450 + i * 10 },
           { ...entry('box', quantity), type: 'box' },
         ],
-        boxType: 'BOX_5', optimum: 100 + quantity,
+        boxType: 'BOX_5',
+        optimum: 100 + quantity,
       });
     }
     for (const width of [820, 830, 840]) {
@@ -137,10 +168,20 @@ export function samples(): Record<string, Sample[]> {
   }
 
   const kitchen: Sample[] = [];
-  for (const [w, d] of [[250, 150], [300, 200], [300, 275], [350, 200], [400, 150]]) {
+  for (const [w, d] of [
+    [250, 150],
+    [300, 200],
+    [300, 275],
+    [350, 200],
+    [400, 150],
+  ]) {
     for (const width of [200, 250, 300, 350]) {
       for (const depth of [150, 200, 220, 250]) {
-        for (const [quantity, height] of [[1, 220], [2, 160], [2, 220]]) {
+        for (const [quantity, height] of [
+          [1, 220],
+          [2, 160],
+          [2, 220],
+        ]) {
           const entries = [
             { ...entry('TOASTER', quantity), width: w, depth: d, height },
             { ...entry('KETTLE', quantity), width, depth, height },
@@ -153,7 +194,8 @@ export function samples(): Record<string, Sample[]> {
 
   const boxes = (quantity: number) => ({ ...entry('box', quantity), type: 'box' });
   const cartons = Array.from({ length: 69 }, (_, i) => ({
-    entries: [boxes(i + 1)], optimum: 100 + i + 1,
+    entries: [boxes(i + 1)],
+    optimum: 100 + i + 1,
   }));
 
   const mixed: Sample[] = [];
@@ -162,7 +204,8 @@ export function samples(): Record<string, Sample[]> {
       ['DESK', 'CHAIR', 'DRAWER', 'TV'],
       ['SOFA', 'MATTRESS', 'REFRIGERATOR', 'AUTOMATIC_WASHER', 'MIRROR'],
       ['BED', 'CABINET', 'COFFEE_TABLE', 'BOOKCASE', 'STOOL', 'PLANT'],
-    ]) mixed.push({ entries: [...names.map(name => entry(name)), boxes(quantity)] });
+    ])
+      mixed.push({ entries: [...names.map(name => entry(name)), boxes(quantity)] });
   }
   return { furniture, drawers, kitchen, cartons, ...validationSamples(20261230), mixed };
 }

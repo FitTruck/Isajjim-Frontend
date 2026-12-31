@@ -43,12 +43,38 @@ export function verify({ entries, optimum, boxType }: Sample, plan: LoadPlan) {
       totalG += original.weightG ?? handlingFor(original.label, original.type).weightG;
       strictEqual(p.height, original.height);
       deepStrictEqual([p.width, p.depth].sort(), [original.width, original.depth].sort());
-      ok(p.x >= 0 && p.y >= 0 && p.z >= 0 && p.x + p.width <= innerMm.width
-        && p.y + p.height <= innerMm.height && p.z + p.depth <= innerMm.depth);
-      ok(p.y === 0 || contents.some(q => q.y + q.height === p.y
-        && q.x <= p.x && q.x + q.width >= p.x + p.width && q.z <= p.z && q.z + q.depth >= p.z + p.depth));
-      ok(contents.slice(0, i).every(q => q.x + q.width <= p.x || p.x + p.width <= q.x
-        || q.y + q.height <= p.y || p.y + p.height <= q.y || q.z + q.depth <= p.z || p.z + p.depth <= q.z));
+      ok(
+        p.x >= 0 &&
+          p.y >= 0 &&
+          p.z >= 0 &&
+          p.x + p.width <= innerMm.width &&
+          p.y + p.height <= innerMm.height &&
+          p.z + p.depth <= innerMm.depth,
+      );
+      ok(
+        p.y === 0 ||
+          contents.some(
+            q =>
+              q.y + q.height === p.y &&
+              q.x <= p.x &&
+              q.x + q.width >= p.x + p.width &&
+              q.z <= p.z &&
+              q.z + q.depth >= p.z + p.depth,
+          ),
+      );
+      ok(
+        contents
+          .slice(0, i)
+          .every(
+            q =>
+              q.x + q.width <= p.x ||
+              p.x + p.width <= q.x ||
+              q.y + q.height <= p.y ||
+              p.y + p.height <= q.y ||
+              q.z + q.depth <= p.z ||
+              p.z + p.depth <= q.z,
+          ),
+      );
     }
     strictEqual(weightG, totalG);
   }
@@ -60,7 +86,8 @@ export function verify({ entries, optimum, boxType }: Sample, plan: LoadPlan) {
     ok(canLoadInOrder(placements, { width: width - 2, depth: depth - 2, height: height - 2 }));
     const loads = new Map<PlacedBox, number>();
     const bases = new Map<PlacedBox, Set<PlacedBox>>();
-    let volume = 0, weight = 0;
+    let volume = 0,
+      weight = 0;
     for (const [i, p] of placements.entries()) {
       const u = pending.get(p.itemId);
       ok(u && pending.delete(p.itemId) && u.orientations?.includes(p.orientation));

@@ -36,8 +36,12 @@ function fitsBase(sizes: Size[], limit: Size) {
 
     for (let i = 1; i < sizes.length; i++) {
       for (let j = 0; j < i; j++) {
-        if (sizes[i].some((length, k) => position[i][k] + length <= position[j][k]
-          || position[j][k] + sizes[j][k] <= position[i][k])) continue;
+        if (
+          sizes[i].some(
+            (length, k) => position[i][k] + length <= position[j][k] || position[j][k] + sizes[j][k] <= position[i][k],
+          )
+        )
+          continue;
 
         // 겹친 두 짐은 적어도 한 축에서 분리해야 한다. 양방향을 모두 검사한다.
         for (let axis = 0; axis < 2; axis++) {
@@ -84,7 +88,10 @@ function fits(items: Parcel[], bin: Bin, mode: Mode) {
   let volume = bin.volumeLimit ?? width * depth * height;
   let weight = bin.payloadG;
   let floor = width * depth;
-  for (const { size: [w, d, h], weightG } of items) {
+  for (const {
+    size: [w, d, h],
+    weightG,
+  } of items) {
     weight -= weightG;
     volume -= w * d * h;
     if (mode === 'floor') floor -= w * d;

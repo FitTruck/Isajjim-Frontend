@@ -12,10 +12,24 @@ const rounds = 7;
 
 function compile(root, name, ...files) {
   const output = join(temp, name);
-  execFileSync(process.execPath, [
-    require.resolve('typescript/bin/tsc'), '--noCheck', '--target', 'ES2022', '--module', 'commonjs',
-    '--rootDir', '.', '--outDir', output, 'src/components/ResultPage/inventory.ts', ...files,
-  ], { cwd: root, stdio: 'inherit' });
+  execFileSync(
+    process.execPath,
+    [
+      require.resolve('typescript/bin/tsc'),
+      '--noCheck',
+      '--target',
+      'ES2022',
+      '--module',
+      'commonjs',
+      '--rootDir',
+      '.',
+      '--outDir',
+      output,
+      'src/components/ResultPage/inventory.ts',
+      ...files,
+    ],
+    { cwd: root, stdio: 'inherit' },
+  );
   return require(join(output, 'src/components/ResultPage/inventory.js')).truckEstimate;
 }
 
@@ -25,9 +39,11 @@ function quantile(values, fraction) {
 
 function measure(cases, estimators, verify, repetitions = 1) {
   const rows = estimators.map(([version, estimate]) => ({
-    version, estimate,
+    version,
+    estimate,
     costs: cases.map(sample => verify(sample, estimate(sample.entries, sample.boxType))),
-    meanMs: [], p95Ms: [],
+    meanMs: [],
+    p95Ms: [],
   }));
   for (let round = 0; round < rounds; round++) {
     for (const row of round % 2 ? [...rows].reverse() : rows) {
@@ -46,7 +62,9 @@ function measure(cases, estimators, verify, repetitions = 1) {
     }
   }
   return rows.map(({ version, costs, meanMs, p95Ms }) => ({
-    version, cases: cases.length, repetitions,
+    version,
+    cases: cases.length,
+    repetitions,
     matches: cases[0].optimum == null ? null : costs.filter((cost, i) => cost === cases[i].optimum).length,
     misses: costs.flatMap((cost, i) => {
       const { optimum } = cases[i];
@@ -54,21 +72,24 @@ function measure(cases, estimators, verify, repetitions = 1) {
     }),
     cheaper: costs.filter((cost, i) => cost < rows[0].costs[i]).length,
     dearer: costs.filter((cost, i) => cost > rows[0].costs[i]).length,
-    meanMs: quantile(meanMs, 0.5), rangeMs: [Math.min(...meanMs), Math.max(...meanMs)],
+    meanMs: quantile(meanMs, 0.5),
+    rangeMs: [Math.min(...meanMs), Math.max(...meanMs)],
     p95Ms: quantile(p95Ms, 0.5),
   }));
 }
 
 try {
   const current = compile('.', 'current', 'scripts/packing-benchmark/poses.ts', 'scripts/packing-benchmark/verify.ts');
-  const { samples, supportSamples, validationSamples, expandedSamples } = require(join(temp, 'current/scripts/packing-benchmark/samples.js'));
+  const { samples, supportSamples, validationSamples, expandedSamples } = require(
+    join(temp, 'current/scripts/packing-benchmark/samples.js'),
+  );
   const { poseSamples } = require(join(temp, 'current/scripts/packing-benchmark/poses.js'));
   const { verify } = require(join(temp, 'current/scripts/packing-benchmark/verify.js'));
   const estimators = [['current', current]];
   if (process.argv[2]) estimators.unshift(['baseline', compile(process.argv[2], 'baseline')]);
   const inputs = samples();
-  const measureSets = sets => Object.fromEntries(Object.entries(sets).map(([name, cases]) =>
-    [name, measure(cases, estimators, verify)]));
+  const measureSets = sets =>
+    Object.fromEntries(Object.entries(sets).map(([name, cases]) => [name, measure(cases, estimators, verify)]));
   const groups = measureSets(inputs);
   const holdoutSeed = 20261231;
   const previous = validationSamples(holdoutSeed);
@@ -86,8 +107,17 @@ try {
   const validation = measureSets(expandedSamples(validationSeed));
   const poses = measureSets({ ...poseSamples(), ...supportSamples() });
   const report = {
-    node: process.version, rounds, groups, holdoutSeed, holdout, regressions,
-    expandedSeed, expanded, validationSeed, validation, poses,
+    node: process.version,
+    rounds,
+    groups,
+    holdoutSeed,
+    holdout,
+    regressions,
+    expandedSeed,
+    expanded,
+    validationSeed,
+    validation,
+    poses,
   };
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 } finally {

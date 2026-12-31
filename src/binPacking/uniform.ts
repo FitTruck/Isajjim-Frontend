@@ -35,8 +35,8 @@ function uniformLimit(items: OBBItem[], { space, capacity }: Truck) {
 
 function stackEnds(items: OBBItem[], limit: number, pose: Pose, { space, rules }: Truck) {
   const { weightG, maxTopLoadG } = items[0];
-  const single = pose.floorOnly || !pose.stackable || (rules.supportRatio ?? 1) > 1
-    || (maxTopLoadG != null && weightG == null);
+  const single =
+    pose.floorOnly || !pose.stackable || (rules.supportRatio ?? 1) > 1 || (maxTopLoadG != null && weightG == null);
   const levels = single ? 1 : countAlong(space.height, pose.height);
   const ends = [0];
   for (let count = 0; count < limit;) {
@@ -61,8 +61,16 @@ export function uniformPattern(items: OBBItem[], truck: Truck, placedCount: numb
   const poses = posesFor(items[0], space, rules);
   let best: { grids: ReturnType<typeof grid>[]; ends: number[]; count: number } | undefined;
   for (const [i, a] of poses.entries()) {
-    const b = poses.find((p, j) => j > i && a.width !== a.depth && p.width === a.depth && p.depth === a.width
-      && p.height === a.height && p.stackable === a.stackable && p.floorOnly === a.floorOnly);
+    const b = poses.find(
+      (p, j) =>
+        j > i &&
+        a.width !== a.depth &&
+        p.width === a.depth &&
+        p.depth === a.width &&
+        p.height === a.height &&
+        p.stackable === a.stackable &&
+        p.floorOnly === a.floorOnly,
+    );
     if (!b) continue;
     const ends = stackEnds(items, limit, a, truck);
     // 한쪽 격자의 행 또는 열 경계에서 자르면 나머지 공간에 직교하는 격자를 채울 수 있다.
@@ -89,11 +97,18 @@ export function uniformPattern(items: OBBItem[], truck: Truck, placedCount: numb
       for (let i = start; i < best.ends[stack + 1]; i++) {
         const { id, weightG, loadLast, carry } = items[i];
         placed.push({
-          itemId: id, weightG, loadLast, carry,
-          x: x + (slot % columns + 0.5) * width - space.width / 2,
+          itemId: id,
+          weightG,
+          loadLast,
+          carry,
+          x: x + ((slot % columns) + 0.5) * width - space.width / 2,
           y: (i - start) * height,
           z: z + (Math.floor(slot / columns) + 0.5) * depth - space.depth / 2,
-          width, depth, height, orientation, stackable,
+          width,
+          depth,
+          height,
+          orientation,
+          stackable,
         });
       }
     }
