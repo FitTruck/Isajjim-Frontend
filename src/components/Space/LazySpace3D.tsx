@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import type { Space3DProps } from '../../types/simulation';
+import type { Space3DProps } from './Space3D';
 
 const Space3D = lazy(() => import('./Space3D'));
 

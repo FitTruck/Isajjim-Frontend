@@ -27,7 +27,6 @@ export type RootStackParamList = {
   FinalEstimate: { estimateId: number };
   Terms: undefined;
   PrivacyPolicy: undefined;
-  SimulationTest: undefined;
   Main: undefined;
   PartnerSearch: undefined;
   CompanyDetail: { name: string };

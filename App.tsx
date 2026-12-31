@@ -21,7 +21,6 @@ import UserSelect from './src/Pages/UserSelect';
 import Result from './src/Pages/Result';
 import MyEstimate from './src/Pages/MyEstimate';
 import MyChat from './src/Pages/MyChat';
-import SimulationTest from './src/Pages/SimulationTest';
 import MobileHome from './src/components/Home/MobileHome';
 import LoginPage from './src/Pages/LoginPage';
 import AuthCallbackPage from './src/Pages/AuthCallbackPage';
@@ -116,7 +115,6 @@ export default function App() {
         Licenses: 'settings/licenses',
         Inquiry: 'settings/inquiry',
         Reviews: 'reviews',
-        SimulationTest: 'simulation-test',
         Terms: 'terms',
         PrivacyPolicy: 'privacy-policy',
         Login: 'login',
@@ -156,7 +154,6 @@ export default function App() {
             <Stack.Screen name="MyEstimate" component={MyEstimate} options={tabScreen} />
             <Stack.Screen name="MyChat" component={MyChat} options={tabScreen} />
             <Stack.Screen name="ChatRoom" component={ChatRoom} />
-            <Stack.Screen name="SimulationTest" component={SimulationTest} />
             <Stack.Screen name="Terms" component={TermsPage} />
             <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyPage} />
             <Stack.Screen name="PartnerSearch" component={PartnerSearchPage} />

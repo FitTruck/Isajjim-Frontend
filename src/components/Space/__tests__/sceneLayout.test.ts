@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import type { TruckPlacement } from '../../../binPacking/types';
 import { TRUCK_DIMENSIONS, type TruckType } from '../../../types/simulation';
-import { baseIdOf, pinsFor, sceneBox, truckCounts, truckOffset, viewCenter } from '../sceneLayout';
+import { baseIdOf, pinsFor, sceneBounds, sceneBox, truckOffset, viewCenter } from '../sceneLayout';
 import { truckShape } from '../truckShape';
 
 const truck = (type: string): TruckPlacement => ({ type, placements: [], utilization: 0 } as unknown as TruckPlacement);
@@ -22,9 +22,9 @@ describe('3D 화면 배치 계산', () => {
   it('적재 중에는 지금 트럭을, 다 실은 뒤에는 모든 트럭의 가운데를 본다', () => {
     const trucks = [truck('5ton'), truck('5ton')];
     const { y, z } = sceneBox(['5ton']);
-    expect(viewCenter(trucks, 1, '5ton', false)).toEqual([2.3 + 1.5, y, z]);
-    expect(viewCenter(trucks, 1, '5ton', true)).toEqual([(2.3 + 1.5) / 2, y, z]);
-    expect(viewCenter([], 0, 'unknown', false)).toEqual([0, sceneBox(['2.5ton']).y, sceneBox(['2.5ton']).z]);
+    expect(viewCenter(trucks, 1, false)).toEqual([2.3 + 1.5, y, z]);
+    expect(viewCenter(trucks, 1, true)).toEqual([(2.3 + 1.5) / 2, y, z]);
+    expect(viewCenter([truck('1ton')], 0, true)).toEqual([0, sceneBox(['1ton']).y, sceneBox(['1ton']).z]);
   });
 
   it('여러 트럭의 적재함과 바퀴, 운전석을 모두 화면 범위에 담는다', () => {
@@ -53,8 +53,12 @@ describe('3D 화면 배치 계산', () => {
     ]);
   });
 
-  it('트럭 종류별 대수를 센다', () => {
-    expect(truckCounts([truck('5ton'), truck('1ton'), truck('5ton')]))
-      .toEqual([{ type: '5ton', quantity: 2 }, { type: '1ton', quantity: 1 }]);
+  it('폭이 다른 트럭을 나란히 놓아도 양 끝까지 화면 범위에 담는다', () => {
+    const { center, size } = sceneBounds([truck('5ton'), truck('1ton')]);
+    const left = -2.3 / 2, right = 2.3 + 1.5 + 1.7 / 2;
+    expect(center[0]).toBeCloseTo((left + right) / 2);
+    expect(size[0]).toBeCloseTo(right - left);
+    const { height, depth, y, z } = sceneBox(['5ton', '1ton']);
+    expect([center[1], center[2], size[1], size[2]]).toEqual([y, z, height, depth]);
   });
 });

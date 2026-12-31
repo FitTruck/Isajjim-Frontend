@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { Orientation } from '../../../binPacking/types';
-import { entryPosition, loadingSequence } from '../loadingMotion';
+import { entryPosition, loadingFrames, loadingSequence } from '../loadingMotion';
 
 describe('시뮬레이션의 반입 경로', () => {
   it('후문 밖에서 시작해 도착 지점을 지나치지 않는다', () => {
@@ -20,5 +20,27 @@ describe('시뮬레이션의 반입 경로', () => {
     ]);
     expect(sequence.map(item => item.itemId)).toEqual(['desk', 'box', 'sofa', 'tv', 'mirror']);
     expect(sequence.map(item => item.truckIdx)).toEqual([0, 0, 1, 0, 1]);
+  });
+
+  it('한 트럭에서는 짐을 0.24초마다 하나씩 싣고 끝을 알린다', () => {
+    const step = (itemId: string, truckIdx: number) => ({ itemId, truckIdx });
+    expect(loadingFrames([step('a', 0), step('b', 0)])).toEqual([
+      { wait: 0, truckIdx: 0, loaded: 0, completed: false },
+      { wait: 340, truckIdx: 0, loaded: 1, completed: false },
+      { wait: 240, truckIdx: 0, loaded: 2, completed: false },
+      { wait: 240, truckIdx: 0, loaded: 2, completed: true },
+    ]);
+  });
+
+  it('다른 트럭 차례가 되면 그 트럭을 먼저 비춘 뒤 짐을 싣는다', () => {
+    const step = (itemId: string, truckIdx: number) => ({ itemId, truckIdx });
+    expect(loadingFrames([step('a', 0), step('b', 1), step('tv', 0)]).slice(1)).toEqual([
+      { wait: 340, truckIdx: 0, loaded: 1, completed: false },
+      { wait: 740, truckIdx: 1, loaded: 1, completed: false },
+      { wait: 1040, truckIdx: 1, loaded: 2, completed: false },
+      { wait: 740, truckIdx: 0, loaded: 2, completed: false },
+      { wait: 1040, truckIdx: 0, loaded: 3, completed: false },
+      { wait: 240, truckIdx: 0, loaded: 3, completed: true },
+    ]);
   });
 });
