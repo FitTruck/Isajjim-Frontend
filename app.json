@@ -50,6 +50,9 @@
     "scheme": "isajjim",
     "android": {
       "package": "com.isajjim",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.png",
         "backgroundColor": "#ffffff"
