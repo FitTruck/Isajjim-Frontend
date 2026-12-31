@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RemotePhoto } from '../common/RemotePhoto';
 import { releaseOriginals } from '../common/releaseOriginals';
 import { Entry, InventoryImage, PhotoSource, Row, rowsFor } from './inventory';
+import { NEUTRAL_BADGE } from './InventoryList';
 import { photoMarkers } from './photoMarkers';
 
 interface Props {
@@ -48,7 +49,7 @@ export default function InventoryPhoto({ width, image, local, selected, onSelect
               left, top, width: markerWidth, zIndex: selected === furnitureId ? 2 : 1,
             }]}
           >
-            <View style={[styles.badge, { backgroundColor: row.color }]}><Text style={styles.number}>{row.number}</Text></View>
+            <View style={[styles.badge, { backgroundColor: NEUTRAL_BADGE }]}><Text style={styles.number}>{row.number}</Text></View>
             {showName && <Text numberOfLines={1} style={styles.name}>{row.name}</Text>}
           </Pressable>
         );

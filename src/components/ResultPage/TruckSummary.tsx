@@ -7,8 +7,8 @@ import { PackingHandle, PackingPreview } from './PackingPreview';
 import BoxSummary from './BoxSummary';
 import TransportSummary, { type ChangeTransport } from './TransportSummary';
 import { WORK_CLEARANCE_CM, WORK_VOLUME_RATIO } from '../../binPacking/constants';
-import InventoryList from './InventoryList';
-import { curtainNotice, describeTrucks, type LoadPlan, rowsFor, truckLabel } from './inventory';
+import InventoryGroups from './InventoryGroups';
+import { curtainNotice, describeTrucks, type LoadPlan, loadRows, ownedRows, packingCaption, rowsFor, truckLabel } from './inventory';
 
 interface Props {
   estimate: LoadPlan;
@@ -21,8 +21,11 @@ interface Props {
 
 export default function TruckSummary({ estimate, automatic, onChangeBox, onChangeTransport, onEdit, onContinue }: Props) {
   const preview = useRef<PackingHandle>(null);
-  const { belongings, trucks, unplaced, unmeasured } = estimate;
-  const rows = rowsFor(belongings, true);
+  const { trucks, unplaced, unmeasured } = estimate;
+  const rows = loadRows(estimate);
+  // 포장 박스는 담은 짐과 겹치므로 합계에 넣지 않고 따로 알려 준다.
+  const owned = ownedRows(estimate.belongings);
+  const packedBoxes = estimate.boxes.length + estimate.clothing.boxes.length;
   const incomplete = !estimate.ready;
   const missing = rowsFor(unmeasured.filter(e => e.label !== 'CLOTHING'), true)
     .map(row => `${row.name} ${row.quantity}개`).join(', ');
@@ -62,7 +65,17 @@ export default function TruckSummary({ estimate, automatic, onChangeBox, onChang
           </Text>
         </View>}
         <PackingPreview plan={estimate} ref={preview} />
-        {!!rows.length && <InventoryList rows={rows} selected={null} onSelect={row => preview.current?.show(row)} />}
+        {!!rows.length && (
+          <View style={styles.inventory}>
+            <View style={styles.listHeading}>
+              <Text accessibilityRole="header" style={styles.listTitle}>이삿짐 목록</Text>
+              <Text style={styles.description}>{owned.length}종 · {owned.reduce((sum, row) => sum + row.quantity, 0)}개</Text>
+              {!!packedBoxes && <Text style={styles.boxes}>포장 박스 {packedBoxes}개</Text>}
+            </View>
+            <InventoryGroups rows={rows} selected={null} captionOf={row => packingCaption(row, estimate)}
+              onSelect={row => preview.current?.show(row)} />
+          </View>
+        )}
       </ScrollView>
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" style={styles.edit} onPress={onEdit}>
@@ -84,6 +97,10 @@ const styles = StyleSheet.create({
   recommendation: { paddingVertical: 14, paddingHorizontal: 16, gap: 4, backgroundColor: '#f6f6f6', borderRadius: 20 },
   label: { fontSize: 17, lineHeight: 24, letterSpacing: -0.17, fontFamily: 'Pretendard-SemiBold', color: '#000' },
   description: { fontSize: 15, lineHeight: 22, letterSpacing: -0.15, fontFamily: 'Pretendard-Regular', color: '#666' },
+  inventory: { gap: 8 },
+  listHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  boxes: { fontSize: 15, lineHeight: 22, letterSpacing: -0.15, fontFamily: 'Pretendard-SemiBold', color: '#000' },
+  listTitle: { flexGrow: 1, fontSize: 20, lineHeight: 28, letterSpacing: -0.2, fontFamily: 'Pretendard-SemiBold', color: '#000' },
   actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   edit: { flex: 1 },
   face: { borderColor: '#ddd', borderWidth: 0.5, borderRadius: 26, height: 52, justifyContent: 'center', alignItems: 'center' },

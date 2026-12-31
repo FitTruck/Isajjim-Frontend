@@ -38,7 +38,6 @@ export interface Row {
   entries: Entry[];
   quantity: number;
   number: number;
-  color: string;
 }
 
 export const entryName = (item: Entry) => item.displayName || translateLabel(item.label) || '이삿짐';
@@ -68,13 +67,6 @@ function withEstimateSize(entry: Entry): Entry {
   return size ? { ...entry, ...size, dimensionSource: 'CATEGORY_DEFAULT' } : entry;
 }
 
-function badgeColor(label: string) {
-  if (/TV|MONITOR|REFRIGERATOR|WASHER|DRYER|AIR_CONDITIONER/.test(label)) return '#0088ff';
-  if (/PLANT|FLOWER|TREE/.test(label)) return '#34c759';
-  if (/COMPUTER|ELECTRONIC|LAPTOP|MICROWAVE/.test(label)) return '#6155f5';
-  return '#ac7f5e';
-}
-
 function sameUnit(a: Entry, b: Entry) {
   if (a.fixedFixture || b.fixedFixture) return false;
   if (a.label !== b.label || a.type !== b.type || a.dimensionSource !== b.dimensionSource) return false;
@@ -95,7 +87,7 @@ export function rowsFor(items: Entry[], grouped: boolean, editing = false) {
       existing.entries.push(item);
     } else {
       const number = grouped ? rows.length + 1 : item.photoNumber ?? rows.length + 1;
-      rows.push({ name, entries: [item], quantity: item.quantity, number, color: badgeColor(item.label) });
+      rows.push({ name, entries: [item], quantity: item.quantity, number });
     }
   }
   return rows;
@@ -107,6 +99,9 @@ function boxEntry(furnitureId: string, type: BoxType, quantity: number): Entry &
     ...BOX_SPECS[type].outerMm,
   };
 }
+
+const PACKED_BOX = 'packed-box', CLOTHING_BOX = 'clothing-box';
+const isPackedBox = ({ furnitureId }: Entry) => furnitureId === PACKED_BOX || furnitureId === CLOTHING_BOX;
 
 let nextBoxId = 0;
 
@@ -195,12 +190,12 @@ function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | und
 
   function* load(boxes: typeof packedBoxes): Steps<TruckPlan> {
     const containers = [];
-    if (boxes.length) containers.push(boxEntry('packed-box', type, boxes.length));
-    if (clothing.boxes.length) containers.push(boxEntry('clothing-box', type, clothing.boxes.length));
+    if (boxes.length) containers.push(boxEntry(PACKED_BOX, type, boxes.length));
+    if (clothing.boxes.length) containers.push(boxEntry(CLOTHING_BOX, type, clothing.boxes.length));
     const cargo = loose.concat(containers);
     const units = planned.units.filter(unit => !packed.has(unit.sourceId));
     for (const unit of planTransport(containers).units) {
-      const contents = unit.sourceId === 'packed-box' ? boxes[unit.copyIndex] : undefined;
+      const contents = unit.sourceId === PACKED_BOX ? boxes[unit.copyIndex] : undefined;
       // 화분 박스는 뚜껑이 열려 있어 위를 비우지만, 튼튼한 가구 위에는 올릴 수 있다.
       const plants = contents?.group === PLANT_GROUP
         ? contents.contents.map(item => heights.get(item.sourceId) ?? 0) : [];
@@ -314,6 +309,28 @@ function* sideSuggestion(plan: TruckPlan, settings: EstimateOptions, ceiling: nu
 }
 
 export type LoadPlan = ReturnType<typeof truckEstimate>;
+
+/** 같은 이름끼리 묶되, 이름을 '박스'로 바꾼 가구와 진짜 박스는 한 줄로 합치지 않는다. */
+export function ownedRows(items: Entry[]) {
+  const rows = [false, true].flatMap(box => rowsFor(items.filter(item => (item.type === 'box') === box), true));
+  return rows.map((row, index) => ({ ...row, number: index + 1 }));
+}
+
+/** 견적 결과의 짐 목록. 짐을 담는 데 필요한 박스도 함께 센다. */
+export const loadRows = ({ belongings, cargo }: LoadPlan) => ownedRows([...belongings, ...cargo.filter(isPackedBox)]);
+
+/** 박스에 담는 짐에는 그 사실을, 박스에는 담는 짐을 알려 준다. */
+export function packingCaption({ entries: [entry], entries, quantity }: Row, { belongings, boxes, clothing }: LoadPlan) {
+  const contents = [...boxes.flatMap(box => box.contents), ...clothing.boxes.flat()];
+  const packed = new Set(contents.map(item => String(item.sourceId)));
+  if (entry.type === 'box') {
+    if (!entries.some(isPackedBox)) return '';
+    const inside = rowsFor(belongings.filter(item => packed.has(String(item.furnitureId))), true).map(row => row.name);
+    return inside.length ? `${inside.join(', ')} 포장` : '';
+  }
+  const count = entries.filter(item => packed.has(String(item.furnitureId))).reduce((sum, item) => sum + item.quantity, 0);
+  return !count ? '' : count < quantity ? `${count}개는 박스에 포장` : '박스에 포장';
+}
 
 export function curtainNotice({ cargo, transport }: LoadPlan) {
   const hanging = new Set(cargo.filter(item => item.label === 'CURTAIN' && item.type !== 'box')

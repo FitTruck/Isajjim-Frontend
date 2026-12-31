@@ -22,5 +22,3 @@ jobs:
     with:
       frontend_repo: ${{ github.event.pull_request.head.repo.full_name }}
       frontend_ref: ${{ github.event.pull_request.head.sha }}
-      # 이사 정보 확인 화면(#152)에 맞게 고친 테스트. isajjim-e2e의 main에 합쳐지면 이 줄을 지운다.
-      e2e_ref: claude/project-thread-skurmy

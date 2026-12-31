@@ -13,7 +13,13 @@ export interface InventoryListProps {
   busy?: boolean;
   grouped?: boolean;
   autoFocusId?: Entry['furnitureId'];
+  /** 번호표의 색. 묶어서 보여 줄 때만 묶음마다 다르게 쓴다. */
+  color?: string;
+  /** 수량을 고치지 않는 목록에서 이름 아래에 붙일 설명 */
+  captionOf?: (row: Row) => string;
 }
+
+export const NEUTRAL_BADGE = '#666666';
 
 function observationCaption(row: Row) {
   const entry = row.entries[0];
@@ -67,27 +73,21 @@ function EditableName({ name, autoFocus, onFocus, onRename }: {
   );
 }
 
-export default function InventoryList({ rows, selected, onSelect, onChange, onRename, busy, grouped, autoFocusId }: InventoryListProps) {
+export default function InventoryList({ rows, selected, onSelect, onChange, onRename, busy, grouped, autoFocusId, color = NEUTRAL_BADGE, captionOf }: InventoryListProps) {
   const decrease = grouped ? require('../../../assets/figma/6bff435758324ea4.svg') : require('../../../assets/figma/997e17af549319ce.svg');
   const increase = grouped ? require('../../../assets/figma/a38639f8277d2418.svg') : require('../../../assets/figma/d06dfed5c40ab910.svg');
 
   return (
     <View style={styles.list}>
-      {!onChange && (
-        <View style={styles.heading}>
-          <Text style={styles.title}>이삿짐 목록</Text>
-          <Text style={styles.count}>{rows.length}종 · {rows.reduce((sum, row) => sum + row.quantity, 0)}개</Text>
-        </View>
-      )}
       {!rows.length && <Text style={styles.empty}>인식된 이삿짐이 없어요</Text>}
       {rows.map((row, i) => {
         const id = row.entries[0].furnitureId;
         const active = row.entries.some(entry => entry.furnitureId === selected);
         const editable = grouped || typeof id === 'string';
-        const caption = onChange && observationCaption(row);
+        const caption = onChange ? observationCaption(row) : captionOf?.(row);
         const badge = (
-          <View style={[styles.badge, { backgroundColor: row.color + '29' }]}>
-            <Text style={[styles.number, { color: row.color }]}>{row.number}</Text>
+          <View style={[styles.badge, { backgroundColor: color + '29' }]}>
+            <Text style={[styles.number, { color }]}>{row.number}</Text>
           </View>
         );
         return (
@@ -111,7 +111,7 @@ export default function InventoryList({ rows, selected, onSelect, onChange, onRe
                 <Pressable
                   accessibilityRole="button" accessibilityState={{ selected: active }}
                   aria-pressed={onChange ? active : undefined}
-                  accessibilityLabel={`${row.name} 위치 보기`} onPress={() => onSelect(row)} style={styles.name}
+                  accessibilityLabel={`${row.name} 위치 보기`} accessibilityHint={caption || undefined} onPress={() => onSelect(row)} style={styles.name}
                 >
                   {badge}
                   <View style={styles.details}>
@@ -143,9 +143,6 @@ export default function InventoryList({ rows, selected, onSelect, onChange, onRe
 
 const styles = StyleSheet.create({
   list: { borderColor: '#0000000d', borderWidth: 1, borderRadius: 24, overflow: 'hidden' },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 50 },
-  title: { color: '#000', fontFamily: 'Pretendard-SemiBold', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
-  count: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 11, minHeight: 56 },
   highlight: { backgroundColor: '#0000000d' },
   rule: { height: 1, marginHorizontal: 11, backgroundColor: '#0000000d' },

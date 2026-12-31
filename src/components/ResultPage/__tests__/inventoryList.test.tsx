@@ -10,7 +10,7 @@ jest.mock('../../../../assets/figma/997e17af549319ce.svg', () => 1);
 jest.mock('../../../../assets/figma/d06dfed5c40ab910.svg', () => 1);
 
 const row = {
-  number: 1, name: '소파', color: '#C97A16', quantity: 1,
+  number: 1, name: '소파', quantity: 1,
   entries: [{ furnitureId: 1, label: 'SOFA', type: 'SOFA', quantity: 1 }],
 } as unknown as Row;
 

@@ -38,13 +38,20 @@ describe('전체 목록을 종류별로 묶기', () => {
     expect(
       shape({ label: 'WARDROBE', fixedFixture: true }, { label: 'box', type: 'box' }, { label: 'UNICYCLE' }),
     ).toEqual([
-      ['박스·기타', true, ['box', 'UNICYCLE']],
+      ['박스', true, ['box']],
+      ['기타', true, ['UNICYCLE']],
       ['고정 시설물', false, ['장롱/옷장']],
     ]);
   });
 
+  it('묶음마다 번호표 색이 다르다', () => {
+    const groups = groupRows(rows(...['BED', 'DESK', 'TV', 'UNICYCLE', 'LAMP', 'QUILT', 'SINK'].map(label => ({ label }))));
+    expect(groups).toHaveLength(7);
+    expect(new Set(groups.map(group => group.color)).size).toBe(7);
+  });
+
   it('이름을 아는 짐은 모두 종류가 정해져 있다', () => {
-    const missing = Object.keys(furnitureTranslations).filter(label => categoryOf(rows({ label })[0]) === '박스·기타');
+    const missing = Object.keys(furnitureTranslations).filter(label => categoryOf(rows({ label })[0]) === '기타');
     expect(missing).toEqual([]);
   });
 });
