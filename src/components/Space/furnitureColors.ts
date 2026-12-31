@@ -11,7 +11,7 @@ export interface Paint { dark: string; light: string }
 export const TRUCK_BODY = {
   body: { dark: '#B9B1A4', light: '#FBF8F2' }, dark: { dark: '#2C2D30', light: '#5C5D62' }, tire: { dark: '#29292B', light: '#55555A' },
   rim: { dark: '#A19C95', light: '#E2DED7' },
-  glass: '#34373C', glare: '#4A4F56', seam: '#C4BCAF', lamp: '#FFF3DC', signal: '#FF9A1F', tail: '#F0522D',
+  glass: '#34373C', glare: '#4A4F56', seam: '#C4BCAF', lamp: '#FFF3DC', signal: '#FF9A1F', tail: '#F0522D', tailLit: '#FF2D16',
   shadow: ['#FAFAFA', '#F5F5F5', '#EFEFEF', '#E8E8E9'],
 };
 

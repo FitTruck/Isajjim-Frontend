@@ -40,13 +40,16 @@ function bodyPaths(type: string) {
   return paths;
 }
 
-function frameOf(type: string) {
+/** 트럭 한 대가 꽉 차게 들어가는 그림의 범위 */
+export function viewBoxOf(type: string) {
   const { width: w, depth: d, height: h } = TRUCK_PRESETS[type];
   const corners = truckShape(type).faces.flatMap(face => face.points.map(p => project(...p)));
   corners.push(project(-w / 2, h, -d / 2), project(-w / 2, h, d / 2), project(w / 2, h, -d / 2));
   const xs = corners.map(([x]) => x), ys = corners.map(([, y]) => y);
   const left = Math.min(...xs), top = Math.min(...ys);
-  return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+  const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+  const line = width / 330, margin = line * 5;
+  return { line, left: left - margin, top: top - margin, width: width + 2 * margin, height: height + 2 * margin };
 }
 
 interface Props {
@@ -70,14 +73,11 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
   }, [truck, entries]);
 
   const body = useMemo(() => bodyPaths(truck.type), [truck.type]);
-  const { left, top, width, height } = useMemo(() => frameOf(truck.type), [truck.type]);
-  const line = width / 330;
-  const margin = line * 5;
-  const viewBox = [left - margin, top - margin, width + 2 * margin, height + 2 * margin];
+  const { line, left, top, width, height } = useMemo(() => viewBoxOf(truck.type), [truck.type]);
   const at = (x: number, y: number, z: number) => point(x * w / 2, y * h, z * d / 2);
 
   return (
-    <Svg width="100%" height="100%" viewBox={viewBox.join(' ')} pointerEvents="none">
+    <Svg width="100%" height="100%" viewBox={[left, top, width, height].join(' ')} pointerEvents="none">
       <G strokeLinejoin="round">
         {body.map(({ d: path, color }, i) => <Path key={i} d={path} fill={color} stroke={color} strokeWidth={line * 0.4} />)}
       </G>
