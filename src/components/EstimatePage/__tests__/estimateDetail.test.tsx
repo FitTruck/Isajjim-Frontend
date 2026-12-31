@@ -6,6 +6,7 @@ import type { QuoteRequest } from '../../../types/quote';
 import type { Move } from '../moves';
 
 const mockState: { move?: Move; failed: boolean } = { failed: false };
+let mockLoad: { plan: object | null; calculating: boolean };
 jest.mock('react-native', () => require('react-native-web/dist/cjs'));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: require('react-native-web/dist/cjs').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
@@ -13,12 +14,17 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: require('react-native-web/dist/cjs').View }));
 jest.mock('../../../api/axiosInstance', () => ({}));
+jest.mock('../../Home/useHomeLoad', () => ({ useHomeLoad: () => mockLoad }));
+jest.mock('../../ResultPage/PackingPreview', () => ({
+  PackingPreview: () => require('react').createElement('p', null, '3D 배치 그림'),
+}));
 jest.mock('../../common/Icon', () => ({ Icon: () => null }));
 jest.mock('../../common/ImageViewerModal', () => () => null);
 jest.mock('../../common/MobileUI', () => {
   const { Text } = require('react-native-web/dist/cjs');
   const { createElement } = require('react');
   return {
+    brand: '#FF480E',
     PrimaryButton: ({ label, disabled }: { label: string; disabled?: boolean }) =>
       createElement(Text, null, `[${label}]${disabled ? ' 비활성' : ''}`),
     MobileHeader: ({ title }: { title: string }) => createElement(Text, null, title),
@@ -49,7 +55,10 @@ function render(move?: Move, failed = false, params: object = { estimateId: 1 })
 }
 
 describe('견적 상세', () => {
-  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date(2026, 10, 23, 12)); });
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 10, 23, 12));
+    mockLoad = { plan: null, calculating: false };
+  });
   afterEach(() => { jest.useRealTimers(); });
 
   it('결제 전에는 결제하기를, 결제 뒤에는 이사 완료를 보여 준다', () => {
@@ -111,6 +120,17 @@ describe('견적 상세', () => {
       expect(html).not.toMatch(/\[|채팅하기|취소하기/);
       expect(html.includes('취소 이유: 일정 변경')).toBe(status === 'CANCELED');
     }
+  });
+
+  it('지난 견적에도 3D 배치 그림을 보여 주고, 그릴 수 없으면 자리를 비우지 않는다', () => {
+    const move = { estimate, request: booked({ status: 'COMPLETED' }) };
+    expect(render(move)).not.toMatch(/3D 배치 그림|예상 적재 모습/);
+    mockLoad = { plan: null, calculating: true };
+    expect(render(move)).toContain('예상 적재 모습');
+    mockLoad = { plan: { packing: { trucks: [{}] } }, calculating: false };
+    expect(render(move)).toContain('3D 배치 그림');
+    mockLoad = { plan: { packing: { trucks: [] } }, calculating: false };
+    expect(render(move)).not.toContain('3D 배치 그림');
   });
 
   it('도착한 견적마다 금액과 채팅하기를 보여 준다', () => {

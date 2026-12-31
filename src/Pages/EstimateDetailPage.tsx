@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { answerPriceChange, completeMove, quoteErrorText } from '../api/quoteApi';
 import { ActionSheet } from '../components/common/AccountUI';
 import { BelongingsCard, Card, CardScreen, Notice, PhotoStrip, TextButton } from '../components/common/Cards';
-import { PrimaryButton } from '../components/common/MobileUI';
+import { brand, PrimaryButton } from '../components/common/MobileUI';
 import { PageLoading, PageState } from '../components/common/PageState';
 import { Toast } from '../components/common/Toast';
 import { font } from '../components/common/typography';
@@ -15,6 +15,8 @@ import {
 } from '../components/EstimatePage/moves';
 import { useMove } from '../components/EstimatePage/useMove';
 import { useResume } from '../components/EstimatePage/useResume';
+import { useHomeLoad } from '../components/Home/useHomeLoad';
+import { PackingPreview } from '../components/ResultPage/PackingPreview';
 import { dateKey } from '../components/UserSelectPage/moveDetails';
 import { useEstimate } from '../context/EstimateContext';
 import type { RootStackParamList } from '../types/navigation';
@@ -63,8 +65,10 @@ function Offers({ request, onChat }: { request: QuoteRequest; onChat: (quote: Qu
 }
 
 function MoveContents({ move, onChat, reload }: { move: Move; onChat: (quote: Quote) => void; reload: () => unknown }) {
-  const { requestData } = useEstimate();
+  const { requestData, submitted } = useEstimate();
   const { estimate, request } = move;
+  const draft = !request && requestData?.estimateId === estimate.estimateId ? requestData : null;
+  const { plan, calculating } = useHomeLoad(draft, submitted, move);
   const summary = summaryOf(move, requestData);
   const quote = chosenQuote(request);
   const belongings = belongingsOf(estimate);
@@ -82,6 +86,11 @@ function MoveContents({ move, onChat, reload }: { move: Move; onChat: (quote: Qu
       )}
       {estimate.images.length > 0 && (
         <Card title="올린 사진"><PhotoStrip urls={estimate.images.map(image => image.imageUrl)} onExpired={reload} /></Card>
+      )}
+      {calculating ? (
+        <Card title="예상 적재 모습"><ActivityIndicator color={brand} accessibilityLabel="적재 모습을 그리는 중" /></Card>
+      ) : !!plan?.packing.trucks.length && (
+        <View style={{ backgroundColor: '#FFF', borderRadius: 20 }}><PackingPreview plan={plan} /></View>
       )}
       {(belongings.length > 0 || !!summary.vehicles) && (
         <BelongingsCard vehicles={summary.vehicles || UNSET} items={belongings} />
