@@ -162,6 +162,6 @@ const styles = StyleSheet.create({
   change: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#E9E9E9' },
   label: { fontFamily: 'Pretendard-Medium', lineHeight: 20, fontSize: 15, letterSpacing: -0.15, color: '#444' },
   account: { marginTop: 12 },
-  logout: { marginTop: 4, minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9E9E9' },
+  logout: { marginTop: 4, minHeight: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: '#00000014' },
   logoutText: { color: '#FF383C', fontFamily: 'Pretendard-SemiBold', fontSize: 17, lineHeight: 24, letterSpacing: -0.17 },
 });
