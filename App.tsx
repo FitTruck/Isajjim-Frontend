@@ -71,6 +71,9 @@ const PRETENDARD_FONTS = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// 메뉴를 바꿀 때 화면이 옆에서 밀려오면 메뉴바의 움직임과 어긋나므로 제자리에서 바꾼다.
+const tabScreen = { animation: 'fade' } as const;
+
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(PRETENDARD_FONTS);
 
@@ -150,8 +153,8 @@ export default function App() {
             <Stack.Screen name="Result" component={Result} />
             <Stack.Screen name="FinalEstimate" component={FinalEstimatePage} />
             <Stack.Screen name="EstimateOffers" component={EstimateOffersPage} />
-            <Stack.Screen name="MyEstimate" component={MyEstimate} />
-            <Stack.Screen name="MyChat" component={MyChat} />
+            <Stack.Screen name="MyEstimate" component={MyEstimate} options={tabScreen} />
+            <Stack.Screen name="MyChat" component={MyChat} options={tabScreen} />
             <Stack.Screen name="ChatRoom" component={ChatRoom} />
             <Stack.Screen name="SimulationTest" component={SimulationTest} />
             <Stack.Screen name="Terms" component={TermsPage} />
@@ -159,7 +162,7 @@ export default function App() {
             <Stack.Screen name="PartnerSearch" component={PartnerSearchPage} />
             <Stack.Screen name="PartnerSelect" component={PartnerSelectPage} />
             <Stack.Screen name="PartnerApplication" component={PartnerApplicationPage} />
-            <Stack.Screen name="Settings" component={SettingsPage} />
+            <Stack.Screen name="Settings" component={SettingsPage} options={tabScreen} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoPage} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsPage} />
             <Stack.Screen name="EstimateDetail" component={EstimateDetailPage} />
