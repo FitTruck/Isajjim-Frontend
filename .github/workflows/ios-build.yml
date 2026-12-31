@@ -20,7 +20,8 @@ permissions:
 jobs:
   build:
     if: github.ref_type == 'branch'
-    runs-on: macos-26-intel
+    # iOS 27 SDK는 이 러너에만 있다. 2027년 4월부터 이보다 낮은 SDK로 만든 앱은 올릴 수 없다.
+    runs-on: xcode-27
     timeout-minutes: 120
     environment: ${{ inputs.mode == 'release' && 'ios-signing' || 'mobile-preview' }}
     steps:

@@ -89,6 +89,19 @@ export function viewBoxOf(type: string) {
   return { line, left: left - margin, top: top - margin, width: width + 2 * margin, height: height + 2 * margin };
 }
 
+/**
+ * 트럭 좌표로 그리는 그림판. react-native-svg는 viewBox가 0에서 시작하지 않으면 남는 공간의 가운데를 잘못 계산하므로,
+ * viewBox는 0에서 시작하고 내용을 옮긴다.
+ */
+export function TruckCanvas({ type, children }: React.PropsWithChildren<{ type: string }>) {
+  const { left, top, width, height } = useMemo(() => viewBoxOf(type), [type]);
+  return (
+    <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} pointerEvents="none">
+      <G transform={`translate(${-left} ${-top})`}>{children}</G>
+    </Svg>
+  );
+}
+
 interface Props {
   truck: TruckPlacement;
   entries: SimulationFurniture[];
@@ -111,11 +124,11 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
   }, [truck, entries]);
 
   const body = useMemo(() => bodyPaths(truck.type), [truck.type]);
-  const { line, left, top, width, height } = useMemo(() => viewBoxOf(truck.type), [truck.type]);
+  const { line } = useMemo(() => viewBoxOf(truck.type), [truck.type]);
   const at = (x: number, y: number, z: number) => point(x * w / 2, y * h, z * d / 2);
 
   return (
-    <Svg width="100%" height="100%" viewBox={[left, top, width, height].join(' ')} pointerEvents="none">
+    <TruckCanvas type={truck.type}>
       <G strokeLinejoin="round">
         {body.map(({ d: path, color }, i) => <Path key={i} d={path} fill={color} stroke={color} strokeWidth={line * 0.4} />)}
       </G>
@@ -147,6 +160,6 @@ export default function TruckDiagram({ truck, entries, highlight, pins }: Props)
           </G>
         );
       })}
-    </Svg>
+    </TruckCanvas>
   );
 }

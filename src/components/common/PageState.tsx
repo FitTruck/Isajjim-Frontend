@@ -18,7 +18,7 @@ export function PageState({ icon, title, description, action, onAction }: Props)
       {icon && <Icon name={icon} />}
       <View style={styles.texts}>
         <Text style={[styles.title, !icon && { color: '#000' }]}>{title}</Text>
-        <Text style={styles.description} lineBreakStrategyIOS="hangul-word">{description}</Text>
+        <Text style={styles.description}>{description}</Text>
       </View>
       {!!action && (
         <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>

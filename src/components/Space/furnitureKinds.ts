@@ -44,6 +44,12 @@ const kinds = {
   lamp: { shape: 'lamp', fill: '#F6E3B8', line: '#8A6A45', labels: 'LAMP TABLE_LAMP' },
   mirror: { shape: 'block', fill: '#D9AE78', line: '#A87A44', labels: 'MIRROR' },
   painting: { shape: 'block', fill: '#3B332D', line: '#241E1A', labels: 'PAINTING POSTER' },
+  bedding: {
+    shape: 'bedding',
+    fill: '#E8D9C5',
+    line: '#A79A88',
+    labels: 'BLANKET QUILT BEDSPREAD PILLOW CUSHION CURTAIN CLOTHING',
+  },
   box: { shape: 'block', fill: '#D2A673', line: '#9A7142', sameBack: true, labels: '' },
   wrapped: { shape: 'block', fill: '#7E93A6', line: '#566B7E', sameBack: true, labels: '' },
 } satisfies Record<string, Kind>;
@@ -69,6 +75,9 @@ interface Item {
 /** 목록에 없는 물건과 분해하거나 접은 짐은 포장한 짐으로 그린다. */
 export function kindOf({ label, type, transportChoice }: Item): FurnitureKind {
   if (type === 'box') return 'box';
+  // 이불과 커튼은 접어도 박스로 보이지 않게 천 모양으로 그린다.
+  const kind = kindOfLabel.get(label);
+  if (kind === 'bedding') return kind;
   if (transportChoice && !['WHOLE', 'ALLOW_SIDE', 'FLAT_MIRROR'].includes(transportChoice)) return 'wrapped';
-  return kindOfLabel.get(label) ?? 'wrapped';
+  return kind ?? 'wrapped';
 }

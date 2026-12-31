@@ -1,6 +1,7 @@
 import { FURNITURE_KINDS, type FurnitureKind, type ImageFace } from './furnitureKinds';
 import { type Bounds, buildParts, type ModelSize, placedAxes, type Placement } from './furnitureShapes';
-import { buildRoundParts, isRound, type Point, type RoundFace } from './roundShapes';
+import { BOX_INSIDE, openBoxBody } from './openBox';
+import { buildRoundParts, LEAF_BASE, isRound, type Point, type RoundFace } from './roundShapes';
 
 export interface Face {
   corners: readonly Point[];
@@ -20,8 +21,20 @@ export interface FacePart extends Bounds {
   faces: Face[];
 }
 
+/** 규격 높이의 열린 박스와 그 위로 나온 잎 */
+function openBoxFaces(placement: Placement & ModelSize, body: number): FacePart[] {
+  const { y, height } = placement;
+  const [box] = furnitureFaces('box', { ...placement, height: body });
+  const plantHeight = (height - body) / (1 - LEAF_BASE);
+  const leaves = furnitureFaces('plant', { ...placement, y: y + height - plantHeight, height: plantHeight }).slice(-1);
+  const faces = box.faces.map(face => (face.image === 'top' ? { ...face, image: undefined, color: BOX_INSIDE } : face));
+  return [{ ...box, faces }, ...leaves];
+}
+
 /** 짐 하나를 이미지를 입힐 면으로 나눈다. 단위는 cm이고 좌표는 트럭 기준이다. */
 export function furnitureFaces(kind: FurnitureKind, placement: Placement & ModelSize, loaded = false): FacePart[] {
+  const body = kind === 'box' && openBoxBody(placement);
+  if (body) return openBoxFaces(placement, body);
   const { shape, sameBack } = FURNITURE_KINDS[kind];
   const {
     size: [w, h, d],

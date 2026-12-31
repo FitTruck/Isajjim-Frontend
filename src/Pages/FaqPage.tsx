@@ -20,7 +20,7 @@ function FaqCard({ question, answer, initiallyOpen }: { question: string; answer
         <Text style={[font(17, 24, 'Medium'), { flex: 1 }]}>{question}</Text>
         <Icon name={open ? 'chevronUp20' : 'chevronDown20'} />
       </Pressable>
-      {open && <Text style={[styles.answer, keepWords]} lineBreakStrategyIOS="hangul-word">{answer}</Text>}
+      {open && <Text style={[styles.answer, keepWords]}>{answer}</Text>}
     </View>
   );
 }
