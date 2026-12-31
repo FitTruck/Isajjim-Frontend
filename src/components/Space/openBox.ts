@@ -11,8 +11,9 @@ export const BOX_INSIDE = '#7A5630';
  */
 export function openBoxBody({ width, depth, height }: Pick<Placement, 'width' | 'depth' | 'height'>) {
   const [long, short] = [Math.max(width, depth), Math.min(width, depth)];
-  const spec = Object.values(BOX_SPECS).find(({ outerMm }) =>
-    Math.abs(outerMm.width / 10 - long) < SAME_CM && Math.abs(outerMm.depth / 10 - short) < SAME_CM);
+  const spec = Object.values(BOX_SPECS).find(
+    ({ outerMm }) => Math.abs(outerMm.width / 10 - long) < SAME_CM && Math.abs(outerMm.depth / 10 - short) < SAME_CM,
+  );
   const body = spec && spec.outerMm.height / 10;
   return body && height > body + SAME_CM ? body : null;
 }
