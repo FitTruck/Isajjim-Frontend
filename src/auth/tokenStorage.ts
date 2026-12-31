@@ -99,7 +99,7 @@ export function subscribeUserChange(listener: () => void) {
   });
 }
 
-export const getMyUserId = (token = getAccessToken()): number | null => {
+function readPayload(token: string | null): { sub?: unknown; exp?: unknown } | null {
   if (!token) return null;
   try {
     const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -108,9 +108,19 @@ export const getMyUserId = (token = getAccessToken()): number | null => {
         .map(c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
         .join(''),
     );
-    const payload = JSON.parse(json);
-    return payload.sub != null ? Number(payload.sub) : null;
+    return JSON.parse(json);
   } catch {
     return null;
   }
+}
+
+export const getMyUserId = (token = getAccessToken()): number | null => {
+  const sub = readPayload(token)?.sub;
+  return sub != null ? Number(sub) : null;
+};
+
+/** 만료 시각을 읽을 수 없으면 남은 것으로 본다. */
+export const expiresWithin = (token: string | null, ms: number): boolean => {
+  const exp = readPayload(token)?.exp;
+  return typeof exp === 'number' && exp * 1000 <= Date.now() + ms;
 };

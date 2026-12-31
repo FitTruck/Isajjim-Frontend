@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 type Listener = (response: any) => void;
 
@@ -20,7 +20,8 @@ jest.mock('expo-notifications', () => ({
   },
 }));
 jest.mock('../notificationPreferences', () => ({}));
-jest.mock('../../api/axiosInstance', () => ({}));
+const mockApi = { get: jest.fn<(url: string, config: any) => Promise<any>>(), put: jest.fn<(url: string) => Promise<any>>() };
+jest.mock('../../api/axiosInstance', () => mockApi);
 jest.mock('../../auth/tokenStorage', () => ({
   getAccessToken: () => mockNative.token,
   setRedirectPath: () => {},
@@ -62,7 +63,18 @@ const tap = (response: any) => {
   mockNative.listeners.forEach(listener => listener(response));
 };
 
-beforeEach(() => { mockNative.token = 'token'; });
+const stored = (notificationId: number, fields: Record<string, unknown> = {}) => ({
+  notificationId, type: 'QUOTE_SENT', title: '견적 도착', body: '가 이사에서 견적을 보냈습니다.', quoteRequestId: 12, read: false, createdDate: '', ...fields,
+});
+const list = (...notifications: unknown[]) => { mockApi.get.mockResolvedValue({ data: { data: { notifications, hasNext: false } } }); };
+const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+
+beforeEach(() => {
+  mockNative.token = 'token';
+  mockApi.get.mockReset();
+  mockApi.put.mockReset().mockResolvedValue({});
+  list();
+});
 
 describe('종료된 앱을 알림으로 열 때', () => {
   it('리스너 등록 전에 누른 알림이면 홈 위에 채팅방을 연다', () => {
@@ -219,5 +231,90 @@ describe('실행 중인 앱에서 알림을 누를 때', () => {
     app.show('Main');
     tap(tapped(7));
     expect(app.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('누른 알림을 읽음으로 바꿀 때', () => {
+  const quote = (body: string | null = '가 이사에서 견적을 보냈습니다.', data: Record<string, unknown> = {}) => {
+    const push = response({ type: 'QUOTE_SENT', target: 'CUSTOMER', quoteRequestId: '12', ...data });
+    const { request } = push.notification;
+    return { notification: { ...push.notification, request: { ...request, content: { ...request.content, body } } } };
+  };
+  const readIds = () => mockApi.put.mock.calls.map(([url]) => url);
+  const open = () => {
+    const app = launch();
+    app.setup();
+    app.show('Main');
+    return app;
+  };
+  let warn: ReturnType<typeof jest.spyOn>;
+  beforeEach(() => { warn = jest.spyOn(console, 'warn').mockImplementation(() => {}); });
+  afterEach(() => { warn.mockRestore(); });
+
+  it('종류, 견적 요청, 내용이 같은 안 읽은 알림을 모두 바꾼다', async () => {
+    list(
+      stored(9), stored(8), stored(7, { read: true }), stored(6, { body: '나 이사에서 견적을 보냈습니다.' }),
+      stored(5, { type: 'PRICE_CHANGE_PROPOSED' }), stored(4, { quoteRequestId: 13 }), stored(3, { quoteRequestId: null }),
+    );
+    open();
+    tap(quote());
+    await settle();
+    expect(readIds()).toEqual(['/api/v1/notifications/9/read', '/api/v1/notifications/8/read']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('앱을 켠 알림도 바꾼다', async () => {
+    list(stored(9));
+    launch(quote()).setup();
+    await settle();
+    expect(readIds()).toEqual(['/api/v1/notifications/9/read']);
+  });
+
+  it('내용이 없는 푸시면 가장 최근 알림 하나만 바꾼다', async () => {
+    list(stored(9, { body: '나 이사에서 견적을 보냈습니다.' }), stored(8));
+    open();
+    tap(quote(null));
+    await settle();
+    expect(readIds()).toEqual(['/api/v1/notifications/9/read']);
+  });
+
+  it('목록을 기다리지 않고 화면을 연다', () => {
+    mockApi.get.mockReturnValue(new Promise(() => {}));
+    const app = open();
+    tap(quote());
+    expect(app.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['get', 'put'] as const)('%s 요청이 실패해도 화면은 열고 기록만 남긴다', async method => {
+    list(stored(9));
+    mockApi[method].mockRejectedValue(new Error('offline'));
+    const app = open();
+    tap(quote());
+    await settle();
+    expect(app.navigate).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('같은 응답이 두 번 와도 한 번만 바꾼다', async () => {
+    list(stored(9));
+    open();
+    tap(quote());
+    tap(quote());
+    await settle();
+    expect(readIds()).toHaveLength(1);
+  });
+
+  it.each([
+    ['업체로서 받은 알림', quote(undefined, { target: 'PARTNER' }), 'token'],
+    ['채팅 알림', quote(undefined, { roomId: '7' }), 'token'],
+    ['로그아웃 상태에서 누른 알림', quote(), null],
+  ])('%s이면 아무것도 바꾸지 않는다', async (_, push, token) => {
+    list(stored(9));
+    mockNative.token = token;
+    open();
+    tap(push);
+    await settle();
+    expect(mockApi.get).not.toHaveBeenCalled();
+    expect(readIds()).toEqual([]);
   });
 });
