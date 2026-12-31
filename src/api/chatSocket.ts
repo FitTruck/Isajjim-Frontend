@@ -1,12 +1,14 @@
 import 'text-encoding';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
-import { getAccessToken, subscribeUserChange } from '../auth/tokenStorage';
+import { expiresWithin, getAccessToken, subscribeUserChange } from '../auth/tokenStorage';
 import { renewAccessToken } from '../auth/renewAccessToken';
 import { BACKEND_DOMAIN } from '../utils/Server';
 
 const WS_URL = BACKEND_DOMAIN.replace(/^https/, 'wss').replace(/^http/, 'ws') + '/ws/chat';
 
 const SEND_TIMEOUT_MS = 8000;
+// 보낸 메시지가 서버에 닿기 전에 토큰이 만료될 수 있다.
+const EXPIRY_MARGIN_MS = 5000;
 
 type Handler = (body: any) => void;
 
@@ -120,11 +122,15 @@ class ChatSocketManager {
   }
 
   send(roomId: number, content: string, type: 'TEXT' | 'IMAGE' = 'TEXT', onTimeout?: () => void): void {
-    if (!this.client?.connected) {
-      console.warn('[WS] 미연결 → 큐 추가');
+    // 토큰이 만료되거나 재발급돼도 연결은 열려 있지만, 서버는 그 연결로 보낸 메시지를 버린다.
+    const expired = this.connected
+      && (this.connectToken !== getAccessToken() || expiresWithin(this.connectToken, EXPIRY_MARGIN_MS));
+    if (!this.connected || expired) {
+      console.warn(expired ? '[WS] 토큰 만료 → 큐 추가' : '[WS] 미연결 → 큐 추가');
       const item = { roomId, content, type };
       this.sendQueue.push(item);
-      this.ensureConnected();
+      if (expired) void this.refreshAndReconnect();
+      else this.ensureConnected();
       setTimeout(() => {
         if (!this.sendQueue.includes(item)) return;
         this.sendQueue = this.sendQueue.filter(queued => queued !== item);
