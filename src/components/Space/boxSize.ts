@@ -14,7 +14,7 @@ export function boxTypeOf(width: number, depth: number) {
 
 /**
  * 잎이 박스 위로 나온 화분은 잎까지 더한 높이로 싣는다.
- * 잎은 그리지 않고 박스를 규격 크기로만 그리도록 규격 높이를 알려 준다. 위로 나온 것이 없으면 null이다.
+ * 박스 크기가 제각각으로 보이지 않도록 규격 높이를 알려 준다. 위로 나온 것이 없으면 null이다.
  */
 export function boxBody({ width, depth, height }: Pick<Placement, 'width' | 'depth' | 'height'>) {
   const type = boxTypeOf(width * 10, depth * 10);
