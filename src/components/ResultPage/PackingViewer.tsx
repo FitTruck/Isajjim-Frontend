@@ -74,7 +74,7 @@ export default function PackingViewer({ plan, rows, initial, use3D, onClose }: P
         <View style={styles.scene}>
           {use3D ? (
             <Space3D
-              furniture={plan.cargo} packing={plan.packing} autoPlay instantResult={!!initial}
+              furniture={plan.cargo} packing={plan.packing} instantResult={!!initial}
               highlightedItemIds={itemIds} pins={highlight?.pins}
             />
           ) : (

@@ -1,10 +1,9 @@
 import type { TruckPlacement } from '../../binPacking/types';
-import { SimulationTruckResult, TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
+import { TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import type { Pin } from './BoxPins';
-import type { FurnitureKind } from './furnitureKinds';
 import { truckShape } from './truckShape';
 
-export type LoadedFurniture = FurnitureKind;
+type Point = [x: number, y: number, z: number];
 
 const TRUCK_SPACING_GAP = 1.5;
 
@@ -40,28 +39,23 @@ export const baseIdOf = (instanceId: string): string => {
   return instanceId;
 };
 
-export function truckCounts(trucks: TruckPlacement[]): SimulationTruckResult[] {
-  const counts = trucks.reduce((acc, truck) => {
-    const type = truck.type as TruckType;
-    acc[type] = (acc[type] || 0) + 1;
-    return acc;
-  }, {} as Record<TruckType, number>);
-
-  return Object.entries(counts).map(([type, quantity]) => ({ type: type as TruckType, quantity }));
+/** 모든 트럭을 한 화면에 담는 상자의 가운데와 크기 */
+export function sceneBounds(trucks: TruckPlacement[]) {
+  const types = trucks.map(truck => truck.type as TruckType);
+  const left = -TRUCK_DIMENSIONS[types[0]].width / 2;
+  const right = truckOffset(trucks, trucks.length - 1) + TRUCK_DIMENSIONS[types[types.length - 1]].width / 2;
+  const { height, depth, y, z } = sceneBox(types);
+  const center: Point = [(left + right) / 2, y, z];
+  const size: Point = [right - left, height, depth];
+  return { center, size };
 }
 
-export function viewCenter(trucks: TruckPlacement[], index: number, type: string, completed: boolean): [number, number, number] {
-  if (completed && trucks.length > 1) {
-    const firstTruckX = 0;
-    const lastTruckX = truckOffset(trucks, trucks.length - 1);
-    const centerX = (firstTruckX + lastTruckX) / 2;
-    const { y, z } = sceneBox(trucks.map(truck => truck.type as TruckType));
-    return [centerX, y, z];
-  }
-
-  const xOffset = truckOffset(trucks, index);
-  const { y, z } = sceneBox([type in TRUCK_DIMENSIONS ? type as TruckType : '2.5ton']);
-  return [xOffset, y, z];
+/** 싣는 동안에는 지금 트럭을, 다 실은 뒤에는 모든 트럭의 가운데를 바라본다. */
+export function viewCenter(trucks: TruckPlacement[], index: number, completed: boolean): Point {
+  const all = completed && trucks.length > 1;
+  const x = all ? truckOffset(trucks, trucks.length - 1) / 2 : truckOffset(trucks, index);
+  const { y, z } = sceneBox((all ? trucks : [trucks[index]]).map(truck => truck.type as TruckType));
+  return [x, y, z];
 }
 
 export const pinsFor = (trucks: TruckPlacement[], pins: Map<string, string> | undefined, visible: Set<string>): Pin[] =>

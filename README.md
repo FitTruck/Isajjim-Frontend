@@ -85,10 +85,8 @@ npx expo run:android
 ┌─────────────────────────────────────────────────────────────────────┐
 │                         사용자 페이지                                 │
 ├─────────────────────────────────────────────────────────────────────┤
-│  Result.tsx                    SimulationTest.tsx                   │
-│  (실제 서비스)                   (테스트용)                            │
-│       │                              │                              │
-│       └──────────┬───────────────────┘                              │
+│            Result.tsx                                               │
+│                  │                                                  │
 │                  ▼                                                  │
 │           Space3D.tsx  ←── 3D 시뮬레이션 메인 컴포넌트                 │
 │                  │                                                  │
@@ -212,8 +210,7 @@ Isajjim-Frontend/
 │   │   ├── UserSelect.tsx           # 사용자 정보 입력
 │   │   ├── Result.tsx               # 견적 결과 + 3D 시뮬레이션
 │   │   ├── MyEstimate.tsx           # 내 견적 목록
-│   │   ├── MyChat.tsx               # 채팅
-│   │   └── SimulationTest.tsx       # 시뮬레이션 테스트 페이지
+│   │   └── MyChat.tsx               # 채팅
 │   │
 │   ├── components/
 │   │   ├── common/                  # 공통 컴포넌트
@@ -266,17 +263,18 @@ Isajjim-Frontend/
 
 ```typescript
 interface Space3DProps {
-  furniture?: SimulationFurniture[];  // 가구 목록
-  truckType?: TruckType;              // 미지정 시 자동 최적화
-  autoPlay?: boolean;                 // 자동 재생
-  onAnimationComplete?: () => void;   // 완료 콜백
+  furniture: SimulationFurniture[];          // 가구 목록
+  packing: MultiTruckResult;                 // 미리 계산한 적재 계획
+  instantResult?: boolean;                   // 다 실은 모습부터 보여 주기
+  highlightedItemIds?: Set<string> | null;   // 강조할 짐
+  pins?: Map<string, string>;                // 짐 위에 꽂을 이름표
 }
 ```
 
 **주요 로직:**
 1. 가구 치수(mm) → 가구별 모양과 색 결정
-2. `packMultiTruck()` 호출 → 최적 트럭 배치 계산
-3. Three.js로 3D 렌더링 + 순차 애니메이션
+2. 받은 적재 계획(`packing`)대로 Three.js로 3D 렌더링
+3. `useLoadingMotion()`으로 짐을 하나씩 싣는 순차 애니메이션
 
 ### packer.ts
 
@@ -293,27 +291,6 @@ Bin Packing 알고리즘 구현입니다.
 - 70% 지지 규칙 적용
 - 수평 회전만 허용 (LWH, WLH)
 - 부피 순 정렬 (큰 것 먼저)
-
----
-
-## 개발/테스트
-
-### 시뮬레이션 테스트 페이지
-
-```bash
-# 1. Expo 실행
-npx expo start --web --port 8081
-
-# 2. 브라우저에서 접속
-http://localhost:8081/simulation-test
-```
-
-### 테스트 페이지 기능
-
-- **자동**: 멀티트럭 자동 최적화 모드
-- **1ton / 2.5ton / 5ton**: 고정 트럭 모드
-- 가구 개수 조절 (1~19개)
-- 19개 테스트 가구 포함
 
 ---
 

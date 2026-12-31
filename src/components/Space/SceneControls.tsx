@@ -9,7 +9,7 @@ function easeOutCubic(t: number): number {
 }
 
 interface AnimatedControlsProps {
-  truckType?: TruckType;
+  truckType: TruckType;
   targetPosition: [number, number, number];
   cameraPosition: [number, number, number];
   animationDuration?: number;
@@ -25,7 +25,6 @@ export const AnimatedControls: React.FC<AnimatedControlsProps> = ({
 }) => {
 
   const cameraDistance = useMemo(() => {
-    if (!truckType) return { min: 5, max: 100 };
     const dims = TRUCK_DIMENSIONS[truckType];
     const maxDim = Math.max(dims.width, dims.depth, dims.height);
     return { min: maxDim * 0.75, max: maxDim * 10 };

@@ -2,16 +2,16 @@ import React from 'react';
 import type { TruckPlacement } from '../../binPacking/types';
 import { TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import FurnitureModel from './FurnitureModel';
+import type { FurnitureKind } from './furnitureKinds';
 import { loadedItems } from './furnitureShapes';
-import { baseIdOf, LoadedFurniture, truckOffset } from './sceneLayout';
+import { baseIdOf, truckOffset } from './sceneLayout';
 import TruckContainer from './TruckContainer';
 
 interface MultiTruckSceneProps {
   instant: boolean;
   trucks: TruckPlacement[];
   visibleItemIds: Set<string>;
-  loadedFurniture: Map<string, LoadedFurniture>;
-  resetKey: number;
+  kinds: Map<string, FurnitureKind>;
   highlightedItemIds?: Set<string> | null;
 }
 
@@ -19,8 +19,7 @@ export const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
   trucks,
   instant,
   visibleItemIds,
-  loadedFurniture,
-  resetKey,
+  kinds,
   highlightedItemIds,
 }) => {
   return (
@@ -33,15 +32,14 @@ export const MultiTruckScene: React.FC<MultiTruckSceneProps> = ({
           <group key={truckIdx} position={[xOffset, 0, 0]}>
             <TruckContainer truckType={truck.type as TruckType} />
             {truck.placements.map((placement) => {
-              const baseId = baseIdOf(placement.itemId);
-              const furniture = loadedFurniture.get(baseId);
-              if (!furniture) return null;
+              const kind = kinds.get(baseIdOf(placement.itemId));
+              if (!kind) return null;
 
               const lit = !!highlightedItemIds?.has(placement.itemId);
               return (
                 <FurnitureModel
-                  key={`${resetKey}-${truckIdx}-${placement.itemId}`}
-                  kind={furniture}
+                  key={`${truckIdx}-${placement.itemId}`}
+                  kind={kind}
                   placement={placement}
                   truckDepthM={TRUCK_DIMENSIONS[truck.type as TruckType].depth}
                   instant={instant}

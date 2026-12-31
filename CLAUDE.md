@@ -20,7 +20,6 @@ npx expo start --web --port 8081   # 특정 포트로 웹 실행
 # Bin Packing 알고리즘 단위 테스트
 npx jest src/binPacking/__tests__/packer.test.ts
 
-# 시뮬레이션 테스트: 웹 실행 후 http://localhost:8081/simulation-test 접속
 ```
 
 ## Environment Variables
@@ -49,7 +48,6 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
   - Result: 3D 시뮬레이션 + 견적 결과
 - **MyEstimate**: 내 견적 목록
 - **MyChat**: 채팅 기능
-- **SimulationTest**: 3D 시뮬레이션 단독 테스트 페이지 (개발용)
 
 화면 간 파라미터 타입은 `src/types/navigation.ts`의 `RootStackParamList`에 정의됨. Web deep linking 지원 (`App.tsx`의 linking 설정, prefix: `isajjim://`).
 
@@ -122,10 +120,10 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
    - 트럭 타입에 따라 거리 자동 조절
    - 멀티트럭 시 중심점 자동 계산
 
-**점진적 업데이트 로직** (가구 수량 변경 시):
-- 트럭 구성(타입/개수)이 동일하면 기존 가구 유지, 새 가구만 애니메이션
-- 트럭 구성이 변경되면 전체 초기화 후 처음부터 애니메이션
-- `prevTrucksRef`로 이전 상태 비교, `scheduleNextRef`로 순환 의존성 방지
+**싣는 순서 애니메이션** (`loadingMotion.ts`, `useLoadingMotion.ts`):
+- `loadingFrames()`가 장면 목록(기다릴 시간, 바라볼 트럭, 실은 짐의 수)을 만들고 `useLoadingMotion()`이 차례로 넘김
+- 적재 계획이 바뀌면 처음부터 다시 실음
+- `instantResult`면 다 실은 모습부터 보여 줌
 
 ### Coordinate System
 - **백엔드 가구 치수**: 밀리미터(mm) 단위
@@ -148,7 +146,7 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
 - **2.5ton**: 200cm(W) × 430cm(D) × 190cm(H)
 - **5ton**: 230cm(W) × 620cm(D) × 240cm(H)
 
-`Space3D`에서 `truckType` prop 미지정 시 자동 최적화 모드 (멀티트럭 가능).
+`Space3D`는 미리 계산한 적재 계획(`packing`)을 받아 그리기만 한다.
 
 ## Testing & Development
 
@@ -157,12 +155,6 @@ EXPO_PUBLIC_BACKEND_DOMAIN=https://isajjim-api.kro.kr
 ```bash
 npx jest src/binPacking/__tests__/packer.test.ts
 ```
-
-### Simulation Test Page
-`SimulationTest.tsx` - 3D 시뮬레이션 단독 테스트:
-- 파일에 적힌 테스트 가구 치수 사용
-- 트럭 타입 선택 (자동/1ton/2.5ton/5ton)
-- 가구 개수 조절 (1~19개)
 
 ### Translation Utility
 `src/utils/Translator.ts`: 백엔드 영문 타입 → 한글 변환

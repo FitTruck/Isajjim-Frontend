@@ -1,6 +1,5 @@
 import { TRUCK_PRESETS } from '../binPacking/constants';
 import type { TransportChoice } from '../packing/transport';
-import type { MultiTruckResult } from '../binPacking/types';
 
 export interface SimulationFurniture {
   furnitureId: string | number;
@@ -15,24 +14,7 @@ export interface SimulationFurniture {
 
 export type TruckType = '1ton' | '2.5ton' | '5ton';
 
-export interface SimulationTruckResult {
-  type: TruckType;
-  quantity: number;
-}
-
-export interface Space3DProps {
-  furniture?: SimulationFurniture[];
-  truckType?: TruckType;
-  packing?: MultiTruckResult;
-  autoPlay?: boolean;
-  instantResult?: boolean;
-  highlightedItemIds?: Set<string> | null;
-  pins?: Map<string, string>;
-  onAnimationComplete?: () => void;
-  onTrucksChange?: (trucks: SimulationTruckResult[]) => void;
-}
-
-export interface TruckDimensions {
+interface TruckDimensions {
   width: number;
   depth: number;
   height: number;
