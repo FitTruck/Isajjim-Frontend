@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
+import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
+import { releaseLostTouches } from './touchHandover';
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -36,6 +38,12 @@ export const AnimatedControls: React.FC<AnimatedControlsProps> = ({
     camera.position.set(...cameraPosition);
     redraw();
   }, [camera, cameraPosition, redraw]);
+
+  // 웹에서는 손을 정상으로 뗀 뒤에도 같은 신호가 오고, 회전 조작이 취소된 터치를 직접 처리한다.
+  useEffect(() => {
+    const canvas = controlsRef.current?.domElement;
+    if (Platform.OS !== 'web' && canvas) return releaseLostTouches(canvas);
+  }, [controlsRef]);
 
   const animState = useRef({
     isAnimating: false,

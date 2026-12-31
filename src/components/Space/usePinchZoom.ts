@@ -1,9 +1,8 @@
 import { useRef } from 'react';
 import { PanResponder } from 'react-native';
 import { invalidate } from '@react-three/fiber';
-import { releaseTouches } from './touchHandover';
 
-export function usePinchZoom(orbitControlsRef: React.RefObject<any>) {
+export function usePinchZoom() {
   const zoomDeltaRef = useRef<number>(0);
   const lastPinchDistRef = useRef<number | null>(null);
 
@@ -11,11 +10,7 @@ export function usePinchZoom(orbitControlsRef: React.RefObject<any>) {
     PanResponder.create({
       onStartShouldSetPanResponder: (_, gs) => gs.numberActiveTouches === 2,
       onMoveShouldSetPanResponder: (_, gs) => gs.numberActiveTouches === 2,
-      onPanResponderGrant: (e) => {
-        lastPinchDistRef.current = null;
-        const canvas = orbitControlsRef.current?.domElement;
-        if (canvas) releaseTouches(canvas, e.nativeEvent.touches);
-      },
+      onPanResponderGrant: () => { lastPinchDistRef.current = null; },
       onPanResponderMove: (e) => {
         const touches = e.nativeEvent.touches;
         if (touches.length !== 2) return;
