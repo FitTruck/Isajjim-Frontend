@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { BACKEND_DOMAIN } from '../utils/Server';
-import { getAccessToken, getMyUserId, getRefreshToken, setTokens } from './tokenStorage';
+import { clearTokens, getAccessToken, getMyUserId, getRefreshToken, setTokens } from './tokenStorage';
+import { resetToLogin } from './navigationRef';
 
 export class SessionChangedError extends Error {
   constructor() {
@@ -12,7 +13,14 @@ export class SessionChangedError extends Error {
 let inFlight: { refreshToken: string; request: Promise<string> } | null = null;
 
 async function reissue(refreshToken: string): Promise<string> {
-  const response = await axios.post(`${BACKEND_DOMAIN}/api/v1/users/reissue`, { refreshToken });
+  const response = await axios.post(`${BACKEND_DOMAIN}/api/v1/users/reissue`, { refreshToken }, { timeout: 10000 })
+    .catch((error: unknown) => {
+      if (axios.isAxiosError(error) && error.response?.status === 401 && getRefreshToken() === refreshToken) {
+        clearTokens();
+        resetToLogin();
+      }
+      throw error;
+    });
   const { accessToken, refreshToken: nextRefreshToken } = response.data.data;
   if (getRefreshToken() !== refreshToken) throw new SessionChangedError();
   setTokens(accessToken, nextRefreshToken);
@@ -22,7 +30,11 @@ async function reissue(refreshToken: string): Promise<string> {
 export async function renewAccessToken(rejectedToken: string | null): Promise<string> {
   const accessToken = getAccessToken();
   const refreshToken = getRefreshToken();
-  if (!accessToken || !refreshToken) throw new Error('No session to renew');
+  if (!accessToken || !refreshToken) {
+    clearTokens();
+    resetToLogin();
+    throw new Error('No session to renew');
+  }
 
   if (rejectedToken !== accessToken) {
     const userId = getMyUserId(accessToken);

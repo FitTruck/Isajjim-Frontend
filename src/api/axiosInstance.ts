@@ -3,13 +3,8 @@ import axios, {
   InternalAxiosRequestConfig,
   AxiosResponse,
 } from 'axios';
-import {
-  getAccessToken,
-  getRefreshToken,
-  clearTokens,
-} from '../auth/tokenStorage';
+import { getAccessToken } from '../auth/tokenStorage';
 import { renewAccessToken, SessionChangedError } from '../auth/renewAccessToken';
-import { resetToLogin } from '../auth/navigationRef';
 import { BACKEND_DOMAIN } from '../utils/Server';
 
 const api: AxiosInstance = axios.create({
@@ -65,17 +60,12 @@ api.interceptors.response.use(
     originalRequest._retry = true;
     const header = originalRequest.headers.Authorization;
     const rejectedToken = header ? String(header).replace(/^Bearer /, '') : null;
-    const refreshToken = getRefreshToken();
 
     let accessToken: string;
     try {
       accessToken = await renewAccessToken(rejectedToken);
     } catch (refreshError) {
       if (refreshError instanceof SessionChangedError) return Promise.reject(error);
-      if (getRefreshToken() === refreshToken) {
-        clearTokens();
-        resetToLogin();
-      }
       return Promise.reject(refreshError);
     }
     originalRequest.headers.Authorization = `Bearer ${accessToken}`;
