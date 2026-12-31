@@ -27,11 +27,23 @@ export default function KeyboardAvoider({ bottomInset = 0, style, ...props }: Ke
       // '동작 줄이기'를 켜도 키보드는 미끄러지므로 함께 움직인다.
       height.value = withTiming(value, { duration, easing: KEYBOARD_EASING, reduceMotion: ReduceMotion.Never });
     };
-    const show = Keyboard.addListener('keyboardWillShow', ({ endCoordinates, duration }) => { opening = true; moveTo(coveredHeight(endCoordinates), duration); });
-    const hide = Keyboard.addListener('keyboardWillHide', ({ duration }) => { opening = false; moveTo(0, duration); });
+    const show = Keyboard.addListener('keyboardWillShow', ({ endCoordinates, duration }) => {
+      opening = true;
+      moveTo(coveredHeight(endCoordinates), duration);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', ({ duration }) => {
+      opening = false;
+      moveTo(0, duration);
+    });
     // 키보드가 내려가는 중에 열린 화면은 keyboardWillHide를 받지 못한다.
-    const hidden = Keyboard.addListener('keyboardDidHide', () => { if (!opening) moveTo(0, 0); });
-    return () => { show.remove(); hide.remove(); hidden.remove(); };
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      if (!opening) moveTo(0, 0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+      hidden.remove();
+    };
   }, [height]);
   const padding = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, height.value - bottomInset) }));
   return <Animated.View {...props} style={[style, padding]} />;
