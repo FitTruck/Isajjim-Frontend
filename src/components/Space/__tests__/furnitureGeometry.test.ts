@@ -9,7 +9,7 @@ import { buildModel } from '../furnitureGeometry';
 import { FURNITURE_KINDS, type FurnitureKind, kindOf } from '../furnitureKinds';
 
 const kinds = Object.keys(FURNITURE_KINDS) as FurnitureKind[];
-const IMAGE_FACES: Partial<Record<FurnitureKind, string[]>> = { fan: ['front'], plant: [], lamp: [] };
+const IMAGE_FACES: Partial<Record<FurnitureKind, string[]>> = { fan: ['front'], plant: [], lamp: [], bedding: [] };
 const upright = { width: 180, height: 90, depth: 80, orientation: Orientation.LWH };
 
 describe('가구 이미지 종류', () => {
@@ -18,6 +18,7 @@ describe('가구 이미지 종류', () => {
     expect(kindOf({ label: 'SOFA', transportChoice: 'ALLOW_SIDE' })).toBe('sofa');
     expect(kindOf({ label: 'box', type: 'box' })).toBe('box');
     expect(kindOf({ label: 'DESK', transportChoice: '094.167.59' })).toBe('wrapped');
+    expect(kindOf({ label: 'CURTAIN', transportChoice: 'FOLDED_CURTAIN' })).toBe('bedding');
     expect(kindOf({ label: '알 수 없음' })).toBe('wrapped');
     expect(kindOf({ label: 'constructor' })).toBe('wrapped');
   });
@@ -34,6 +35,24 @@ describe('가구 이미지 종류', () => {
       expect(existsSync(join(__dirname, `../../../../assets/furniture/${kind}/${face}.png`))).toBe(true);
       expect(source).toContain(`assets/furniture/${kind}/${face}.png`);
     }
+  });
+});
+
+describe('화분을 담은 박스', () => {
+  const box = { x: 0, y: 10, z: 0, orientation: Orientation.LWH };
+
+  it.each([[55, 40, 35], [40, 55, 35], [48, 38, 34]])('잎이 나와도 %s×%s 박스는 규격 높이로 그리고 잎만 위로 그린다', (width, depth, body) => {
+    const height = body + 11;
+    const [drawn, leaves] = furnitureFaces('box', { ...box, width, depth, height });
+    expect([drawn.y0, drawn.y1]).toEqual([10, expect.closeTo(10 + body)]);
+    expect(drawn.faces.some(face => face.image === 'top')).toBe(false);
+    expect([leaves.y0, leaves.y1]).toEqual([expect.closeTo(10 + body), expect.closeTo(10 + height)]);
+  });
+
+  it('위로 나온 것이 없으면 뚜껑을 닫은 박스 하나로 그린다', () => {
+    const parts = furnitureFaces('box', { ...box, width: 55, depth: 40, height: 35 });
+    expect(parts).toHaveLength(1);
+    expect(parts[0].faces.some(face => face.image === 'top')).toBe(true);
   });
 });
 
