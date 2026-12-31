@@ -19,6 +19,12 @@
       "expo-asset",
       "expo-web-browser",
       [
+        "@react-native-seoul/kakao-login",
+        {
+          "kakaoAppKey": "1a0f62adf1e054f3c2d447190948b668"
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "이삿짐 사진을 촬영하려면 카메라 접근을 허용해 주세요.",

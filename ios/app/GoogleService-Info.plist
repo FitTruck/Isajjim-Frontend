@@ -2,20 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>ANDROID_CLIENT_ID</key>
-	<string>395829892592-229g9rljbi45bd7juqbi9hc3k847sbuq.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
-	<string>AIzaSyCHfjk95kQ_FjxUxWcgdzVOr5k9uDBODOI</string>
+	<string>AIzaSyCJq18YgmtGsKikIXYtBzscXlOVshvZWiQ</string>
 	<key>GCM_SENDER_ID</key>
-	<string>395829892592</string>
+	<string>644063087310</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.isajjim</string>
 	<key>PROJECT_ID</key>
-	<string>isajjim</string>
+	<string>isajjim-c129a</string>
 	<key>STORAGE_BUCKET</key>
-	<string>isajjim.firebasestorage.app</string>
+	<string>isajjim-c129a.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -27,8 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:395829892592:ios:eff8b69d7463d5f68d7935</string>
-	<key>DATABASE_URL</key>
-	<string>https://isajjim-default-rtdb.asia-southeast1.firebasedatabase.app</string>
+	<string>1:644063087310:ios:85628686c2cba0e30f1e9f</string>
 </dict>
 </plist>

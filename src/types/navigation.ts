@@ -43,6 +43,6 @@ export type RootStackParamList = {
   Licenses: undefined;
   Inquiry: undefined;
   Login: { failed?: boolean } | undefined;
-  AuthCallback: { accessToken?: string; refreshToken?: string };
+  AuthCallback: { accessToken?: string; refreshToken?: string; kakaoIdToken?: string };
   AuthFailed: undefined;
 };

@@ -14,9 +14,9 @@ import { PinLabels, PinTracker, usePinPositions } from './BoxPins';
 import { CAMERA_FOV, fitCamera } from './cameraFit';
 import { MultiTruckScene } from './MultiTruckScene';
 import { AnimatedControls, PinchZoomController } from './SceneControls';
-import { appearanceOf } from './furnitureShapes';
+import { kindOf } from './furnitureKinds';
 import { loadingSequence, LOAD_STEP_MS, type LoadingStep } from './loadingMotion';
-import { pinsFor, truckCounts, truckOffset, viewCenter } from './sceneLayout';
+import { pinsFor, sceneBox, truckCounts, truckOffset, viewCenter } from './sceneLayout';
 import { usePinchZoom } from './usePinchZoom';
 import { Space3DProps, TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import { truckEstimate } from '../ResultPage/inventory';
@@ -42,7 +42,7 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
   const fallback = useMemo(() => !packing && source ? truckEstimate(source) : null, [packing, source]);
   const furniture = fallback?.cargo ?? source;
   const loadedFurniture = useMemo(() => new Map(
-    furniture?.map(item => [String(item.furnitureId), appearanceOf(item)])
+    furniture?.map(item => [String(item.furnitureId), kindOf(item)])
   ), [furniture]);
   const [trucks, setTrucks] = useState<TruckPlacement[]>([]);
   const [currentTruckIndex, setCurrentTruckIndex] = useState(0);
@@ -268,9 +268,8 @@ const Space3D = forwardRef<Space3DHandle, Space3DProps>(({
     const sizes = types.map(type => TRUCK_DIMENSIONS[type]);
     const last = trucks.length ? truckOffset(trucks, trucks.length - 1) : 0;
     const left = -sizes[0].width / 2, right = last + sizes[sizes.length - 1].width / 2;
-    const height = Math.max(...sizes.map(size => size.height));
-    const depth = Math.max(...sizes.map(size => size.depth));
-    return fitCamera([(left + right) / 2, height / 2, 0], [right - left, height, depth], aspect || 1);
+    const { height, depth, y, z } = sceneBox(types);
+    return fitCamera([(left + right) / 2, y, z], [right - left, height, depth], aspect || 1);
   }, [trucks, currentTruckType, aspect]);
 
   const containerCenter = useMemo(
@@ -355,5 +354,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
 });
+
+Space3D.displayName = 'Space3D';
 
 export default Space3D;

@@ -72,7 +72,10 @@ describe('가구별 자동 방향과 차량 추천', () => {
       expect(estimateItems(plan)).toEqual([{ category: 'TRUCK', type: 'TRUCK_1_TON', quantity: 1 }]);
       expect(plan.packing.trucks[0].placements.find(p => p.itemId === 'd_0'))
         .toMatchObject({ height: 105, y: 0, stackable: false });
-      expect(truckEstimate([{ ...item, transportChoice: 'WHOLE' }, ...other]).trucks[0].type).toBe('2.5ton');
+      // 책상을 눕히지 않아도 소파 뒤에 책상과 침대를 나란히 두면 길이 275cm, 폭 165cm로 들어간다.
+      const fixed = truckEstimate([{ ...item, transportChoice: 'WHOLE' }, ...other]);
+      expect(fixed.trucks).toEqual(plan.trucks);
+      expect(fixed.packing.trucks[0].placements.find(p => p.itemId === 'd_0')?.height).toBe(item.height / 10);
     }
   );
 
@@ -138,7 +141,7 @@ describe('가구별 자동 방향과 차량 추천', () => {
   it('세운 책상 위에는 적층하지 않고 기본 방향인 책상만 받침으로 쓴다', () => {
     const plan = truckEstimate([
       { ...desk, width: 1100, depth: 650, quantity: 2 },
-      { ...bed, width: 1050, depth: 1100, height: 1300 },
+      { ...bed, width: 1050, depth: 1100, height: 1300, maxTopLoadG: 0 },
       { ...sofa, label: 'PILLOW', width: 600, depth: 650, height: 300, weightG: 10000, quantity: 3 },
     ]);
     expect(plan.trucks).toEqual(oneTon);

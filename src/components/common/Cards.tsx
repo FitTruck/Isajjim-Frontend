@@ -7,6 +7,7 @@ import { Avatar } from './AccountUI';
 import { Icon } from './Icon';
 import ImageViewerModal from './ImageViewerModal';
 import { MobileHeader } from './MobileUI';
+import { RemotePhoto, useRetry } from './RemotePhoto';
 import { font } from './typography';
 
 interface ScreenProps {
@@ -112,22 +113,24 @@ export function Notice({ children }: { children: string }) {
   return <Text style={styles.notice}>{children}</Text>;
 }
 
-export function PhotoStrip({ urls }: { urls: string[] }) {
+/** onExpired는 사진이 열리지 않을 때 새 주소를 받아 온다. */
+export function PhotoStrip({ urls, onExpired }: { urls: string[]; onExpired: () => unknown }) {
+  const retry = useRetry(onExpired);
   const [current, setCurrent] = useState<number | null>(null);
   if (!urls.length) return null;
   return (
     <>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.photos}>
         {urls.map((uri, i) => (
-          <Pressable key={uri + i} accessibilityRole="button" accessibilityLabel={`사진 ${i + 1} 크게 보기`} onPress={() => setCurrent(i)}>
-            <Image source={{ uri }} style={styles.photo} contentFit="cover" enforceEarlyResizing />
+          <Pressable key={i} accessibilityRole="button" accessibilityLabel={`사진 ${i + 1} 크게 보기`} onPress={() => setCurrent(i)}>
+            <RemotePhoto uri={uri} onFail={retry} style={styles.photo} contentFit="cover" enforceEarlyResizing />
           </Pressable>
         ))}
       </ScrollView>
       {current != null && (
         <ImageViewerModal
           visible initialIndex={current} count={urls.length} onClose={() => setCurrent(null)}
-          renderImage={(i, width, height) => <Image source={{ uri: urls[i] }} accessible accessibilityLabel={`사진 ${i + 1}`} style={{ width, height }} contentFit="contain" />}
+          renderImage={(i, width, height) => <RemotePhoto uri={urls[i]} onFail={retry} accessible accessibilityLabel={`사진 ${i + 1}`} style={{ width, height }} contentFit="contain" />}
         />
       )}
     </>

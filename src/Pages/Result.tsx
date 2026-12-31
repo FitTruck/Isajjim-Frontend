@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import { Image } from 'expo-image';
-import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import api from '../api/axiosInstance';
 import { RootStackParamList } from '../types/navigation';
 import { useEstimate } from '../context/EstimateContext';
@@ -14,6 +14,7 @@ import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
 import { emptyPhotoNotice } from '../components/ResultPage/emptyPhotos';
 import PhotoPager from '../components/MainPage/PhotoPager';
+import InventoryGroups from '../components/ResultPage/InventoryGroups';
 import InventoryList from '../components/ResultPage/InventoryList';
 import InventoryPhoto from '../components/ResultPage/InventoryPhoto';
 import { entriesByPhoto } from '../components/ResultPage/observations';
@@ -22,9 +23,13 @@ import type { BoxType } from '../packing/boxSpecs';
 import {
   addedBox, Entry, InventoryImage, Row, rowsFor, truckLabel,
 } from '../components/ResultPage/inventory';
+import { useFreshPhotos } from '../components/EstimatePage/useFreshPhotos';
+import { photoKey } from '../utils/photoUrl';
 import { useTruckEstimate } from '../components/ResultPage/useTruckEstimate';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
+
+const FADE = 16;
 
 export default function Result({ navigation }: Props) {
   const { requestData, setRequestData } = useEstimate();
@@ -45,6 +50,7 @@ export default function Result({ navigation }: Props) {
   const images: InventoryImage[] = requestData?.analysisResult?.data?.images ?? [];
   const entries = useMemo(() => images.flatMap(img => img.furnitureList ?? []), [images]);
   const views = useMemo(() => entriesByPhoto(images), [images]);
+  const { urls, refresh: refreshPhotos } = useFreshPhotos(estimateId, images);
   const hasItems = entries.some(entry => entry.quantity > 0);
   const savedPlan = requestData?.loadPlan;
   const boxType = requestData?.boxType;
@@ -54,6 +60,7 @@ export default function Result({ navigation }: Props) {
     enabled: reviewing, saved: savedPlan, entries, boxType, modelVersion,
   });
   const rows = rowsFor(grouped ? entries : views[current]?.furnitureList ?? [], grouped, true);
+  const Inventory = grouped ? InventoryGroups : InventoryList;
   const hasBoxes = entries.some(entry => entry.type === 'box');
   const renamed = entries.some(entry => entry.displayName);
   const emptyNotice = emptyPhotoNotice(views);
@@ -173,46 +180,50 @@ export default function Result({ navigation }: Props) {
         })}
       </View>
       {!!emptyNotice && <Text accessibilityRole="alert" style={styles.emptyNotice}>{emptyNotice}</Text>}
-      <ScrollView
-        ref={scroll} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scroll}
-      >
-        {!grouped && (
-          <PhotoPager
-            count={images.length}
-            onChange={index => { setCurrent(index); setSelected(null); }}
-            renderPhoto={(index, width) => (
-              <InventoryPhoto
-                width={width}
-                label={`${index + 1}번째 사진`}
-                image={views[index]}
-                local={photos.find(photo => photo.firebaseUri === images[index].imageUrl) ?? photos[index]}
-                selected={selected}
-                onSelect={select}
-              />
+      <View style={styles.scrollArea}>
+        <ScrollView
+          ref={scroll} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}
+        >
+          {!grouped && (
+            <PhotoPager
+              count={images.length}
+              onChange={index => { setCurrent(index); setSelected(null); }}
+              renderPhoto={(index, width) => (
+                <InventoryPhoto
+                  width={width}
+                  label={`${index + 1}번째 사진`}
+                  image={{ ...views[index], imageUrl: urls[index] }}
+                  local={photos.find(photo => photo.firebaseUri === photoKey(images[index].imageUrl)) ?? photos[index]}
+                  onExpired={refreshPhotos}
+                  selected={selected}
+                  onSelect={select}
+                />
+              )}
+            />
+          )}
+          <View style={styles.list}>
+            {!grouped && rows.some(row => (row.entries[0].evidence?.observations.length ?? 0) > 1) && (
+              <Text style={styles.notice}>같은 짐은 여러 장에 찍혀도 한 번만 세요.</Text>
             )}
-          />
-        )}
-        <View style={styles.list}>
-          {!grouped && rows.some(row => (row.entries[0].evidence?.observations.length ?? 0) > 1) && (
-            <Text style={styles.notice}>같은 짐은 여러 장에 찍혀도 한 번만 세요.</Text>
-          )}
-          <InventoryList
-            rows={rows} selected={selected} onSelect={select}
-            onChange={changeQuantity} busy={busy} grouped={grouped} autoFocusId={added}
-            onRename={(row, value) => patchEntries(row.entries, { displayName: value })}
-          />
-          <Pressable accessibilityRole="button" style={styles.add} onPress={addItem}>
-            <Image source={require('../../assets/figma/20618733bb0ca94c.svg')} style={{ width: 24, height: 24 }} />
-            <Text style={styles.label}>추가</Text>
-          </Pressable>
-          {renamed && (
-            <Text style={styles.notice}>
-              {hasBoxes && '추가한 짐은 박스 단위로 계산해요. '}수정한 이름은 현재 견적 화면에서만 표시돼요.
-            </Text>
-          )}
-        </View>
-      </ScrollView>
+            <Inventory
+              rows={rows} selected={selected} onSelect={select}
+              onChange={changeQuantity} busy={busy} grouped={grouped} autoFocusId={added}
+              onRename={(row, value) => patchEntries(row.entries, { displayName: value })}
+            />
+            <Pressable accessibilityRole="button" style={styles.add} onPress={addItem}>
+              <Image source={require('../../assets/figma/20618733bb0ca94c.svg')} style={{ width: 24, height: 24 }} />
+              <Text style={styles.label}>추가</Text>
+            </Pressable>
+            {renamed && (
+              <Text style={styles.notice}>
+                {hasBoxes && '추가한 짐은 박스 단위로 계산해요. '}수정한 이름은 현재 견적 화면에서만 표시돼요.
+              </Text>
+            )}
+          </View>
+        </ScrollView>
+        <LinearGradient colors={['#fff', '#ffffff00']} style={styles.fade} pointerEvents="none" />
+      </View>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <View style={styles.footer} pointerEvents={busy ? 'none' : 'auto'}>
         <PrimaryButton label="다음" disabled={!hasItems} onPress={() => setReview(true)} />
@@ -253,7 +264,7 @@ export default function Result({ navigation }: Props) {
         <Modal transparent statusBarTranslucent animationType="fade" onRequestClose={() => setClosing(false)}>
           <View style={[styles.overlay, { paddingBottom: Math.max(10, bottom) }]}>
             <Pressable accessibilityLabel="닫기" style={StyleSheet.absoluteFill} onPress={() => setClosing(false)} />
-            <BlurView tint="light" intensity={60} style={styles.sheet}>
+            <View style={styles.sheet}>
               <View style={{ gap: 8 }}>
                 <Text style={styles.title}>견적 작성을 종료할까요?</Text>
                 <Text style={styles.description}>
@@ -272,7 +283,7 @@ export default function Result({ navigation }: Props) {
                   <Text style={[styles.label, { color: '#666' }]}>작성 화면으로 돌아가기</Text>
                 </Pressable>
               </View>
-            </BlurView>
+            </View>
           </View>
         </Modal>
       )}
@@ -294,7 +305,10 @@ const styles = StyleSheet.create({
   tabText: { color: '#444', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
   chosenText: { color: '#000', fontFamily: 'Pretendard-SemiBold' },
   emptyNotice: { marginTop: 8, marginHorizontal: 16, padding: 12, borderRadius: 16, backgroundColor: '#FFF0EC', color: '#AE381C', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 22, letterSpacing: -0.15 },
-  scroll: { paddingTop: 16, paddingBottom: 10, gap: 8 },
+  scrollArea: { flex: 1 },
+  // 스크롤한 사진이 탭 바로 아래에서 직각으로 잘려 보이지 않게 흐려지며 사라지게 한다.
+  fade: { position: 'absolute', top: 0, left: 0, right: 0, height: FADE },
+  scroll: { paddingTop: FADE, paddingBottom: 10, gap: 8 },
   list: { gap: 12, paddingHorizontal: 16 },
   footer: { paddingVertical: 8, paddingHorizontal: 16 },
   add: { height: 52, flexDirection: 'row', gap: 8, backgroundColor: '#0000000d', alignItems: 'center', justifyContent: 'center', borderRadius: 26 },
@@ -303,7 +317,8 @@ const styles = StyleSheet.create({
   error: { fontFamily: 'Pretendard-Regular', fontSize: 15, color: '#a22100', textAlign: 'center' },
   empty: { flex: 1, padding: 16, justifyContent: 'center', gap: 20 },
   overlay: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 10, backgroundColor: '#0003' },
-  sheet: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: 16, paddingTop: 32, gap: 20, borderRadius: 40, overflow: 'hidden', backgroundColor: '#FFFFFFCC', boxShadow: '0 8px 48px #0004' },
+  // 안드로이드에서는 뒤 화면이 흐려지지 않아, 반투명하면 아래 '다음' 버튼이 비친다.
+  sheet: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: 16, paddingTop: 32, gap: 20, borderRadius: 40, backgroundColor: '#fff', boxShadow: '0 8px 48px #0004' },
   title: { color: '#000', fontSize: 24, lineHeight: 32, fontFamily: 'Pretendard-SemiBold', letterSpacing: -0.24, textAlign: 'center' },
   description: { fontFamily: 'Pretendard-Regular', fontSize: 17, lineHeight: 24, letterSpacing: -0.17, color: '#666', textAlign: 'center' },
   cancel: { height: 52, justifyContent: 'center', alignItems: 'center' },

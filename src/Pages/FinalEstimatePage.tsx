@@ -1,15 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types/navigation';
-import { type RequestData, useEstimate } from '../context/EstimateContext';
+import { type LocationInfo, type RequestData, useEstimate } from '../context/EstimateContext';
 import { MobileHeader, PrimaryButton } from '../components/common/MobileUI';
-import { LocationRow, PhotoStrip } from '../components/common/Cards';
-import { curtainNotice, rowsFor, truckLabel } from '../components/ResultPage/inventory';
+import { font } from '../components/common/typography';
+import { truckLabel } from '../components/ResultPage/inventory';
 import { PackingPreview } from '../components/ResultPage/PackingPreview';
-import TransportSummary from '../components/ResultPage/TransportSummary';
 import { BOX_SPECS } from '../packing/boxSpecs';
 import { canReview } from '../components/UserSelectPage/moveDetails';
 import { clearMoveDraft } from '../components/UserSelectPage/moveDraft';
@@ -20,14 +18,50 @@ import { fullDayText } from '../utils/moveText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FinalEstimate'>;
 
-function CardHeader({ title, onEdit }: { title: string; onEdit: () => void }) {
+function CardHeader({ title, editLabel = `${title} 정보 수정`, onEdit }: { title: string; editLabel?: string; onEdit: () => void }) {
   return (
     <View style={styles.row}>
       <Text style={styles.cardTitle}>{title}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${title} 정보 수정`} onPress={onEdit}
+      <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit}
         style={({ pressed }) => [styles.edit, pressed && styles.pressed]} hitSlop={6}>
         <Text style={styles.editText}>정보 수정</Text>
       </Pressable>
+    </View>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.info}>
+      <Text style={font(15, 22, 'Regular', '#666')}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+    </View>
+  );
+}
+
+const known = (value: boolean | null | undefined, yes: string, no: string) => value == null ? '확인 필요' : value ? yes : no;
+const ladder = { REQUIRED: '필요', NOT_REQUIRED: '불필요' } as const;
+
+function Place({ location, departure }: { location: LocationInfo; departure?: boolean }) {
+  const { address, detailAddress, elevator, parking, ladderTruck } = location;
+  const features = [
+    `엘리베이터 ${known(elevator, '있음', '없음')}`,
+    `트럭 주차 ${known(parking, '가능', '불가능')}`,
+    `사다리차 ${ladder[ladderTruck as keyof typeof ladder] ?? '확인 필요'}`,
+  ];
+  return (
+    <View style={styles.place}>
+      <View style={styles.placeLabel}>
+        <View style={[styles.marker, departure && styles.departure]} />
+        <Text style={font(15, 20, 'SemiBold')}>{departure ? '출발지' : '도착지'}</Text>
+      </View>
+      <View style={styles.address}>
+        <Text style={font(18, 26, 'Medium')}>{address}</Text>
+        {!!detailAddress && <Text style={font(15, 22, 'Regular', '#666')}>{detailAddress}</Text>}
+      </View>
+      <View style={styles.tags}>
+        {features.map(text => <Text key={text} style={styles.tag}>{text}</Text>)}
+      </View>
     </View>
   );
 }
@@ -36,16 +70,11 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
   const { requestData, setRequestData, setSubmitted } = useEstimate();
   const draft = requestData?.estimateId === route.params?.estimateId ? requestData : null;
   const { estimateId, startLocation, endLocation, movingDate, movingTimes, loadPlan } = draft ?? {};
-  const [expanded, setExpanded] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
   const attempted = useRef<RequestData | null>(null);
 
-  const photos = (draft?.analysisResult?.data.images ?? []).map(image => image.imageUrl).filter(Boolean);
-  const entries = loadPlan?.cargo ?? [];
-  const curtain = loadPlan && curtainNotice(loadPlan);
-  const rows = useMemo(() => rowsFor(entries, true), [entries]);
   const trucks = loadPlan?.trucks ?? [];
   const box = loadPlan?.box;
 
@@ -97,57 +126,36 @@ export default function FinalEstimatePage({ navigation, route }: Props) {
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}
           pointerEvents={submitting ? 'none' : 'auto'}>
-          <View style={styles.intro}>
-            <Text style={styles.title}>이사 정보를 확인해 주세요</Text>
-            <Text style={styles.note}>입력한 내용을 확인하고 견적을 요청해 주세요</Text>
-          </View>
-          <View style={styles.card}>
+          <Text style={styles.title}>이사 정보를 확인해 주세요</Text>
+          <View style={[styles.card, styles.places]}>
             <CardHeader title="이사 장소" onEdit={() => edit('departure')} />
-            <View>
-              {startLocation && <LocationRow location={startLocation} departure />}
-              {endLocation && <LocationRow location={endLocation} />}
-            </View>
+            {startLocation && <Place location={startLocation} departure />}
+            {startLocation && endLocation && <View style={styles.separator} />}
+            {endLocation && <Place location={endLocation} />}
           </View>
-          <View style={styles.card}>
+          <View style={[styles.card, styles.infoCard]}>
             <CardHeader title="이사 희망 일정" onEdit={() => edit('date')} />
-            <View style={styles.lines}>
-              <Text style={styles.value}>{fullDayText(movingDate) || '-'}</Text>
-              <Text style={styles.sub}>{movingTimes?.join(' · ')}</Text>
-              <Text style={styles.caption}>견적서에는 날짜만 전송돼요. 희망 시간은 업체와 협의해 주세요.</Text>
-            </View>
-          </View>
-          <View style={styles.card}>
-            <CardHeader title="이삿짐" onEdit={() => navigation.popTo('Result')} />
-            <View style={styles.lines}>
-              <Text style={styles.sub}>예상 운반 차량</Text>
-              <Text style={styles.value}>{trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join(' · ') || '업체 확인 필요'}</Text>
-              <Text style={styles.caption}>{curtain ?? '실제 필요한 차량은 이사업체에서 확인 후 결정해요'}</Text>
-              {loadPlan && <TransportSummary estimate={loadPlan} />}
-              {!!box?.quantity && <Text style={styles.value}>{BOX_SPECS[box.type].name} 박스 {box.quantity}개</Text>}
-              {!!loadPlan?.clothing.boxes.length && (
-                <Text style={styles.caption}>옷 포장 {loadPlan.clothing.boxes.length}개는 실측 전 추정치이며 무게는 확인되지 않았어요.</Text>
+            <View>
+              <Row label="날짜" value={fullDayText(movingDate) || '-'} />
+              {!!movingTimes?.length && (
+                <>
+                  <View style={styles.separator} />
+                  <Row label="희망 시간" value={movingTimes.join(' · ')} />
+                </>
               )}
             </View>
-            <View style={styles.separator} />
-            <View style={styles.row}>
-              <Text style={styles.sectionTitle}>적재 목록</Text>
-              <Text style={styles.note}>{rows.length}종 · {rows.reduce((total, item) => total + item.quantity, 0)}개</Text>
+          </View>
+          <View style={[styles.card, styles.infoCard]}>
+            <CardHeader title="이삿짐 정보" editLabel="이삿짐 정보 수정" onEdit={() => navigation.popTo('Result')} />
+            <View>
+              <Row label="필요한 트럭" value={trucks.map(t => `${truckLabel(t.type)} ${t.quantity}대`).join(' · ') || '업체 확인 필요'} />
+              {!!box?.quantity && (
+                <>
+                  <View style={styles.separator} />
+                  <Row label="필요한 박스" value={`${BOX_SPECS[box.type].name} ${box.quantity}개`} />
+                </>
+              )}
             </View>
-            {(expanded ? rows : rows.slice(0, 4)).map(row => (
-              <View style={styles.row} key={row.name}>
-                <Text style={styles.item}>{row.name}</Text>
-                <Text style={styles.count}>{row.quantity}개</Text>
-              </View>
-            ))}
-            {expanded && <PhotoStrip urls={photos} />}
-            <Pressable
-              accessibilityRole="button" accessibilityState={{ expanded }}
-              style={[styles.row, styles.more]} onPress={() => setExpanded(!expanded)}
-            >
-              <Text style={styles.moreText}>{expanded ? '이삿짐 접기' : '이삿짐 전체 보기'}</Text>
-              <Image source={require('../../assets/figma/4e4933bd4187dab1.svg')}
-                style={[styles.chevron, expanded && styles.up]} />
-            </Pressable>
           </View>
           {loadPlan && <PackingPreview plan={loadPlan} />}
         </ScrollView>
@@ -165,7 +173,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f6f6f6' },
   body: { flex: 1, width: '100%', alignSelf: 'center', maxWidth: 600 },
   content: { paddingHorizontal: 16, paddingVertical: 16, gap: 16 },
-  intro: { gap: 6 },
   title: { fontFamily: 'Pretendard-SemiBold', fontSize: 24, lineHeight: 32, letterSpacing: -0.24 },
   card: { padding: 16, gap: 16, backgroundColor: '#fff', borderRadius: 20 },
   cardTitle: { fontFamily: 'Pretendard-SemiBold', fontSize: 20, lineHeight: 28, letterSpacing: -0.2 },
@@ -173,19 +180,18 @@ const styles = StyleSheet.create({
   edit: { backgroundColor: '#0000000d', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
   pressed: { opacity: 0.55 },
   editText: { color: '#444', fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
-  lines: { gap: 4 },
-  caption: { fontFamily: 'Pretendard-Regular', fontSize: 13, lineHeight: 18, color: '#666', letterSpacing: -0.13 },
-  value: { fontFamily: 'Pretendard-Medium', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
-  note: { color: '#666', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
-  sub: { color: '#444', fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15 },
-  sectionTitle: { fontFamily: 'Pretendard-SemiBold', fontSize: 18, lineHeight: 26, letterSpacing: -0.18 },
+  places: { gap: 20, paddingBottom: 20 },
+  place: { gap: 12 },
+  placeLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  marker: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff480e' },
+  departure: { borderWidth: 3, borderColor: '#ff480e', backgroundColor: '#fff' },
+  address: { gap: 4 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tag: { ...font(13, 18, 'Medium', '#444'), backgroundColor: '#f6f6f6', borderRadius: 8, overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 5 },
+  infoCard: { gap: 4, paddingBottom: 4 },
+  info: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 16 },
+  infoValue: { ...font(17, 24, 'SemiBold'), flex: 1, textAlign: 'right' },
   separator: { height: 1, backgroundColor: '#0000000d' },
-  item: { flex: 1, fontFamily: 'Pretendard-Regular', fontSize: 16, lineHeight: 24, color: '#444', letterSpacing: -0.16 },
-  count: { fontFamily: 'Pretendard-Regular', fontSize: 16, lineHeight: 24, letterSpacing: -0.16 },
-  more: { marginHorizontal: -16, paddingHorizontal: 16, borderTopColor: '#0000000d', borderTopWidth: 1, paddingTop: 16 },
-  moreText: { fontFamily: 'Pretendard-Medium', fontSize: 15, lineHeight: 20, color: '#666' },
-  chevron: { width: 20, height: 20 },
-  up: { transform: [{ rotate: '-90deg' }] },
   footer: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
   error: { color: '#b52f00', fontFamily: 'Pretendard-Medium', textAlign: 'center', fontSize: 14 },
 });

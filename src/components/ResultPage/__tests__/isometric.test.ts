@@ -34,7 +34,7 @@ describe('그림에서 가구를 그리는 순서', () => {
 
   it('모든 가구 모양에서 앞쪽 부품이 뒤쪽 부품을 가린다', () => {
     for (const shape of SHAPES) {
-      expectVisible(buildParts(shape, 180, 90, 80).filter(part => !part.round));
+      expectVisible(buildParts(shape, 180, 90, 80));
     }
   });
 

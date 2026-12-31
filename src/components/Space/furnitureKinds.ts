@@ -1,0 +1,73 @@
+import type { Shape } from './furnitureShapes';
+
+export type ImageFace = 'front' | 'side' | 'top';
+
+interface Kind {
+  /** 이미지를 입힐 모양. cutout은 배경이 투명한 정면과 옆면 이미지를 십자로 세운다. */
+  shape: Shape | 'cutout';
+  /** 이미지가 없는 면과 이미지를 불러오기 전에 칠하는 색 */
+  fill: string;
+  line: string;
+  /** 뒷면에도 정면 이미지를 쓴다. */
+  sameBack?: boolean;
+  labels: string;
+}
+
+const kinds = {
+  sofa: { shape: 'sofa', fill: '#8FA3A8', line: '#64787D', labels: 'SOFA SOFA_BED LOVESEAT FUTON CHAISE_LONGUE' },
+  armchair: { shape: 'sofa', fill: '#D59A6A', line: '#9C6A40', labels: 'ARMCHAIR RECLINER' },
+  chair: {
+    shape: 'chair',
+    fill: '#D9AE78',
+    line: '#A87A44',
+    labels: 'CHAIR ROCKING_CHAIR FOLDING_CHAIR DECK_CHAIR HIGHCHAIR',
+  },
+  stool: { shape: 'table', fill: '#E8C795', line: '#B98F57', labels: 'STOOL STEP_STOOL FOOTSTOOL OTTOMAN BENCH' },
+  bed: { shape: 'bed', fill: '#D9AE78', line: '#A08A6A', labels: 'BED CRIB' },
+  bunkBed: { shape: 'bunkBed', fill: '#E8C795', line: '#B98F57', labels: 'BUNK_BED' },
+  mattress: { shape: 'block', fill: '#EFEAE0', line: '#B9B2A2', labels: 'MATTRESS' },
+  table: { shape: 'table', fill: '#D9AE78', line: '#A87A44', labels: 'TABLE DINING_TABLE COFFEE_TABLE KITCHEN_TABLE' },
+  desk: { shape: 'table', fill: '#F4F1EB', line: '#B8B0A2', labels: 'DESK' },
+  wardrobe: { shape: 'block', fill: '#96674A', line: '#623E2A', labels: 'WARDROBE ARMOIRE LOCKER' },
+  cabinet: { shape: 'block', fill: '#F4F1EB', line: '#B8B0A2', labels: 'CUPBOARD CABINET' },
+  drawers: { shape: 'block', fill: '#D9AE78', line: '#A87A44', labels: 'DRESSER DRAWER FILE_CABINET NIGHTSTAND' },
+  shelf: { shape: 'block', fill: '#D9AE78', line: '#A87A44', labels: 'BOOKCASE SHELF' },
+  piano: { shape: 'piano', fill: '#3A2A22', line: '#1F1511', labels: 'PIANO' },
+  fridge: { shape: 'block', fill: '#DDE1E4', line: '#8C969D', labels: 'REFRIGERATOR' },
+  washer: { shape: 'block', fill: '#EEF1F3', line: '#AAB3BA', labels: 'AUTOMATIC_WASHER WASHER_DRYER DISHWASHER' },
+  oven: { shape: 'block', fill: '#4A5259', line: '#22282C', labels: 'OVEN STOVE MICROWAVE_OVEN TOASTER_OVEN' },
+  aircon: { shape: 'block', fill: '#F0F1F1', line: '#AAB3BA', labels: 'AIR_CONDITIONER' },
+  tv: { shape: 'tv', fill: '#2A2F34', line: '#14181B', labels: 'TELEVISION_SET TV COMPUTER_MONITOR' },
+  fan: { shape: 'cutout', fill: '#E8EBED', line: '#AAB3BA', labels: 'FAN' },
+  plant: { shape: 'cutout', fill: '#6B9C6C', line: '#4F8058', labels: 'PLANT FLOWERPOT TREE' },
+  lamp: { shape: 'cutout', fill: '#F6E3B8', line: '#8A6A45', labels: 'LAMP TABLE_LAMP' },
+  mirror: { shape: 'block', fill: '#D9AE78', line: '#A87A44', labels: 'MIRROR' },
+  painting: { shape: 'block', fill: '#3B332D', line: '#241E1A', labels: 'PAINTING POSTER' },
+  box: { shape: 'block', fill: '#D2A673', line: '#9A7142', sameBack: true, labels: '' },
+  wrapped: { shape: 'block', fill: '#7E93A6', line: '#566B7E', sameBack: true, labels: '' },
+} satisfies Record<string, Kind>;
+
+export type FurnitureKind = keyof typeof kinds;
+export const FURNITURE_KINDS: Record<FurnitureKind, Kind> = kinds;
+
+const kindOfLabel = new Map(
+  (Object.keys(kinds) as FurnitureKind[]).flatMap(kind =>
+    kinds[kind].labels
+      .split(' ')
+      .filter(Boolean)
+      .map(label => [label, kind] as const),
+  ),
+);
+
+interface Item {
+  label: string;
+  type?: string | null;
+  transportChoice?: string;
+}
+
+/** 목록에 없는 물건과 분해하거나 접은 짐은 포장한 짐으로 그린다. */
+export function kindOf({ label, type, transportChoice }: Item): FurnitureKind {
+  if (type === 'box') return 'box';
+  if (transportChoice && !['WHOLE', 'ALLOW_SIDE', 'FLAT_MIRROR'].includes(transportChoice)) return 'wrapped';
+  return kindOfLabel.get(label) ?? 'wrapped';
+}

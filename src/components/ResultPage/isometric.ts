@@ -7,6 +7,9 @@ const EPSILON = 0.02;
 
 export const project = (x: number, y: number, z: number): [number, number] => [(x - z) * cos30, (x + z) / 2 - y];
 
+/** 그림은 (1, 1, 1) 방향에서 본 모습이다. */
+export const facesViewer = ([x, y, z]: readonly [number, number, number]) => x + y + z > EPSILON;
+
 export const boundsOf = ({ x, y, z, width, height, depth }: Placement): Bounds => ({
   x0: x - width / 2, x1: x + width / 2, y0: y, y1: y + height, z0: z - depth / 2, z1: z + depth / 2,
 });

@@ -42,9 +42,9 @@ const booked = (patch: Partial<QuoteRequest>, quote = {}): QuoteRequest => ({
 });
 const paid = { paidAmount: 1000, unpaidAmount: 0, refundAmount: 0, confirming: false };
 
-function render(move?: Move, failed = false) {
+function render(move?: Move, failed = false, params: object = { estimateId: 1 }) {
   Object.assign(mockState, { move, failed });
-  const route = { params: { estimateId: 1 } };
+  const route = { params };
   return renderToStaticMarkup(React.createElement(EstimateDetailPage, { navigation: {}, route }));
 }
 
@@ -119,6 +119,25 @@ describe('견적 상세', () => {
     expect(html).toContain('1,000원');
     expect(html).toContain('채팅하기');
     expect(html).not.toContain('결제 정보');
+  });
+
+  it('업체를 고르기 전에만 견적 요청을 취소할 수 있다', () => {
+    const waiting = { status: 'OPEN', acceptingQuotes: true } as const;
+    for (const request of [booked(waiting, { status: 'SENT' }), booked({ ...waiting, quotes: [] })]) {
+      const html = render({ estimate, request });
+      expect(html).toContain('견적 요청 취소하기');
+      expect(html).not.toMatch(/예약 취소하기|결제 취소하기/);
+    }
+    expect(render({ estimate, request: booked({}) })).not.toContain('견적 요청 취소하기');
+  });
+
+  it('업체를 고르기 전에 취소한 견적은 이어서 작성할 수 있다', () => {
+    const canceled = booked({ status: 'CANCELED', canceledBy: 'CUSTOMER', quotes: [] });
+    expect(render({ estimate, request: canceled })).toContain('[이어서 작성하기]');
+    // 알림으로 연 지난 요청은 이미 다시 요청한 견적일 수 있다.
+    expect(render({ estimate, request: canceled }, false, { quoteRequestId: 10 })).not.toContain('이어서 작성하기');
+    const reservation = booked({ status: 'CANCELED', canceledBy: 'CUSTOMER' }, { status: 'CANCELED' });
+    expect(render({ estimate, request: reservation })).not.toContain('이어서 작성하기');
   });
 
   it('처음부터 읽지 못하면 오류를, 보던 내용이 있으면 내용과 안내를 함께 보여 준다', () => {

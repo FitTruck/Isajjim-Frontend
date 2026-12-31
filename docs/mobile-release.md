@@ -35,6 +35,7 @@ macOS에서는 `openssl base64 -A -in <파일경로> | pbcopy`로 Base64 값을 
 
 - Android는 Play Console에 앱을 만들고 테스트 그룹을 설정합니다. 신규 앱은 [첫 빌드를 콘솔에서 직접 업로드](https://docs.fastlane.tools/actions/upload_to_play_store/)한 후 API 배포를 사용합니다.
 - iOS는 App Store Connect 앱과 Apple Developer의 App ID, 배포 인증서, 프로비저닝 프로파일이 같은 팀에 속해야 합니다. CI가 프로파일에서 팀 ID와 UUID를 읽습니다.
+- iOS 빌드와 업로드는 인텔 맥(`macos-26-intel`)에서 실행합니다. 애플 칩 러너(`macos-26`)가 부족해 배정받지 못하고 취소되기 때문입니다. 빌드는 최대 120분까지 걸릴 수 있습니다.
 - 앱 표시 버전은 `app.json`의 `expo.version`입니다. 기본 빌드 번호는 각 플랫폼의 GitHub 실행 순번에 1을 더한 값입니다. 재실행하면 순번이 같습니다. 이미 스토어에 등록한 번호가 더 크면 `build_number`에 새 번호를 직접 입력합니다. 수동 지정은 다음 실행의 자동 번호에 영향을 주지 않습니다.
 
 ## 로컬 확인
@@ -101,3 +102,9 @@ MOBILE_BUILD_NUMBER=123 npm run build:ios -- release
 ```
 
 출시 전 두 기기에서 카메라와 사진 권한, 소셜 로그인 복귀, 대량 적재 계산, 채팅 및 푸시 수신을 확인합니다. 푸시는 두 플랫폼 모두 Firebase로 보냅니다. iOS는 Firebase 콘솔의 **프로젝트 설정 → 클라우드 메시징**에 APNs 인증 키(.p8)를 등록해야 수신됩니다.
+
+## TestFlight 의견을 이슈로 옮기기
+
+**TestFlight 의견을 이슈로 옮기기** 워크플로가 매시간 새 의견과 앱 꺼짐을 확인해 `testflight` 라벨이 붙은 이슈를 만듭니다. 바로 확인하려면 `dev`에서 수동으로 실행합니다. `testflight` 환경의 App Store Connect 키를 함께 사용하므로, 이 환경에 승인자를 지정하면 매시간 승인이 필요합니다.
+
+저장소가 공개되어 있어 화면 캡처, 앱 꺼짐 기록, 테스터 이름과 이메일은 옮기지 않습니다. 의견 속 이메일과 긴 번호는 가리지만 이름이나 주소는 걸러 내지 못합니다. 테스터에게 의견에 개인정보를 적지 않도록 안내하세요. 같은 의견을 다시 만들지 않도록 이슈 본문 첫 줄의 표시는 지우지 마세요.

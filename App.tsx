@@ -1,4 +1,5 @@
 import './src/utils/defaultFont';
+import { initErrorReporting } from './src/monitoring/errorReporting';
 import './src/utils/decorativeImages';
 import { getStateFromPath as parsePath, NavigationContainer, type LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -21,7 +22,7 @@ import Result from './src/Pages/Result';
 import MyEstimate from './src/Pages/MyEstimate';
 import MyChat from './src/Pages/MyChat';
 import SimulationTest from './src/Pages/SimulationTest';
-import Main from './src/Pages/Main';
+import MobileHome from './src/components/Home/MobileHome';
 import LoginPage from './src/Pages/LoginPage';
 import AuthCallbackPage from './src/Pages/AuthCallbackPage';
 import AuthFailedPage from './src/Pages/AuthFailedPage';
@@ -54,6 +55,8 @@ import PrivacyPolicyPage from './src/Pages/PrivacyPolicyPage';
 
 import { RootStackParamList } from './src/types/navigation';
 
+initErrorReporting();
+
 const PRETENDARD_FONTS = {
   'Pretendard-Thin':       require('./assets/fonts/Pretendard-Thin.otf'),
   'Pretendard-ExtraLight': require('./assets/fonts/Pretendard-ExtraLight.otf'),
@@ -67,6 +70,9 @@ const PRETENDARD_FONTS = {
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// 메뉴를 바꿀 때 화면이 옆에서 밀려오면 메뉴바의 움직임과 어긋나므로 제자리에서 바꾼다.
+const tabScreen = { animation: 'fade' } as const;
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(PRETENDARD_FONTS);
@@ -141,14 +147,14 @@ export default function App() {
             }}
           >
             <Stack.Screen name="Splash" component={SplashPage} />
-            <Stack.Screen name="Main" component={Main} />
+            <Stack.Screen name="Main" component={MobileHome} />
             <Stack.Screen name="Upload" component={UploadScreen} />
             <Stack.Screen name="UserSelect" component={UserSelect} />
             <Stack.Screen name="Result" component={Result} />
             <Stack.Screen name="FinalEstimate" component={FinalEstimatePage} />
             <Stack.Screen name="EstimateOffers" component={EstimateOffersPage} />
-            <Stack.Screen name="MyEstimate" component={MyEstimate} />
-            <Stack.Screen name="MyChat" component={MyChat} />
+            <Stack.Screen name="MyEstimate" component={MyEstimate} options={tabScreen} />
+            <Stack.Screen name="MyChat" component={MyChat} options={tabScreen} />
             <Stack.Screen name="ChatRoom" component={ChatRoom} />
             <Stack.Screen name="SimulationTest" component={SimulationTest} />
             <Stack.Screen name="Terms" component={TermsPage} />
@@ -156,7 +162,7 @@ export default function App() {
             <Stack.Screen name="PartnerSearch" component={PartnerSearchPage} />
             <Stack.Screen name="PartnerSelect" component={PartnerSelectPage} />
             <Stack.Screen name="PartnerApplication" component={PartnerApplicationPage} />
-            <Stack.Screen name="Settings" component={SettingsPage} />
+            <Stack.Screen name="Settings" component={SettingsPage} options={tabScreen} />
             <Stack.Screen name="PersonalInfo" component={PersonalInfoPage} />
             <Stack.Screen name="NotificationSettings" component={NotificationSettingsPage} />
             <Stack.Screen name="EstimateDetail" component={EstimateDetailPage} />

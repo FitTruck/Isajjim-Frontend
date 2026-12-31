@@ -1,9 +1,10 @@
 import type { TruckPlacement } from '../../binPacking/types';
 import { SimulationTruckResult, TruckType, TRUCK_DIMENSIONS } from '../../types/simulation';
 import type { Pin } from './BoxPins';
-import type { appearanceOf } from './furnitureShapes';
+import type { FurnitureKind } from './furnitureKinds';
+import { truckShape } from './truckShape';
 
-export type LoadedFurniture = ReturnType<typeof appearanceOf>;
+export type LoadedFurniture = FurnitureKind;
 
 const TRUCK_SPACING_GAP = 1.5;
 
@@ -15,6 +16,17 @@ export const truckOffset = (trucks: TruckPlacement[], index: number): number => 
   }
   return offset;
 };
+
+/** 적재함뿐 아니라 바퀴와 운전석까지 화면에 담을 범위. 단위는 m */
+export function sceneBox(types: TruckType[]) {
+  const sizes = types.map(type => TRUCK_DIMENSIONS[type]);
+  const shapes = types.map(type => truckShape(type));
+  const top = Math.max(...sizes.map(size => size.height));
+  const bottom = -Math.max(...shapes.map(shape => shape.ground)) / 100;
+  const rear = Math.max(...sizes.map(size => size.depth / 2));
+  const nose = -Math.max(...sizes.map((size, i) => size.depth / 2 + shapes[i].front / 100));
+  return { height: top - bottom, depth: rear - nose, y: (top + bottom) / 2, z: (rear + nose) / 2 };
+}
 
 export const baseIdOf = (instanceId: string): string => {
   const lastUnderscoreIdx = instanceId.lastIndexOf('_');
@@ -39,17 +51,17 @@ export function truckCounts(trucks: TruckPlacement[]): SimulationTruckResult[] {
 }
 
 export function viewCenter(trucks: TruckPlacement[], index: number, type: string, completed: boolean): [number, number, number] {
-  const dims = TRUCK_DIMENSIONS[type as keyof typeof TRUCK_DIMENSIONS] || TRUCK_DIMENSIONS['2.5ton'];
-
   if (completed && trucks.length > 1) {
     const firstTruckX = 0;
     const lastTruckX = truckOffset(trucks, trucks.length - 1);
     const centerX = (firstTruckX + lastTruckX) / 2;
-    return [centerX, dims.height / 2, 0];
+    const { y, z } = sceneBox(trucks.map(truck => truck.type as TruckType));
+    return [centerX, y, z];
   }
 
   const xOffset = truckOffset(trucks, index);
-  return [xOffset, dims.height / 2, 0];
+  const { y, z } = sceneBox([type in TRUCK_DIMENSIONS ? type as TruckType : '2.5ton']);
+  return [xOffset, y, z];
 }
 
 export const pinsFor = (trucks: TruckPlacement[], pins: Map<string, string> | undefined, visible: Set<string>): Pin[] =>
