@@ -35,13 +35,16 @@ final class GlassTabBarView: ExpoView, UITabBarDelegate {
 
   func update() {
     bar.tintColor = tint
-    if shownTabs.map(\.icon) != tabs.map(\.icon) {
-      bar.items = tabs.enumerated().map { index, tab in
-        UITabBarItem(title: tab.title, image: UIImage(named: tab.icon, in: Self.icons, with: nil)?.withRenderingMode(.alwaysTemplate), tag: index)
-      }
+    let rebuild = shownTabs.map(\.icon) != tabs.map(\.icon)
+    let items = rebuild ? tabs.enumerated().map { index, tab in
+      UITabBarItem(title: tab.title, image: UIImage(named: tab.icon, in: Self.icons, with: nil)?.withRenderingMode(.alwaysTemplate), tag: index)
+    } : bar.items ?? []
+    if shownTabs != tabs { zip(items, tabs).forEach { apply($1, to: $0) } }
+    // iOS 26에서는 메뉴를 붙인 뒤 글꼴을 바꾸면 글자가 아래로 밀리고 잘린다. 글꼴까지 정한 뒤에 붙인다.
+    if rebuild {
+      bar.items = items
       shownIndex = nil
     }
-    if shownTabs != tabs { bar.items?.enumerated().forEach { apply(tabs[$0], to: $1) } }
     shownTabs = tabs
     if pendingIndex == selectedIndex { clearPending() }
     // 연달아 누르면 앞서 누른 메뉴가 늦게 반영된다. 그때 선택을 바꾸면 마지막에 누른 메뉴에서 튕긴다.
