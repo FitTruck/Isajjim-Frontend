@@ -272,7 +272,7 @@ describe('여러 대로 나뉜 짐', () => {
     [{ SHELF: 1, CHAIR: 3, DESK: 3, BED: 3, TV: 1, MATTRESS: 3 }],
   ])('%j은 5톤 한 대에 싣는다', quantities => {
     const plan = truckEstimate(Object.entries(quantities).map(([label, quantity], index) => ({
-      furnitureId: index + 1, label, quantity,
+      furnitureId: index + 1, label, quantity, ...(label === 'BED' && { transportChoice: 'WHOLE' as const }),
     })));
     expect(plan.ready).toBe(true);
     expect(plan.trucks).toEqual([{ type: '5ton', quantity: 1 }]);

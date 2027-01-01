@@ -1,8 +1,9 @@
 import type { Entry } from '../../src/components/ResultPage/inventory';
-import type { Sample } from './samples';
+import { type Sample, wholeBed } from './samples';
 
 function furniture(label: string, width: number, depth: number, height: number) {
-  return { furnitureId: label, label, width, depth, height, quantity: 1 };
+  // 최저비용은 침대를 나누지 않을 때를 기준으로 구했다.
+  return { furnitureId: label, label, width, depth, height, quantity: 1, ...wholeBed(label) };
 }
 
 function sample(cargo: Entry[], quantity: number): Sample {

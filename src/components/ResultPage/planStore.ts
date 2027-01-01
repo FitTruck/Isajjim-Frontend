@@ -3,7 +3,7 @@ import { DEFAULT_TRUCK_COSTS, LOADING_RULE_VERSION } from '../../binPacking/cons
 import { BOX_SPEC_VERSION, type BoxType } from '../../packing/boxSpecs';
 import { CATEGORY_SIZE_VERSION } from '../../packing/categorySizes';
 import { PACKING_RULE_VERSION } from '../../packing/packSmallItems';
-import { TRANSPORT_RULE_VERSION } from '../../packing/transport';
+import { splitsBed, TRANSPORT_RULE_VERSION } from '../../packing/transport';
 import { runInSlices } from '../../utils/steps';
 import { type Entry, type LoadPlan, truckEstimateSteps } from './inventory';
 
@@ -90,17 +90,30 @@ const costsFor = (sent: LoadPlan['trucks']) =>
     ]),
   );
 
+// 이전에 보낸 견적은 침대를 통째로 싣고 박스를 3단까지만 쌓은 차량으로 계산돼 있다.
+const EARLIER_BOX_TOP_LOAD_G = 22000;
+const withWholeBeds = (entries: PlanInput['entries']) =>
+  entries.map(entry => (splitsBed(entry) ? { ...entry, transportChoice: 'WHOLE' as const } : entry));
+
 async function calculate(key: string, { entries, boxType, modelVersion, sentTrucks }: PlanInput, job: Job) {
   await restore();
   const found = storedPlan(key);
   if (found) return found;
-  const solve = (options: Parameters<typeof truckEstimateSteps>[3]) =>
-    runInSlices(truckEstimateSteps(entries, boxType, modelVersion, options), () => job.stopped);
+  const solve = (cargo: PlanInput['entries'], options: Parameters<typeof truckEstimateSteps>[3]) =>
+    runInSlices(truckEstimateSteps(cargo, boxType, modelVersion, options), () => job.stopped);
   // 보낸 차량과 같은 결과가 나올 때까지 차례로 계산한다. 추천 기준이 바뀌기 전에 여러 대로 보낸 견적도 있다.
-  const attempts = sentTrucks ? [{ truckCosts: costsFor(sentTrucks) }, { keepSplit: true }, {}] : [{}];
+  const attempts: Parameters<typeof solve>[] = sentTrucks
+    ? [
+        [entries, { truckCosts: costsFor(sentTrucks) }],
+        [withWholeBeds(entries), { boxTopLoadG: EARLIER_BOX_TOP_LOAD_G, keepSplit: true }],
+        [withWholeBeds(entries), { boxTopLoadG: EARLIER_BOX_TOP_LOAD_G }],
+        [withWholeBeds(entries), { boxTopLoadG: EARLIER_BOX_TOP_LOAD_G, truckCosts: costsFor(sentTrucks) }],
+        [entries, {}],
+      ]
+    : [[entries, {}]];
   let plan: LoadPlan | undefined;
-  for (const options of attempts) {
-    plan = await solve(options);
+  for (const [cargo, options] of attempts) {
+    plan = await solve(cargo, options);
     if (job.stopped || (plan && sentTrucks && carriedBy(plan, sentTrucks))) break;
   }
   if (plan && !job.stopped) store(key, plan);

@@ -5,7 +5,7 @@ import { truckEstimate, type Entry } from '../inventory';
 
 const desk = { furnitureId: 'd', label: 'DESK', quantity: 1, width: 1050, depth: 750, height: 700 };
 const sofa = { furnitureId: 's', label: 'SOFA', quantity: 1, width: 1500, depth: 900, height: 850 };
-const bed = { furnitureId: 'b', label: 'BED', quantity: 1, width: 1650, depth: 1900, height: 500 };
+const bed = { furnitureId: 'b', label: 'BED', quantity: 1, width: 1650, depth: 1900, height: 500, transportChoice: 'WHOLE' as const };
 const oneTon = [{ type: '1ton', quantity: 1 }];
 const upright = [Orientation.LWH, Orientation.WLH];
 
@@ -32,7 +32,7 @@ describe('가구별 자동 방향과 차량 추천', () => {
 
   it('높이를 바꿔 재배치할 때도 매트리스를 벽에 붙여 1톤의 작업 여유를 유지한다', () => {
     const plan = truckEstimate([
-      { ...bed, label: 'MATTRESS', width: 700, depth: 2000, height: 300 },
+      { ...bed, label: 'MATTRESS', transportChoice: undefined, width: 700, depth: 2000, height: 300 },
       { ...sofa, label: 'CHAIR', width: 850, depth: 1000, height: 1100 },
       { ...desk, label: 'COFFEE_TABLE', width: 1400, depth: 650, height: 350 },
       { ...desk, furnitureId: 'bench', label: 'BENCH', width: 1100, depth: 550, height: 500 },
@@ -47,7 +47,7 @@ describe('가구별 자동 방향과 차량 추천', () => {
   it('바닥 면적 순서로 배치할 때도 매트리스를 벽 쪽에 세운다', () => {
     const plan = truckEstimate([
       { ...bed, width: 900, depth: 2000, height: 900 },
-      { ...bed, furnitureId: 'm', label: 'MATTRESS', width: 700, depth: 2000, height: 250 },
+      { ...bed, furnitureId: 'm', label: 'MATTRESS', transportChoice: undefined, width: 700, depth: 2000, height: 250 },
       { ...bed, furnitureId: 'b2', width: 400, depth: 2000, height: 400 },
     ]);
     expect(plan.trucks).toEqual(oneTon);
@@ -119,7 +119,7 @@ describe('가구별 자동 방향과 차량 추천', () => {
     const plan = truckEstimate([
       { ...desk, width: 1550, depth: 850, height: 750 },
       { ...sofa, width: 1450, depth: 850, height: 900 },
-      { ...bed, label: 'MATTRESS', width: 1900, depth: 650, height: 250 },
+      { ...bed, label: 'MATTRESS', transportChoice: undefined, width: 1900, depth: 650, height: 250 },
       { ...sofa, furnitureId: 's2', width: 1600, depth: 700, height: 750 },
     ]);
     expect(plan.trucks).toEqual(oneTon);
@@ -166,7 +166,7 @@ describe('가구별 자동 방향과 차량 추천', () => {
       { ...desk, furnitureId: 'mirror', label: 'MIRROR', width: 750, depth: 40, height: 1150 },
       { ...desk, width: 1350, depth: 650, height: 750 },
       { ...sofa, width: 1300, height: 800 },
-      { ...bed, label: 'MATTRESS', width: 2000, depth: 1500, height: 150 },
+      { ...bed, label: 'MATTRESS', transportChoice: undefined, width: 2000, depth: 1500, height: 150 },
       { ...sofa, furnitureId: 's2', width: 1300, depth: 950, height: 700 },
       { ...desk, furnitureId: 'd2', width: 1350, depth: 850, height: 750 },
       { furnitureId: 'box', label: 'box', type: 'box', quantity: 1 },

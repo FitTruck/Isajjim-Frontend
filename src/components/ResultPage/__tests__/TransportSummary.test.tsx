@@ -29,10 +29,19 @@ describe('자동 선택한 가구 방향 안내', () => {
   it('같은 책상을 여러 자세로 실을 때 바닥에 대는 모서리마다 개수를 표시한다', () => {
     const html = summary([
       { ...sofa, label: 'DESK', width: 1500, depth: 900, height: 800, quantity: 3 },
-      { ...mattress, label: 'BED', width: 1000, depth: 1150, height: 1000 },
+      { ...mattress, label: 'BED', width: 1000, depth: 1150, height: 1000, transportChoice: 'WHOLE' },
     ]);
     expect(html).toContain('상판의 긴 모서리로 세우기 1개');
     expect(html).toContain('상판의 짧은 모서리로 세우기 2개');
+  });
+
+  it('나눠 싣는 침대는 두 부분과 방향을 알리고, 통째로 고정해도 요약에 남긴다', () => {
+    const bed = { ...mattress, label: 'BED', width: 1500, depth: 2000, height: 450 };
+    expect(summary([bed])).toContain('침대 1개 · 매트리스와 프레임 나눠 싣기 · 매트리스 1개 · 프레임 1개 · 긴 모서리로 세우기');
+    expect(summary([bed])).toContain('‘그대로 싣기’');
+    const whole = summary([{ ...bed, transportChoice: 'WHOLE' }]);
+    expect(whole).toContain('침대 1개 · 그대로 싣기');
+    expect(whole).not.toContain('프레임');
   });
 
   it('세울 수 없는 크기는 실제로 적재한 것처럼 표시하지 않는다', () => {
@@ -56,7 +65,7 @@ describe('거울을 세울 방향 안내', () => {
   it('후문과 평행하게 놓은 TV에는 긴 짐 옆 통로가 필요하다고 표시하지 않는다', () => {
     const html = summary([
       { ...mirror, label: 'TV', width: 1500, depth: 110, height: 850 },
-      { ...mirror, furnitureId: 2, label: 'BED', width: 1500, depth: 2000, height: 600 },
+      { ...mirror, furnitureId: 2, label: 'BED', width: 1500, depth: 2000, height: 600, transportChoice: 'WHOLE' },
     ]);
     expect(html).toContain('옆 간격은 5cm');
     expect(html).not.toContain('한쪽에 40cm');

@@ -6,7 +6,7 @@ import { findSupports } from '../../src/binPacking/support';
 import type { PlacedBox } from '../../src/binPacking/types';
 import type { LoadPlan } from '../../src/components/ResultPage/inventory';
 import { BOX_SPECS } from '../../src/packing/boxSpecs';
-import { BOX_HANDLING, BOX_TARE_G, handlingFor } from '../../src/packing/handling';
+import { BOX_HANDLING, BOX_TARE_G, boxedItem, handlingFor } from '../../src/packing/handling';
 import { toTruckItems } from '../../src/packing/transport';
 import type { Sample } from './samples';
 
@@ -15,7 +15,9 @@ export function verify({ entries, optimum, boxType }: Sample, plan: LoadPlan) {
   if (boxType) strictEqual(plan.box.type, boxType);
   const pending = new Map(toTruckItems(plan.transport.units).map(item => [item.id, item]));
   const copies = entries.flatMap(e => Array.from({ length: e.quantity }, (_, i) => e.furnitureId + '_' + i));
-  const source = plan.transport.units.filter(u => u.sourceId !== 'packed-box').map(u => u.id);
+  const loose = plan.transport.units.filter(u => u.sourceId !== 'packed-box');
+  // 나눠 싣는 짐은 부분이 여러 개여도 한 개로 센다.
+  const source = [...new Set(loose.map(u => u.sourceId + '_' + u.copyIndex))];
   const manualBoxes = entries.filter(e => e.type === 'box');
   const manual = manualBoxes.reduce((n, e) => n + e.quantity, 0);
   strictEqual(plan.box.quantity, manual + plan.boxes.length);
@@ -40,7 +42,8 @@ export function verify({ entries, optimum, boxType }: Sample, plan: LoadPlan) {
     for (const [i, p] of contents.entries()) {
       source.push(p.sourceId + '_' + p.copyIndex);
       const original = entries.find(e => e.furnitureId === p.sourceId)!;
-      totalG += original.weightG ?? handlingFor(original.label, original.type).weightG;
+      const size = { width: original.width!, depth: original.depth!, height: original.height! };
+      totalG += original.weightG ?? boxedItem(handlingFor(original.label, original.type), size, innerMm).weightG;
       strictEqual(p.height, original.height);
       deepStrictEqual([p.width, p.depth].sort(), [original.width, original.depth].sort());
       ok(

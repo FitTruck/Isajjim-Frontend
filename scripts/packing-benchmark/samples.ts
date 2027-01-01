@@ -45,8 +45,12 @@ function* combinations(count: number, start = 0): Generator<string[]> {
   }
 }
 
+/** 침대를 나누지 않는 조건으로 최저비용을 구한 표본에 쓴다. */
+export const wholeBed = (label: string): Pick<Entry, 'transportChoice'> =>
+  label === 'BED' ? { transportChoice: 'WHOLE' } : {};
+
 function entry(label: string, quantity = 1): Entry {
-  return { label, furnitureId: label, quantity };
+  return { label, furnitureId: label, quantity, ...wholeBed(label) };
 }
 
 function parcels(entries: Entry[]): Parcel[] {
@@ -122,6 +126,103 @@ export function expandedSamples(seed: number) {
     varied5: varied(5),
     varied6: varied(6),
   };
+}
+
+// [품목, 최소 개수, 최대 개수]. 실제 이사 자료가 아니라 집 크기별로 있을 법한 짐을 가정했다.
+type Room = [label: string, min: number, max: number][];
+
+const homes: Record<string, Room> = {
+  studio: [
+    ['BED', 1, 1],
+    ['DESK', 0, 1],
+    ['CHAIR', 1, 1],
+    ['REFRIGERATOR', 0, 1],
+    ['AUTOMATIC_WASHER', 0, 1],
+    ['DRAWER', 0, 1],
+    ['SHELF', 0, 1],
+    ['MICROWAVE_OVEN', 0, 1],
+    ['TV', 0, 1],
+    ['FAN', 0, 1],
+    ['box', 6, 15],
+  ],
+  twoRooms: [
+    ['BED', 1, 1],
+    ['SOFA', 0, 1],
+    ['DINING_TABLE', 0, 1],
+    ['CHAIR', 2, 4],
+    ['REFRIGERATOR', 1, 1],
+    ['AUTOMATIC_WASHER', 1, 1],
+    ['DRESSER', 0, 1],
+    ['DRAWER', 1, 2],
+    ['WARDROBE', 0, 1],
+    ['DESK', 0, 1],
+    ['BOOKCASE', 0, 1],
+    ['TV', 1, 1],
+    ['MICROWAVE_OVEN', 1, 1],
+    ['AIR_CONDITIONER', 0, 1],
+    ['box', 15, 30],
+  ],
+  threeRooms: [
+    ['BED', 2, 2],
+    ['SOFA', 1, 1],
+    ['DINING_TABLE', 1, 1],
+    ['CHAIR', 4, 5],
+    ['REFRIGERATOR', 1, 2],
+    ['AUTOMATIC_WASHER', 1, 1],
+    ['WASHER_DRYER', 0, 1],
+    ['DRESSER', 1, 1],
+    ['DRAWER', 2, 3],
+    ['WARDROBE', 1, 1],
+    ['DESK', 1, 1],
+    ['BOOKCASE', 1, 3],
+    ['TV', 1, 1],
+    ['MICROWAVE_OVEN', 1, 1],
+    ['AIR_CONDITIONER', 1, 2],
+    ['COFFEE_TABLE', 0, 1],
+    ['box', 30, 50],
+  ],
+  family: [
+    ['BED', 3, 3],
+    ['SOFA', 1, 1],
+    ['DINING_TABLE', 1, 1],
+    ['CHAIR', 5, 7],
+    ['REFRIGERATOR', 2, 2],
+    ['AUTOMATIC_WASHER', 1, 1],
+    ['WASHER_DRYER', 1, 1],
+    ['DRESSER', 1, 1],
+    ['DRAWER', 3, 5],
+    ['WARDROBE', 1, 2],
+    ['DESK', 2, 3],
+    ['BOOKCASE', 2, 5],
+    ['TV', 1, 2],
+    ['MICROWAVE_OVEN', 1, 1],
+    ['AIR_CONDITIONER', 1, 2],
+    ['PIANO', 0, 1],
+    ['COFFEE_TABLE', 1, 1],
+    ['box', 50, 80],
+  ],
+};
+
+/** 크기를 기본값의 88~112%로 바꾼 집 짐. 최저비용을 모르므로 이전 버전과 추천 차량을 비교하는 데만 쓴다. */
+export function homeSamples(seed: number, count: number): Record<string, Sample[]> {
+  const pick = sampler(seed);
+  const vary = (mm: number) => Math.round((mm * (88 + pick(25))) / 100);
+  const furnish = (room: Room): Entry[] =>
+    room.flatMap(([label, min, max]): Entry[] => {
+      const quantity = min + pick(max - min + 1);
+      if (label === 'box') return [{ furnitureId: label, label, type: label, quantity }];
+      return Array.from({ length: quantity }, (_, i) => {
+        const { width, depth, height } = categorySize(label)!;
+        const size = { width: vary(width), depth: vary(depth), height: vary(height) };
+        return { furnitureId: label + i, label, quantity: 1, ...size };
+      });
+    });
+  return Object.fromEntries(
+    Object.entries(homes).map(([name, room]) => [
+      name,
+      Array.from({ length: count }, () => ({ entries: furnish(room) })),
+    ]),
+  );
 }
 
 export function supportSamples() {

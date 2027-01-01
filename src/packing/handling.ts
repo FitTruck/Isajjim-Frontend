@@ -24,7 +24,8 @@ export const BOX_TARE_G = 1000;
 
 // 화분은 뚜껑을 연 박스에 담아 잎이 위로 나오게 한다. 절반 이상이 박스에 잠겨야 쓰러지지 않는다.
 export const PLANT_GROUP = 'plant', OPEN_TOP_RATIO = 2;
-export const BOX_HANDLING: Handling = { weightG: 11000, maxTopLoadG: 22000, canRideOnTop: true };
+// 최대 11kg인 박스를 4단까지 쌓는다고 가정한다.
+export const BOX_HANDLING: Handling = { weightG: 11000, maxTopLoadG: 33000, canRideOnTop: true };
 // 윗면이 평평하고 단단한 가구에 올릴 수 있다고 가정한 무게. 냉장고에는 적용하지 않는다.
 const TOP_LOAD_G = 22000;
 const unknown: Handling = { weightG: 30000 };

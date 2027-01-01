@@ -5,7 +5,7 @@ import { canLoadInOrder } from '../../../binPacking/access';
 import { TRUCK_PRESETS, WORK_CLEARANCE_CM } from '../../../binPacking/constants';
 import { estimateItems } from '../../UserSelectPage/moveDetails';
 
-const bed = { furnitureId: 'b', label: 'BED', width: 1500, depth: 2000, height: 600, quantity: 1 };
+const bed = { furnitureId: 'b', label: 'BED', width: 1500, depth: 2000, height: 600, quantity: 1, transportChoice: 'WHOLE' as const };
 const tv = { furnitureId: 't', label: 'TV', width: 1500, depth: 110, height: 850, quantity: 1 };
 const mirror = { furnitureId: 'm', label: 'MIRROR', width: 600, depth: 40, height: 1850, quantity: 1 };
 const oneTon = [{ type: '1ton', quantity: 1 }];

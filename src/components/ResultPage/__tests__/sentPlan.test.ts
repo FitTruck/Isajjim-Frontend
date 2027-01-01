@@ -57,3 +57,44 @@ describe('5톤 한 대를 추천하기 전에 여러 대로 보낸 견적', () =
     expect(carriedBy(shown, sent as LoadPlan['trucks'])).toBe(true);
   });
 });
+
+describe('침대를 나눠 싣기 전에 여러 대로 보낸 견적', () => {
+  it('보낸 5톤 1대와 2.5톤 1대에 실은 모습을 계속 보여 준다', async () => {
+    const entries: Entry[] = [
+      { furnitureId: 'bed', label: 'BED', quantity: 2 },
+      { furnitureId: 'sofa', label: 'SOFA_BED', quantity: 6 },
+    ];
+    const sent = [
+      { type: '5ton' as const, quantity: 1 },
+      { type: '2.5ton' as const, quantity: 1 },
+    ];
+    expect(carriedBy((await plan(entries))!, sent)).toBe(false);
+    expect(carriedBy((await plan(entries, sent))!, sent)).toBe(true);
+  });
+
+  it('더 예전 기준으로 추천한 견적도 보낸 차량에 실어 보여 준다', async () => {
+    const sized = (label: string, sizes: number[][]) =>
+      sizes.map(([width, depth, height], i): Entry => ({
+        furnitureId: `${label}${i}`,
+        label,
+        width,
+        depth,
+        height,
+        quantity: 1,
+      }));
+    const entries = [
+      ...sized('BED', [
+        [1400, 2100, 700],
+        [1450, 2150, 600],
+        [1550, 2150, 700],
+        [1500, 2200, 500],
+      ]),
+      ...sized('SOFA_BED', [[1700, 900, 1000]]),
+    ];
+    const sent = [
+      { type: '5ton' as const, quantity: 1 },
+      { type: '2.5ton' as const, quantity: 1 },
+    ];
+    expect(carriedBy((await plan(entries, sent))!, sent)).toBe(true);
+  });
+});

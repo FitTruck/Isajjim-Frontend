@@ -217,7 +217,7 @@ describe('미측정 짐의 품목 기본 치수', () => {
     for (const label of Object.keys(furnitureTranslations).filter(key => key !== 'CLOTHING')) {
       const plan = truckEstimate([{ furnitureId: 1, label, quantity: 1 }]);
       expect([label, plan.ready, plan.belongings[0]?.dimensionSource]).toEqual([label, true, 'CATEGORY_DEFAULT']);
-      expect(plan.transport.units).toHaveLength(1);
+      expect(plan.transport.units).toHaveLength(label === 'BED' ? 2 : 1);
     }
     for (const label of ['CLOTHING', 'UNKNOWN']) {
       const item = { ...missing, label };

@@ -18,7 +18,7 @@ const plan = truckEstimate([
 
 두 번째 인자로 박스 규격을 지정하면 해당 규격을 고정한다. 생략하면 두 규격에서 포장 가능한 물건과 차량을 비교한다. 세 번째 인자는 모델 버전이다. 네 번째 인자로 비교 비용과 후문 실측치를 지정할 수 있다.
 
-일반 매트리스, 일자 소파, 일반 책상·탁자, 책장·선반, 침대 헤드와 독립형 거울은 `transportChoice`를 생략해도 [품목별 허용 자세](ALGORITHM.md#자세와-적층)를 비교한다. 세우면 안 되는 제품은 `WHOLE`로 고정한다. `ALLOW_SIDE`를 명시하면 해당 품목에 허용된 다른 면도 다시 검토한다. 실제로 세운 방향은 각 운반 단위의 `placement.orientation`에서 읽는다.
+일반 매트리스, 일자 소파, 일반 책상·탁자, 책장·선반, 침대 헤드와 독립형 거울은 `transportChoice`를 생략해도 [품목별 허용 자세](ALGORITHM.md#자세와-적층)를 비교한다. 세우면 안 되는 제품은 `WHOLE`로 고정한다. `ALLOW_SIDE`를 명시하면 해당 품목에 허용된 다른 면도 다시 검토한다. 침대는 생략하면 매트리스와 프레임으로 나누고(`SPLIT_BED`), `WHOLE`이면 통째로 싣는다. 실제로 세운 방향은 각 운반 단위의 `placement.orientation`에서 읽는다.
 
 ```ts
 const plan = truckEstimate(entries, undefined, modelVersion, {

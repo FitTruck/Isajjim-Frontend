@@ -1,4 +1,5 @@
 import { type BoxType, DEFAULT_BOX_TYPE } from '../../packing/boxSpecs';
+import { splitsBed } from '../../packing/transport';
 import type { PlantSpot, SimulationFurniture } from '../../types/simulation';
 import { boxTypeOf } from './boxSize';
 import type { Shape } from './furnitureShapes';
@@ -105,6 +106,12 @@ export function looksOf(entries: readonly SimulationFurniture[]) {
   const looks = new Map<string, Look>();
   for (const entry of entries) {
     looks.set(String(entry.furnitureId), { kind: kindOf(entry) });
+    // 나눠 실은 침대는 짝수 번호가 매트리스, 홀수 번호가 분해한 프레임이다.
+    if (entry.type !== 'box' && splitsBed(entry)) {
+      for (let copy = 0; copy < entry.quantity * 2; copy++) {
+        looks.set(`${entry.furnitureId}_${copy}`, { kind: copy % 2 ? 'plain' : 'mattress' });
+      }
+    }
     for (const [copy, plants] of Object.entries(entry.plants ?? {})) {
       looks.set(`${entry.furnitureId}_${copy}`, { kind: 'plant', plants });
     }
