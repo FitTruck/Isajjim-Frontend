@@ -10,8 +10,9 @@ import { useAuth } from '../../context/AuthContext';
 import { setRedirectPath } from '../../auth/tokenStorage';
 import type { RootStackParamList } from '../../types/navigation';
 import { liquidGlass } from './liquidGlass';
+import { color } from '../../theme/tokens';
 
-export const brand = '#FF480E';
+export const brand = color.brand;
 const glass = ['#fff', '#eee', '#f6f6f6', '#fff'] as const;
 const orange = ['#ff845b', '#ff480e', '#ff480e', '#ff6535'] as const;
 const icons = {
