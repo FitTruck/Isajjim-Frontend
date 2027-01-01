@@ -4,6 +4,7 @@ import { BlurView } from 'expo-blur';
 import { GlassView } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabHaptic } from '../../utils/haptics';
 import { liquidGlass } from './liquidGlass';
 import { brand, useStartEstimate } from './MobileUI';
 import { useReduceMotion } from './useReduceMotion';
@@ -71,7 +72,11 @@ export default function BottomTabBar({ activeTab = 'home', unread = 0, onTabPres
     return (
       <Pressable accessibilityRole="tab" accessibilityState={{selected: active}} key={key}
         accessibilityLabel={badge ? `채팅, 안 읽은 메시지 ${unread}개` : label}
-        onPress={() => !active && onTabPress?.(key)} style={styles.item}>
+        onPress={() => {
+          if (active) return;
+          tabHaptic();
+          onTabPress?.(key);
+        }} style={styles.item}>
         <View>
           <Image source={active && selected ? selected : icon} style={styles.icon}
             tintColor={active && !selected ? brand : undefined} />

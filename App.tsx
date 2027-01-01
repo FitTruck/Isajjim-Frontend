@@ -66,7 +66,8 @@ const PRETENDARD_FONTS = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 // 메뉴를 바꿀 때 화면이 옆에서 밀려오면 메뉴바의 움직임과 어긋나므로 제자리에서 바꾼다.
-const tabScreen = { animation: 'fade' } as const;
+// 기본 0.5초는 답답하고 효과가 없으면 툭 끊겨 보여서 짧게 겹친다.
+const tabScreen = { animation: 'fade', animationDuration: 140 } as const;
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts(PRETENDARD_FONTS);
