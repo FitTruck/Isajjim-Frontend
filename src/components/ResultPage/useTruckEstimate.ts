@@ -10,8 +10,8 @@ interface Source extends PlanInput {
 }
 
 /** 짐이 그대로면 저장된 견적을 쓰고, 바뀌었으면 나눠서 계산한다. 계산하는 동안에는 직전 견적을 돌려준다. */
-export function useTruckEstimate({ enabled, saved, paused = false, entries, boxType, modelVersion }: Source) {
-  const input = useMemo(() => ({ entries, boxType, modelVersion }), [entries, boxType, modelVersion]);
+export function useTruckEstimate({ enabled, saved, paused = false, entries, boxType, modelVersion, sentTrucks }: Source) {
+  const input = useMemo(() => ({ entries, boxType, modelVersion, sentTrucks }), [entries, boxType, modelVersion, sentTrucks]);
   const key = useMemo(() => planKey(input), [input]);
   const [result, setResult] = useState<{ key: string; plan: LoadPlan | null } | null>(null);
   const finished = result?.key === key;
