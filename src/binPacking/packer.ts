@@ -1,8 +1,8 @@
 import { finish, type Steps } from '../utils/steps';
 import { canLoadInOrder, loadingRoom, requiredWidth } from './access';
 import {
-  DEFAULT_TRUCK_COSTS, EXTRA_ROOM_CM, MERGE_ITEMS, MERGE_TRIES, REORDER_FLOOR_RATIO, REORDER_TRIES, TOLERANCE, TRUCK_ORDER, TRUCK_PRESETS,
-  WORK_CLEARANCE_CM, WORK_SUPPORT_RATIO, WORK_VOLUME_RATIO,
+  DEFAULT_TRUCK_COSTS, EXTRA_ROOM_CM, MERGE_ITEMS, MERGE_TRIES, REORDER_FLOOR_RATIO, REORDER_TRIES, TIGHT_FLOOR_ITEMS, TOLERANCE,
+  TRUCK_ORDER, TRUCK_PRESETS, WORK_CLEARANCE_CM, WORK_SUPPORT_RATIO, WORK_VOLUME_RATIO,
 } from './constants';
 import { extremePointsPack, fittingPoses, loadingKey, sideWallPose } from './loadTruck';
 import { rotatedSize, UPRIGHT } from './orientation';
@@ -440,7 +440,7 @@ function combinations(vehicles: Vehicle[], cost: number) {
 }
 
 // 부피, 무게, 바닥 면적만으로도 실을 수 없는 조합은 배치를 시도하지 않는다.
-function mayHold(items: OBBItem[], trucks: Vehicle[]) {
+function mayHold(items: OBBItem[], trucks: Vehicle[], floorRatio: number) {
   const [first] = trucks;
   if (!items.every(item => trucks.some(truck => fitsAlone(item, truck)))) return false;
   const total = (value: (item: OBBItem) => number) => items.reduce((sum, item) => sum + value(item), 0);
@@ -448,7 +448,7 @@ function mayHold(items: OBBItem[], trucks: Vehicle[]) {
   return total(volume) <= room(t => t.capacity)
     && total(item => item.weightG ?? 0) <= room(t => t.space.payloadG!)
     && total(item => item.floorOnly && fitsAlone(item, first) ? floorNeed(item, first.space) : 0)
-      <= room(t => t.space.width * t.space.depth) * REORDER_FLOOR_RATIO;
+      <= room(t => t.space.width * t.space.depth) * floorRatio + TOLERANCE;
 }
 
 function placedIn(truck: Vehicle, { placedItems }: PackingResult): TruckPlacement {
@@ -458,7 +458,8 @@ function placedIn(truck: Vehicle, { placedItems }: PackingResult): TruckPlacemen
 
 // 한두 대에 나눠 실은 짐을 다시 섞어 더 싼 차로 옮길 수 있는지 확인한다.
 function* repack(items: OBBItem[], choices: Vehicle[][], budget: { tries: number }, merging = false): Steps<TruckPlacement[] | undefined> {
-  const options = choices.filter(trucks => mayHold(items, trucks));
+  const tight = merging && items.filter(item => item.floorOnly).length <= TIGHT_FLOOR_ITEMS;
+  const options = choices.filter(trucks => mayHold(items, trucks, tight ? 1 : REORDER_FLOOR_RATIO));
   for (const [i, [first, second]] of options.entries()) {
     const tries = Math.ceil(budget.tries / (options.length - i));
     let found: TruckPlacement[] | undefined;
@@ -484,15 +485,18 @@ function* repack(items: OBBItem[], choices: Vehicle[][], budget: { tries: number
   }
 }
 
-function* improveFleet(original: TruckPlacement[], items: OBBItem[], vehicles: Vehicle[]): Steps<TruckPlacement[]> {
+function* improveFleet(original: TruckPlacement[], items: OBBItem[], vehicles: Vehicle[], keepSplit?: boolean): Steps<TruckPlacement[]> {
   const byId = new Map(items.map(item => [item.id, item]));
   const costOf = (trucks: TruckPlacement[]) =>
     trucks.reduce((sum, t) => sum + vehicles.find(v => v.type === t.type)!.cost, 0);
-  if (original.length > 1 && new Set(items.map(loadingKey)).size > 1) {
+  if (!keepSplit && original.length > 1 && new Set(items.map(loadingKey)).size > 1) {
     // 여러 대로 나뉘었으면 더 싼 큰 차 한 대로 합칠 수 있는지부터 넉넉히 찾아본다.
-    const singles = vehicles.filter(truck => truck.cost < costOf(original)).map(truck => [truck]);
-    const merged = yield* repack(items, singles, { tries: Math.min(MERGE_TRIES, Math.ceil(MERGE_ITEMS / items.length)) }, true);
-    if (merged) return merged;
+    const tries = Math.min(MERGE_TRIES, Math.ceil(MERGE_ITEMS / items.length));
+    for (const truck of vehicles) {
+      if (truck.cost >= costOf(original)) break;
+      const merged = yield* repack(items, [[truck]], { tries }, true);
+      if (merged) return merged;
+    }
   }
   const budget = { tries: REORDER_TRIES };
   let trucks = original;
@@ -579,7 +583,7 @@ export function* improveTrucks(
   const loaded = items.filter(item => !missing.has(item.id));
   const improvable = options.practical && !options.order
     && !items.some(item => missing.has(item.id) && vehicles.some(t => fitsAlone(item, t)));
-  const trucks = improvable ? yield* improveFleet(draft.trucks, loaded, vehicles) : draft.trucks;
+  const trucks = improvable ? yield* improveFleet(draft.trucks, loaded, vehicles, options.keepSplit) : draft.trucks;
   const result = trucks === draft.trucks ? draft : fleetResult(items, trucks, vehicles, true);
   const tight = yield* cheaperSingleTruck(items, result.success ? result.cost : Infinity, options, true);
   return { ...result, tightFit: tight?.truckType };

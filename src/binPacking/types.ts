@@ -80,5 +80,7 @@ export interface PackingOptions {
   maxUtilization?: number;
   order?: 'volume' | 'footprint' | 'longest';
   truckCosts?: Readonly<Record<string, number>>;
+  /** 여러 대로 나뉜 짐을 큰 차 한 대로 합치지 않는다. 이미 여러 대로 보낸 견적의 배치를 다시 그릴 때 쓴다. */
+  keepSplit?: boolean;
   rearDoors?: Readonly<Record<string, Pick<TruckPreset, 'width' | 'height'>>>;
 }

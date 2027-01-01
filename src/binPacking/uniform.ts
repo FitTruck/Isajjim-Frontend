@@ -9,10 +9,36 @@ function countAlong(span: number, size: number) {
   return Math.floor((span + TOLERANCE) / size);
 }
 
-function grid(pose: Pose, width: number, depth: number, x = 0, z = 0) {
+interface Area {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+}
+
+function grid(pose: Pose, { x, z, width, depth }: Area) {
   const columns = countAlong(width, pose.width);
   const rows = countAlong(depth, pose.depth);
   return { pose, x, z, columns, slots: columns * rows };
+}
+
+type Grid = ReturnType<typeof grid>;
+
+// 한쪽 격자의 행 또는 열 경계에서 자르면 나머지 공간에 직교하는 격자를 채울 수 있다. 나머지 공간도 cuts번까지 이어서 자른다.
+function* layouts(pose: Pose, turned: Pose, area: Area, cuts: number, limit: number): Generator<Grid[]> {
+  if (!cuts) {
+    yield [grid(pose, area)];
+    return;
+  }
+  for (const [axis, origin] of [['depth', 'z'], ['width', 'x']] as const) {
+    const end = Math.min(limit, countAlong(area[axis], pose[axis]));
+    for (let n = 0; n <= end; n++) {
+      const split = n * pose[axis];
+      const first = grid(pose, { ...area, [axis]: split });
+      const rest = { ...area, [axis]: area[axis] - split, [origin]: area[origin] + split };
+      for (const grids of layouts(turned, pose, rest, cuts - 1, limit)) yield [first, ...grids];
+    }
+  }
 }
 
 function uniformLimit(items: OBBItem[], { space, capacity }: Truck) {
@@ -59,7 +85,8 @@ export function uniformPattern(items: OBBItem[], truck: Truck, placedCount: numb
 
   const { space, rules } = truck;
   const poses = posesFor(items[0], space, rules);
-  let best: { grids: ReturnType<typeof grid>[]; ends: number[]; count: number } | undefined;
+  const floor = { x: 0, z: 0, width: space.width, depth: space.depth };
+  let best: { grids: Grid[]; ends: number[]; count: number } | undefined;
   for (const [i, a] of poses.entries()) {
     const b = poses.find(
       (p, j) =>
@@ -73,17 +100,13 @@ export function uniformPattern(items: OBBItem[], truck: Truck, placedCount: numb
     );
     if (!b) continue;
     const ends = stackEnds(items, limit, a, truck);
-    // 한쪽 격자의 행 또는 열 경계에서 자르면 나머지 공간에 직교하는 격자를 채울 수 있다.
-    for (const axis of ['depth', 'width'] as const) {
-      const end = Math.min(limit, countAlong(space[axis], a[axis]));
-      for (let n = 0; n <= end; n++) {
-        const split = n * a[axis];
-        const x = axis === 'width' ? split : 0;
-        const z = axis === 'depth' ? split : 0;
-        const first = grid(a, axis === 'width' ? split : space.width, axis === 'depth' ? split : space.depth);
-        const second = grid(b, space.width - x, space.depth - z, x, z);
-        const count = ends[first.slots + second.slots] ?? limit;
-        if (count > (best?.count ?? placedCount)) best = { grids: [first, second], ends, count };
+    // 두 구역으로 모자랄 때만 세 구역까지 나눈다.
+    for (const [first, second, cuts] of [[a, b, 1], [a, b, 2], [b, a, 2]] as const) {
+      if (best?.count === limit) break;
+      for (const grids of layouts(first, second, floor, cuts, limit)) {
+        const count = ends[grids.reduce((sum, { slots }) => sum + slots, 0)] ?? limit;
+        if (count > (best?.count ?? placedCount)) best = { grids, ends, count };
+        if (count === limit) break;
       }
     }
   }

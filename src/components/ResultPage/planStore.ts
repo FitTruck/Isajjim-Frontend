@@ -94,10 +94,15 @@ async function calculate(key: string, { entries, boxType, modelVersion, sentTruc
   await restore();
   const found = storedPlan(key);
   if (found) return found;
-  const solve = (truckCosts?: Record<string, number>) =>
-    runInSlices(truckEstimateSteps(entries, boxType, modelVersion, { truckCosts }), () => job.stopped);
-  let plan = sentTrucks && (await solve(costsFor(sentTrucks)));
-  if (!job.stopped && !(plan && sentTrucks && carriedBy(plan, sentTrucks))) plan = await solve();
+  const solve = (options: Parameters<typeof truckEstimateSteps>[3]) =>
+    runInSlices(truckEstimateSteps(entries, boxType, modelVersion, options), () => job.stopped);
+  // 보낸 차량과 같은 결과가 나올 때까지 차례로 계산한다. 추천 기준이 바뀌기 전에 여러 대로 보낸 견적도 있다.
+  const attempts = sentTrucks ? [{ truckCosts: costsFor(sentTrucks) }, { keepSplit: true }, {}] : [{}];
+  let plan: LoadPlan | undefined;
+  for (const options of attempts) {
+    plan = await solve(options);
+    if (job.stopped || (plan && sentTrucks && carriedBy(plan, sentTrucks))) break;
+  }
   if (plan && !job.stopped) store(key, plan);
   return plan;
 }
