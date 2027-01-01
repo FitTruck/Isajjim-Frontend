@@ -67,6 +67,15 @@ const truckTypes: Record<string, string> = {
   '1ton': 'TRUCK_1_TON', '2.5ton': 'TRUCK_2_5_TON', '5ton': 'TRUCK_5_TON',
 };
 
+/** 업체에 보낸 차량을 차종별로 센다. */
+export function sentTrucks(items: { category: string; itemType: string; quantity: number }[]): LoadPlan['trucks'] {
+  return Object.entries(truckTypes).flatMap(([type, itemType]) => {
+    const quantity = items.filter(item => item.category === 'TRUCK' && item.itemType === itemType)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    return quantity > 0 ? [{ type, quantity }] : [];
+  });
+}
+
 export function estimateItems({ ready, trucks, box }: Pick<LoadPlan, 'ready' | 'trucks' | 'box'>) {
   if (!ready) return [];
   const items = trucks

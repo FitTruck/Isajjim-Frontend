@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LOADING_RULE_VERSION } from '../../binPacking/constants';
+import { DEFAULT_TRUCK_COSTS, LOADING_RULE_VERSION } from '../../binPacking/constants';
 import { BOX_SPEC_VERSION, type BoxType } from '../../packing/boxSpecs';
 import { CATEGORY_SIZE_VERSION } from '../../packing/categorySizes';
 import { PACKING_RULE_VERSION } from '../../packing/packSmallItems';
@@ -12,6 +12,8 @@ export interface PlanInput {
   entries: readonly Entry[];
   boxType?: BoxType;
   modelVersion?: string;
+  /** 업체에 보낸 차량. 있으면 이 차량에 맞춰 싣는 방법부터 찾는다. */
+  sentTrucks?: LoadPlan['trucks'];
 }
 
 interface Job {
@@ -45,8 +47,8 @@ const normalized = (_: string, value: unknown) =>
       )
     : value;
 
-export const planKey = ({ entries, boxType, modelVersion }: PlanInput) =>
-  JSON.stringify([RULES, entries, boxType, modelVersion], normalized);
+export const planKey = ({ entries, boxType, modelVersion, sentTrucks }: PlanInput) =>
+  JSON.stringify([RULES, entries, boxType, modelVersion, ...(sentTrucks ? [sentTrucks] : [])], normalized);
 
 export const storedPlan = (key: string) => plans.find(([saved]) => saved === key)?.[1];
 
@@ -70,11 +72,32 @@ function store(key: string, plan: LoadPlan) {
   );
 }
 
-async function calculate(key: string, { entries, boxType, modelVersion }: PlanInput, job: Job) {
+const fleetKey = (trucks: LoadPlan['trucks']) =>
+  trucks
+    .map(({ type, quantity }) => `${type}:${quantity}`)
+    .sort()
+    .join();
+
+export const carriedBy = ({ ready, trucks }: LoadPlan, sent: LoadPlan['trucks']) =>
+  fleetKey(ready ? trucks : []) === fleetKey(sent);
+
+// 보내지 않은 차종은 아주 비싸게 쳐서 고르지 않게 한다.
+const costsFor = (sent: LoadPlan['trucks']) =>
+  Object.fromEntries(
+    Object.entries(DEFAULT_TRUCK_COSTS).map(([type, cost]) => [
+      type,
+      sent.some(truck => truck.type === type) ? cost : cost * 1000,
+    ]),
+  );
+
+async function calculate(key: string, { entries, boxType, modelVersion, sentTrucks }: PlanInput, job: Job) {
   await restore();
   const found = storedPlan(key);
   if (found) return found;
-  const plan = await runInSlices(truckEstimateSteps(entries, boxType, modelVersion), () => job.stopped);
+  const solve = (truckCosts?: Record<string, number>) =>
+    runInSlices(truckEstimateSteps(entries, boxType, modelVersion, { truckCosts }), () => job.stopped);
+  let plan = sentTrucks && (await solve(costsFor(sentTrucks)));
+  if (!job.stopped && !(plan && sentTrucks && carriedBy(plan, sentTrucks))) plan = await solve();
   if (plan && !job.stopped) store(key, plan);
   return plan;
 }

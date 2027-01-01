@@ -31,6 +31,13 @@ function load(designEnabled: boolean, apiAvailable = designEnabled) {
   jest.doMock('../../../context/AuthContext', () => ({ useAuth: () => ({}) }));
   jest.doMock('../../../api/notificationApi', () => ({}));
   jest.doMock('../../../auth/tokenStorage', () => ({}));
+  jest.doMock('../../../utils/haptics', () => ({}));
+  jest.doMock('expo', () => ({
+    requireNativeView: () => ({ tabs, selectedIndex }: any) => <RN.View testID="native-tabs">
+      {tabs.map(({ title, label, badge }: any, index: number) =>
+        <RN.Text key={title} accessibilityLabel={label} aria-current={index === selectedIndex}>{badge ?? title}</RN.Text>)}
+    </RN.View>,
+  }));
   readdirSync(assets).forEach(file => jest.doMock(join(assets, file), () => file));
   const { RoundButton } = require('../MobileUI');
   const BottomTabBar = require('../BottomTabBar').default;
@@ -46,12 +53,14 @@ function load(designEnabled: boolean, apiAvailable = designEnabled) {
 const surfaces = (html: string) => html.match(/(?<=data-testid=")[^"]+/g);
 const content = (html: string) => html.match(/(?<=aria-label=")[^"]+|(?<=src=")[^"]+|(?<=>)[^<]+/g);
 
+const names = (html: string) => html.match(/(?<=aria-label=")[^"]+/g);
+
 const glass = load(true);
 const plain = load(false);
 
 describe('리퀴드 글래스', () => {
   it('지원하는 기기에서만 글래스로 그린다', () => {
-    expect([surfaces(glass.button), surfaces(glass.tabBar)]).toEqual([['interactive-glass'], ['glass']]);
+    expect([surfaces(glass.button), surfaces(glass.tabBar)]).toEqual([['interactive-glass'], ['native-tabs']]);
     expect([surfaces(plain.button), surfaces(plain.tabBar)]).toEqual([['gradient'], ['blur']]);
   });
 
@@ -82,6 +91,7 @@ describe('리퀴드 글래스', () => {
     expect(content(plain.button)).toEqual(['닫기', 'ed1889364550a74a.svg', '99+']);
     expect(content(glass.button)).toEqual(content(plain.button));
     expect(content(plain.tabBar)).toEqual(expect.arrayContaining(['홈', '내역', 'afedc394f063c3b2.svg', '채팅', '마이', '이삿짐 촬영']));
-    expect(content(glass.tabBar)).toEqual(content(plain.tabBar));
+    for (const view of [glass, plain]) expect(names(view.tabBar)).toEqual(['홈', '내역', '채팅', '마이', '이삿짐 촬영']);
+    expect(glass.tabBar.match(/<[^>]*aria-current="true"[^>]*>/g)?.join()).toContain('aria-label="채팅"');
   });
 });
