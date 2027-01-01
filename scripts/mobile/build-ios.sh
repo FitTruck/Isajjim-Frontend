@@ -10,6 +10,10 @@ version="$(node -p "require('./app.json').expo.version")"
 build=(xcodebuild -workspace ios/app.xcworkspace -scheme app -configuration Release
        -derivedDataPath "$PWD/ios/build/DerivedData" "CURRENT_PROJECT_VERSION=$MOBILE_BUILD_NUMBER"
        "MARKETING_VERSION=$version")
+if [[ "${COMPILER_CACHE:-}" == xcode ]]; then
+  build+=(COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_KEEP_CAS_DIRECTORY=YES
+          "COMPILATION_CACHE_CAS_PATH=$HOME/ios-compiler-cache" COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES)
+fi
 
 if [[ "$mode" == preview ]]; then
   "${build[@]}" -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

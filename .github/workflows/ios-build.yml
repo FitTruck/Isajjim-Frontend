@@ -13,11 +13,27 @@ on:
         description: Optional positive CFBundleVersion override
         type: string
         required: false
+      compiler_cache:
+        description: Compiler cache to measure
+        type: choice
+        options: [xcode, ccache]
+        default: xcode
 
 permissions:
   contents: read
 
 jobs:
+  # 검사를 빌드와 동시에 돌린다. 하나라도 실패하면 실행 전체가 실패로 남아 배포할 수 없다.
+  check:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-setup
+
   build:
     if: github.ref_type == 'branch'
     # iOS 27 SDK는 이 러너에만 있다. 2027년 4월부터 이보다 낮은 SDK로 만든 앱은 올릴 수 없다.
@@ -28,17 +44,59 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/mobile-setup
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: bash scripts/mobile/check.sh
+      - name: Name the caches
+        id: cache
+        env:
+          MODE: ${{ inputs.mode }}
+          TOOL: ${{ inputs.compiler_cache }}
+          LOCKS: ${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'package-lock.json') }}
+        run: |
+          xcode="$(xcodebuild -version | tr -cs 'A-Za-z0-9.' '-')"
+          echo "pods=ios-pods-$LOCKS" >> "$GITHUB_OUTPUT"
+          echo "compiler=ios-$TOOL-$MODE-$xcode" >> "$GITHUB_OUTPUT"
+          echo "locks=$LOCKS" >> "$GITHUB_OUTPUT"
+      - name: Cache CocoaPods
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/Pods
+          key: ${{ steps.cache.outputs.pods }}
+      # 네이티브 패키지나 Xcode가 바뀔 때만 새로 저장한다. 그 사이에는 저장된 결과를 그대로 쓴다.
+      - name: Cache compiled native code
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/ios-compiler-cache
+          key: ${{ steps.cache.outputs.compiler }}-${{ steps.cache.outputs.locks }}
+          restore-keys: ${{ steps.cache.outputs.compiler }}-
+      - name: Set up ccache
+        if: inputs.compiler_cache == 'ccache'
+        run: |
+          brew install ccache
+          echo "USE_CCACHE=1" >> "$GITHUB_ENV"
+          # Xcode가 컴파일러에 환경 변수를 넘기지 않을 수 있어 기본 위치를 연결한다.
+          mkdir -p "$HOME/ios-compiler-cache" "$HOME/Library/Caches"
+          ln -s "$HOME/ios-compiler-cache" "$HOME/Library/Caches/ccache"
+          ccache --zero-stats
       - name: Resolve native dependencies
         run: pod install --project-directory=ios
       - name: Build iOS
         env:
+          COMPILER_CACHE: ${{ inputs.compiler_cache }}
           MODE: ${{ inputs.mode }}
           MOBILE_BUILD_NUMBER: ${{ inputs.build_number }}
           IOS_P12_BASE64: ${{ inputs.mode == 'release' && secrets.IOS_P12_BASE64 || '' }}
           IOS_P12_PASSWORD: ${{ inputs.mode == 'release' && secrets.IOS_P12_PASSWORD || '' }}
           IOS_PROFILE_BASE64: ${{ inputs.mode == 'release' && secrets.IOS_PROFILE_BASE64 || '' }}
         run: bash scripts/mobile/build-ios.sh "$MODE"
+      - name: Report the compiler cache
+        run: |
+          du -sh ~/ios-compiler-cache ios/Pods || true
+          if command -v ccache >/dev/null; then ccache --show-stats --verbose; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-${{ inputs.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
