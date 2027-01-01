@@ -13,6 +13,8 @@ export interface Quote {
   proposedPrice?: number | null;
   proposedReason?: string | null;
   sentAt?: string;
+  /** 업체가 그날 다른 이사를 예약했거나 쉬어서 고를 수 없는지. 이전 서버는 보내지 않는다. */
+  dayBooked?: boolean;
 }
 
 export interface QuotePayment {
