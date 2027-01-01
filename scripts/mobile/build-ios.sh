@@ -11,7 +11,7 @@ build=(xcodebuild -workspace ios/app.xcworkspace -scheme app -configuration Rele
        -derivedDataPath "$PWD/ios/build/DerivedData" "CURRENT_PROJECT_VERSION=$MOBILE_BUILD_NUMBER"
        "MARKETING_VERSION=$version")
 if [[ "${USE_COMPILER_CACHE:-}" == 1 ]]; then
-  build+=(COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_KEEP_CAS_DIRECTORY=YES
+  build+=(COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_KEEP_CAS_DIRECTORY=YES COMPILATION_CACHE_LIMIT_SIZE=2G
           "COMPILATION_CACHE_CAS_PATH=$HOME/ios-compiler-cache")
 fi
 

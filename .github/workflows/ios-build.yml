@@ -52,13 +52,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ios/Pods
-          key: ios-pods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'package-lock.json') }}
+          key: ios-pods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock') }}
       # 네이티브 패키지나 Xcode가 바뀔 때만 새로 저장한다. 그 사이에는 저장된 결과를 그대로 쓴다.
       - name: Cache compiled native code
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/ios-compiler-cache
-          key: ios-xcode-${{ inputs.mode }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'package-lock.json') }}
+          key: ios-xcode-${{ inputs.mode }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock') }}
           restore-keys: ios-xcode-${{ inputs.mode }}-${{ steps.xcode.outputs.version }}-
       - name: Resolve native dependencies
         run: pod install --project-directory=ios
