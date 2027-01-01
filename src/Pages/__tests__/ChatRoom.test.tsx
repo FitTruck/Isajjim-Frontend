@@ -78,6 +78,7 @@ describe('채팅방 화면', () => {
     type('내일 오후 2시 괜찮아요');
     fireEvent.click(button('메시지 보내기'));
     expect(send).toHaveBeenCalledWith(5, '내일 오후 2시 괜찮아요', 'TEXT', expect.any(Function));
+    expect((screen.getByLabelText('메시지 입력') as HTMLTextAreaElement).value).toBe('');
   });
 
   it('보내지 못한 메시지는 실패로 표시하고 다시 보낼 수 있다', async () => {
