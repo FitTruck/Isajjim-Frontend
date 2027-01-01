@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import type { PlacedBox } from '../../binPacking/types';
 import { DIMMED_OPACITY } from './furnitureColors';
 import { buildModel, MATERIAL_FACES } from './furnitureGeometry';
-import { FURNITURE_KINDS, type FurnitureKind } from './furnitureKinds';
+import { FURNITURE_KINDS, type Look } from './furnitureKinds';
 import { entryPosition, LOAD_STEP_MS } from './loadingMotion';
 import { useFurnitureTextures } from './useFurnitureTextures';
 
 interface FurnitureModelProps {
-  kind: FurnitureKind;
+  look: Look;
   placement: PlacedBox;
   truckDepthM: number;
   instant: boolean;
@@ -19,7 +19,7 @@ interface FurnitureModelProps {
 }
 
 export default function FurnitureModel({
-  kind, placement, truckDepthM, instant, loaded, visible, dimmed,
+  look: { kind, plants }, placement, truckDepthM, instant, loaded, visible, dimmed,
 }: FurnitureModelProps) {
   const groupRef = useRef<THREE.Group>(null);
   const redraw = useThree(state => state.invalidate);
@@ -27,8 +27,8 @@ export default function FurnitureModel({
   const { fill, line } = FURNITURE_KINDS[kind];
   const textures = useFurnitureTextures(kind);
   const { faces, edges } = useMemo(
-    () => buildModel(kind, { width, height, depth, orientation }, loaded),
-    [kind, width, height, depth, orientation, loaded],
+    () => buildModel(kind, { width, height, depth, orientation }, loaded, plants),
+    [kind, width, height, depth, orientation, loaded, plants],
   );
   useEffect(() => () => { faces.dispose(); edges.dispose(); }, [faces, edges]);
   const target = placement.z;

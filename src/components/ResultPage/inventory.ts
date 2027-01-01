@@ -190,7 +190,16 @@ function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | und
 
   function* load(boxes: typeof packedBoxes): Steps<TruckPlan> {
     const containers = [];
-    if (boxes.length) containers.push(boxEntry(PACKED_BOX, type, boxes.length));
+    if (boxes.length) {
+      const plants = Object.fromEntries(boxes.flatMap(({ group, contents }, i) => group !== PLANT_GROUP ? [] : [[i,
+        contents.map(({ sourceId, x, z, width, depth, height }) =>
+          ({ x, z, width, depth, height: heights.get(sourceId) ?? height })),
+      ]]));
+      containers.push({
+        ...boxEntry(PACKED_BOX, type, boxes.length),
+        ...(Object.keys(plants).length ? { plants } : {}),
+      });
+    }
     if (clothing.boxes.length) containers.push(boxEntry(CLOTHING_BOX, type, clothing.boxes.length));
     const cargo = loose.concat(containers);
     const units = planned.units.filter(unit => !packed.has(unit.sourceId));

@@ -1,6 +1,7 @@
-import { BOX_KINDS, FURNITURE_KINDS, type FurnitureKind, type ImageFace } from './furnitureKinds';
+import { rotatedSize } from '../../binPacking/orientation';
+import type { PlantSpot } from '../../types/simulation';
+import { FURNITURE_KINDS, type FurnitureKind, type ImageFace } from './furnitureKinds';
 import { type Bounds, buildParts, type ModelSize, placedAxes, type Placement } from './furnitureShapes';
-import { boxBody } from './boxSize';
 import { buildRoundParts, isRound, type Point, type RoundFace } from './roundShapes';
 
 export interface Face {
@@ -21,10 +22,23 @@ export interface FacePart extends Bounds {
   faces: Face[];
 }
 
+/** 박스에 담은 화분들을 박스 없이 실제 크기로, 박스 자리의 가운데에 모아 그린다. */
+function plantFaces(plants: readonly PlantSpot[], box: Placement & ModelSize): FacePart[] {
+  const middle = (at: 'x' | 'z', size: 'width' | 'depth') =>
+    (Math.min(...plants.map(p => p[at])) + Math.max(...plants.map(p => p[at] + p[size]))) / 2;
+  const [x, z] = [middle('x', 'width'), middle('z', 'depth')];
+  return plants.flatMap(plant => {
+    const size = rotatedSize({ width: plant.width / 10, depth: plant.depth / 10, height: plant.height / 10 }, box.orientation);
+    const offset = rotatedSize({
+      width: (plant.x + plant.width / 2 - x) / 10, depth: (plant.z + plant.depth / 2 - z) / 10, height: 0,
+    }, box.orientation);
+    return furnitureFaces('plant', { ...box, ...size, x: box.x + offset.width, z: box.z + offset.depth });
+  });
+}
+
 /** 짐 하나를 이미지를 입힐 면으로 나눈다. 단위는 cm이고 좌표는 트럭 기준이다. */
-export function furnitureFaces(kind: FurnitureKind, placement: Placement & ModelSize, loaded = false): FacePart[] {
-  const body = Object.values<FurnitureKind>(BOX_KINDS).includes(kind) && boxBody(placement);
-  if (body) return furnitureFaces(kind, { ...placement, height: body });
+export function furnitureFaces(kind: FurnitureKind, placement: Placement & ModelSize, loaded = false, plants?: PlantSpot[]): FacePart[] {
+  if (plants) return plantFaces(plants, placement);
   const { shape, sameBack } = FURNITURE_KINDS[kind];
   const {
     size: [w, h, d],

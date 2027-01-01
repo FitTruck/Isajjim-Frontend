@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { PlantSpot } from '../../types/simulation';
 import { shadeOf } from './furnitureColors';
 import { furnitureFaces } from './furnitureFaces';
 import { FURNITURE_KINDS, type FurnitureKind } from './furnitureKinds';
@@ -8,8 +9,8 @@ const CM = 0.01;
 /** 도형의 재질 순서. 마지막은 이미지가 없는 면이다. */
 export const MATERIAL_FACES = ['front', 'side', 'top', undefined] as const;
 
-export function buildModel(kind: FurnitureKind, size: ModelSize, loaded: boolean) {
-  const parts = furnitureFaces(kind, { ...size, x: 0, y: 0, z: 0 }, loaded);
+export function buildModel(kind: FurnitureKind, size: ModelSize, loaded: boolean, plants?: PlantSpot[]) {
+  const parts = furnitureFaces(kind, { ...size, x: 0, y: 0, z: 0 }, loaded, plants);
   const { fill } = FURNITURE_KINDS[kind];
   const positions: number[] = [], uvs: number[] = [], colors: number[] = [], index: number[] = [], lines: number[] = [];
   const faces = new THREE.BufferGeometry();

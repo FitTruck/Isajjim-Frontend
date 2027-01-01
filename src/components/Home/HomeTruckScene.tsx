@@ -6,7 +6,7 @@ import type * as THREE from 'three';
 import type { TruckPlacement } from '../../binPacking/types';
 import type { SimulationFurniture } from '../../types/simulation';
 import { CAMERA_FOV, fitTurningCamera } from '../Space/cameraFit';
-import { kindOf } from '../Space/furnitureKinds';
+import { looksOf } from '../Space/furnitureKinds';
 import { MultiTruckScene } from '../Space/MultiTruckScene';
 import { sceneBounds } from '../Space/sceneLayout';
 import TruckMotion from './TruckMotion';
@@ -60,7 +60,7 @@ function Camera({ position }: { position: [number, number, number] }) {
 export default function HomeTruckScene({ truck, entries, turn, moving }: HomeTruckSceneProps) {
   const [aspect, setAspect] = useState(4 / 3);
   const trucks = useMemo(() => [truck], [truck]);
-  const kinds = useMemo(() => new Map(entries.map(entry => [String(entry.furnitureId), kindOf(entry)])), [entries]);
+  const lookOf = useMemo(() => looksOf(entries), [entries]);
   const loaded = useMemo(() => new Set(truck.placements.map(item => item.itemId)), [truck]);
   const { center, size } = useMemo(() => sceneBounds(trucks), [trucks]);
   const camera = useMemo(() => fitTurningCamera(size, aspect), [size, aspect]);
@@ -77,7 +77,7 @@ export default function HomeTruckScene({ truck, entries, turn, moving }: HomeTru
         <Camera position={camera} />
         <Turntable turn={turn}>
           <group position={[-center[0], -center[1], -center[2]]}>
-            <MultiTruckScene key={truck.type} trucks={trucks} instant visibleItemIds={loaded} kinds={kinds} />
+            <MultiTruckScene key={truck.type} trucks={trucks} instant visibleItemIds={loaded} lookOf={lookOf} />
             <TruckMotion type={truck.type} moving={moving} />
           </group>
         </Turntable>
