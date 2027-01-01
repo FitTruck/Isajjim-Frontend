@@ -29,6 +29,7 @@ jest.mock('../../Home/useHomeLoad', () => ({ useHomeLoad: () => ({ plan: null, c
 jest.mock('../../ResultPage/PackingPreview', () => ({ PackingPreview: () => null }));
 jest.mock('../MoveCards', () => ({ SummaryCard: () => null, OfferCard: () => null, CompanyCard: () => null, PaymentCard: () => null }));
 jest.mock('../PriceReceipt', () => ({ PriceReceipt: () => null }));
+jest.mock('../IssueSheet', () => ({ IssueSheet: () => null }));
 jest.mock('../../common/typography', () => ({ font: () => undefined }));
 jest.mock('../../common/PageState', () => ({}));
 jest.mock('../../common/MobileUI', () => ({ PrimaryButton: () => null }));

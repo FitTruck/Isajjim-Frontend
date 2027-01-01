@@ -26,6 +26,15 @@ export function fullDayText(date?: string | null) {
   return day ? `${day.getFullYear()}년 ${dayText(date)}` : '';
 }
 
+/** "11월 24일 오후 6시", 정각이 아니면 "11월 24일 오후 6시 30분" */
+export function dateTimeText(date: string) {
+  const time = new Date(date);
+  if (Number.isNaN(time.getTime())) return '';
+  const hour = time.getHours();
+  const minute = time.getMinutes();
+  return `${time.getMonth() + 1}월 ${time.getDate()}일 ${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}시${minute ? ` ${minute}분` : ''}`;
+}
+
 export const wonText = (price: number) => `${price.toLocaleString('ko-KR')}원`;
 
 export function vehicleText(items: EstimateData['items']) {

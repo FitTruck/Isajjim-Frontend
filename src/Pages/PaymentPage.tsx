@@ -162,7 +162,7 @@ function PaymentReview({ quoteRequestId, quoteId, returned }: RootStackParamList
         <PaymentInfo request={request} quoteId={quoteId} estimate={estimate} />
         <MethodCard method={method} disabled={preparing} onChange={setMethod} />
         <Card><TotalRow label="결제 금액" amount={plan.amount} /></Card>
-        <Notice>{(plan.needsBooking ? '결제하기를 누르면 이 업체로 예약이 먼저 확정돼요\n' : '') + KEEP_NOTICE}</Notice>
+        <Notice>{(plan.needsBooking ? '결제하기를 누르면 이 업체로 예약이 먼저 확정돼요\n결제 기한이 있는 예약은 기한이 지나면 자동으로 취소돼요\n' : '') + KEEP_NOTICE}</Notice>
       </CardScreen>
       {notice}
     </>

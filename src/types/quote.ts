@@ -37,8 +37,15 @@ export interface QuoteRequest {
   acceptingQuotes: boolean;
   quotes: Quote[];
   payment?: QuotePayment | null;
+  /** 이때까지 결제하지 않으면 예약이 자동으로 취소된다. 기한이 없으면 null. */
+  paymentDueAt?: string | null;
+  /** 이때까지 답하지 않으면 이사가 자동으로 완료된다. 대상이 아니면 null. */
+  autoCompleteAt?: string | null;
+  /** 고객이 문제를 알린 시각. */
+  issueReportedAt?: string | null;
   completedAt?: string | null;
-  canceledBy?: 'CUSTOMER' | 'PARTNER' | 'ADMIN' | null;
+  /** SYSTEM은 결제 기한이 지나 자동으로 취소된 것이다. */
+  canceledBy?: 'CUSTOMER' | 'PARTNER' | 'ADMIN' | 'SYSTEM' | null;
   cancelReason?: string | null;
   createdDate: string;
 }

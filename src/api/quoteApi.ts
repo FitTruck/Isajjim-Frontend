@@ -35,6 +35,10 @@ export const answerPriceChange = async (id: number, price: number, accepted: boo
 export const completeMove = async (id: number): Promise<QuoteRequest> =>
   (await api.post(`${base}/${id}/complete`)).data.data;
 
+/** 관리자가 확인할 때까지 이사가 자동으로 완료되지 않는다. */
+export const reportIssue = async (id: number, detail: string): Promise<QuoteRequest> =>
+  (await api.post(`${base}/${id}/issue`, { detail })).data.data;
+
 export const createPayment = async (id: number): Promise<PaymentOrder> =>
   (await api.post(`${base}/${id}/payments`)).data.data;
 

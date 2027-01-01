@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Quote, QuoteRequest } from '../../types/quote';
-import { wonText } from '../../utils/moveText';
+import { dateTimeText, wonText } from '../../utils/moveText';
 import { Card, CompanyRow, GrayButton, InfoRow, Notice, RouteTitle, StatusLine } from '../common/Cards';
 import { font } from '../common/typography';
 import { dateLabel, type Move, type MoveSummary, paymentRows, statusOf, UNSET } from './moves';
@@ -62,6 +62,7 @@ export function PaymentCard({ request, quote }: { request: QuoteRequest; quote: 
   return (
     <Card title="결제 정보">
       {paymentRows(request, quote).map(row => <InfoRow key={row.label} {...row} />)}
+      {!!request.paymentDueAt && <InfoRow label="결제 기한" value={`${dateTimeText(request.paymentDueAt)}까지`} />}
     </Card>
   );
 }
