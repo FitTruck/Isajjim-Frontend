@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { GlassView } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabHaptic } from '../../utils/haptics';
-import { liquidGlass } from './liquidGlass';
+import { GlassTabBar } from './GlassTabBar';
 import { brand, useStartEstimate } from './MobileUI';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -66,21 +65,25 @@ export default function BottomTabBar({ activeTab = 'home', unread = 0, onTabPres
   const [barWidth, setBarWidth] = useState(0);
   const index = tabs.findIndex(({key}) => key === activeTab);
   const pill = barWidth > 0 && index >= 0 && <ActivePill index={index} width={(barWidth - 2 * PADDING) / tabs.length} />;
+  const count = unread > 99 ? '99+' : `${unread}`;
+  const labelOf = (key: TabKey, label: string) =>
+    key === 'chat' && unread > 0 ? `채팅, 안 읽은 메시지 ${unread}개` : label;
+  const select = (key: TabKey) => {
+    if (key === activeTab) return;
+    tabHaptic();
+    onTabPress?.(key);
+  };
   const items = tabs.map(({key, label, icon, selected}) => {
     const active = activeTab === key;
     const badge = key === 'chat' && unread > 0;
     return (
       <Pressable accessibilityRole="tab" accessibilityState={{selected: active}} key={key}
-        accessibilityLabel={badge ? `채팅, 안 읽은 메시지 ${unread}개` : label}
-        onPress={() => {
-          if (active) return;
-          tabHaptic();
-          onTabPress?.(key);
-        }} style={styles.item}>
+        accessibilityLabel={labelOf(key, label)}
+        onPress={() => select(key)} style={styles.item}>
         <View>
           <Image source={active && selected ? selected : icon} style={styles.icon}
             tintColor={active && !selected ? brand : undefined} />
-          {badge && <View style={styles.badge}><Text style={styles.count}>{unread > 99 ? '99+' : unread}</Text></View>}
+          {badge && <View style={styles.badge}><Text style={styles.count}>{count}</Text></View>}
         </View>
         <Text style={[styles.label, active && styles.highlight]}>{label}</Text>
       </Pressable>
@@ -89,8 +92,13 @@ export default function BottomTabBar({ activeTab = 'home', unread = 0, onTabPres
   return (
     <View pointerEvents="box-none" style={[styles.bar, {bottom: Math.max(bottom, 16)}]}>
       <View style={{flex: 1}} onLayout={({nativeEvent}) => setBarWidth(nativeEvent.layout.width)}>
-        {liquidGlass
-          ? <GlassView accessibilityRole={tabList} colorScheme="light" style={styles.tabs}>{pill}{items}</GlassView>
+        {GlassTabBar
+          ? <GlassTabBar style={styles.glass} tint={brand} selectedIndex={index}
+              tabs={tabs.map(({key, label}) => ({
+                title: label, icon: `tab-${key}`, label: labelOf(key, label),
+                badge: key === 'chat' && unread > 0 ? count : undefined,
+              }))}
+              onSelectTab={({nativeEvent}) => select(tabs[nativeEvent.index].key)} />
           : <BlurView accessibilityRole={tabList} tint="light" intensity={42} style={[styles.tabs, styles.blur]}>{pill}{items}</BlurView>}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="이삿짐 촬영" onPress={startEstimate}
@@ -103,6 +111,7 @@ export default function BottomTabBar({ activeTab = 'home', unread = 0, onTabPres
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', zIndex: 10, width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 16, flexDirection: 'row', gap: 12, alignItems: 'center' },
+  glass: { height: 62 },
   tabs: { flexDirection: 'row', padding: PADDING, borderRadius: 100 },
   blur: { backgroundColor: 'rgba(250,250,250,0.8)', borderWidth: 0.5, borderColor: '#d8d8d8', overflow: 'hidden', boxShadow: '0 8px 15px #00000008' },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 54, borderRadius: 99 },
