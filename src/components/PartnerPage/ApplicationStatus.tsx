@@ -6,7 +6,7 @@ import { Card, GrayButton, InfoRow, TextButton } from '../common/Cards';
 import { PrimaryButton } from '../common/MobileUI';
 import { font } from '../common/typography';
 import { PartnerScreen } from './PartnerScreen';
-import { regionText, scaleText, truckText } from './serviceInfo';
+import { daysOffText, regionText, scaleText, truckText } from './serviceInfo';
 
 const pages: Record<PartnerApprovalStatus, { title: string; description: string; card: string; edit: string; leave: string }> = {
   PENDING: {
@@ -31,6 +31,7 @@ function rowsOf({ serviceInfo, movingScales, ...application }: PartnerProfileRes
     ['이사 규모', scaleText(movingScales)],
     ['활동 지역', serviceInfo ? regionText(serviceInfo.regions) : ''],
     ['보유 트럭', serviceInfo ? truckText(serviceInfo) : ''],
+    ['매주 쉬는 요일', serviceInfo ? daysOffText(serviceInfo) : ''],
   ];
   if (application.approvalStatus !== 'APPROVED') return rows;
   return [

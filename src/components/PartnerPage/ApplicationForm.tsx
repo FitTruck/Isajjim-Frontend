@@ -8,7 +8,7 @@ import { Chip, Field } from '../UserSelectPage/MoveControls';
 import { formatBusinessNumber, isBusinessNumber, isFilled, startForm, toRequest, type PartnerForm } from './partnerForm';
 import { PartnerScreen } from './PartnerScreen';
 import { RegistrationPhoto } from './RegistrationPhoto';
-import { isChipOn, regionChips, toggleChip, toggleTruck, truckChips, type ServiceType } from './serviceInfo';
+import { dayChips, isChipOn, isDayOff, regionChips, toggleChip, toggleDayOff, toggleTruck, truckChips, type ServiceType } from './serviceInfo';
 
 type TextKey = 'companyName' | 'representativeName' | 'businessRegistrationNumber' | 'businessAddress' | 'contactPhone';
 const inputs: { key: TextKey; label: string; placeholder: string; keyboardType?: 'number-pad' | 'phone-pad' }[] = [
@@ -97,6 +97,17 @@ export function ApplicationForm({ saved, serviceType, onSubmit, onCancel, onErro
                 onPress={() => changeService(toggleTruck(serviceInfo, key, saved?.serviceInfo))} />
             ))}
           </View>
+        </Question>
+        <Question label="[선택] 매주 쉬는 요일이 있나요?">
+          <View style={styles.chips}>
+            {dayChips.map(({ label, value }) => (
+              <Chip key={value} label={label} disabled={submitting} selected={isDayOff(serviceInfo, value)}
+                onPress={() => changeService(toggleDayOff(serviceInfo, value))} />
+            ))}
+          </View>
+          {!serviceInfo.availableDays.length && (
+            <Text accessibilityLiveRegion="polite" style={font(15, 22, 'Regular', '#666')}>이사하는 요일이 하루는 있어야 해요</Text>
+          )}
         </Question>
         <Question label="[선택] 업체를 소개해 주세요">
           <Field value={form.introduction} onChangeText={introduction => change({ introduction })} editable={!submitting}

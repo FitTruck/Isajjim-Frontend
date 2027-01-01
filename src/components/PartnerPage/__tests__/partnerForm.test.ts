@@ -8,13 +8,14 @@ const saved: PartnerProfileResponse = {
   introduction: null, businessRegistrationImageUrl: 'https://example.com/license.jpg', movingScales: ['FAMILY'],
   serviceInfo: {
     regions: ['BUSAN'], oneTonTruckCount: 3, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0,
+    availableDays: ['MONDAY', 'SATURDAY'],
   },
   approvalStatus: 'PENDING', rejectionReason: null, createdDate: '2026-12-01T00:00:00',
 };
 
 describe('파트너 신청 양식', () => {
-  it('건드리지 않고 수정하면 저장된 지역, 대수, 규모만 그대로 보낸다', () => {
-    const fromServer = { ...saved.serviceInfo!, availableDays: ['MONDAY'], closedDates: ['2027-01-01'] };
+  it('건드리지 않고 수정하면 저장된 지역, 대수, 요일, 규모는 그대로 보내고 임시 휴무일은 보내지 않는다', () => {
+    const fromServer = { ...saved.serviceInfo!, closedDates: ['2027-01-01'] };
     const request = toRequest(startForm({ ...saved, serviceInfo: fromServer }, '소형 이사'));
     expect(request.movingScales).toEqual(['FAMILY']);
     expect(request.serviceInfo).toEqual(saved.serviceInfo);
@@ -31,6 +32,7 @@ describe('파트너 신청 양식', () => {
     expect(isFilled({ ...filled, imageUrl: '' })).toBe(false);
     expect(isFilled({ ...filled, serviceInfo: { ...filled.serviceInfo, regions: [] } })).toBe(false);
     expect(isFilled({ ...filled, serviceInfo: { ...filled.serviceInfo, oneTonTruckCount: 0 } })).toBe(false);
+    expect(isFilled({ ...filled, serviceInfo: { ...filled.serviceInfo, availableDays: [] } })).toBe(false);
   });
 
   it('이사 규모와 영업 정보가 없는 예전 신청도 양식을 열 수 있다', () => {

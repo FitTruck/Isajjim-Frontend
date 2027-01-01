@@ -1,4 +1,4 @@
-import type { MovingScale, PartnerServiceInfo, ServiceRegion } from '../../types/partner';
+import type { DayOfWeek, MovingScale, PartnerServiceInfo, ServiceRegion } from '../../types/partner';
 
 export interface ChipGroup<T> {
   label: string;
@@ -29,6 +29,12 @@ export const truckChips = [
 ] as const;
 export type TruckKey = typeof truckChips[number]['key'];
 
+export const dayChips: readonly { label: string; value: DayOfWeek }[] = [
+  { label: '월', value: 'MONDAY' }, { label: '화', value: 'TUESDAY' }, { label: '수', value: 'WEDNESDAY' },
+  { label: '목', value: 'THURSDAY' }, { label: '금', value: 'FRIDAY' }, { label: '토', value: 'SATURDAY' },
+  { label: '일', value: 'SUNDAY' },
+];
+
 export const scaleNames = { SMALL: '소형 이사', FAMILY: '가정 이사' } as const satisfies Record<MovingScale, string>;
 export type ServiceType = typeof scaleNames[MovingScale];
 
@@ -36,6 +42,7 @@ export const scaleOf = (serviceType: ServiceType): MovingScale => serviceType ==
 
 export const emptyServiceInfo: PartnerServiceInfo = {
   regions: [], oneTonTruckCount: 0, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0,
+  availableDays: dayChips.map(({ value }) => value),
 };
 
 /** 일부 값만 등록된 칩도 선택된 것으로 본다. 누르지 않으면 등록된 값이 그대로 남는다. */
@@ -50,6 +57,19 @@ export function toggleChip<T>(selected: readonly T[], chip: ChipGroup<T>): T[] {
 export function toggleTruck(info: PartnerServiceInfo, key: TruckKey, saved?: PartnerServiceInfo | null): PartnerServiceInfo {
   return { ...info, [key]: info[key] > 0 ? 0 : saved?.[key] || 1 };
 }
+
+/** 쉬는 요일을 고르지만 서버에는 이사하는 요일로 저장한다. */
+export const isDayOff = ({ availableDays }: PartnerServiceInfo, day: DayOfWeek) => !availableDays.includes(day);
+
+export function toggleDayOff(info: PartnerServiceInfo, day: DayOfWeek): PartnerServiceInfo {
+  return {
+    ...info,
+    availableDays: isDayOff(info, day) ? [...info.availableDays, day] : info.availableDays.filter(value => value !== day),
+  };
+}
+
+export const daysOffText = (info: PartnerServiceInfo) =>
+  dayChips.filter(({ value }) => isDayOff(info, value)).map(({ label }) => label).join(' · ') || '없음';
 
 export const hasTruck = (info: PartnerServiceInfo) => truckChips.some(({ key }) => info[key] > 0);
 

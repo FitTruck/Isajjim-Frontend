@@ -37,7 +37,7 @@ export function OfferCard({ quote, onChat }: { quote: Quote; onChat: () => void 
         <Text style={font(20, 28, 'SemiBold')}>{wonText(quote.price)}</Text>
       </View>
       {!!quote.message && <Text style={font(15, 22, 'Regular', '#666')}>{quote.message}</Text>}
-      {quote.dayBooked && <Notice>{'이 업체는 그날 다른 이사가 예약됐어요\n그 예약이 취소되면 다시 고를 수 있어요'}</Notice>}
+      {quote.dayBooked && <Notice>{'이 업체는 그날 이사할 수 없게 됐어요\n일정이 다시 비면 고를 수 있어요'}</Notice>}
       <GrayButton label="채팅하기" onPress={onChat} />
     </Card>
   );

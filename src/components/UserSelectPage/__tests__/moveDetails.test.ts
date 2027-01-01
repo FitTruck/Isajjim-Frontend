@@ -14,11 +14,11 @@ describe('최종 접수 정보', () => {
     const loadPlan = truckEstimate([{ ...addedBox(), quantity: 2 }], 'BOX_5');
     const draft: RequestData = { estimateId: 1, loadPlan, startLocation: start };
     expect(canReview(draft)).toBe(false);
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const moving = new Date();
+    moving.setDate(moving.getDate() + 2);
     const ready = {
       ...draft, endLocation: { ...start, address: '테스트로 2' },
-      movingDate: dateKey(tomorrow), movingTimes: ['오전 9시'],
+      movingDate: dateKey(moving), movingTimes: ['오전 9시'],
     };
     expect(canReview(ready)).toBe(true);
     const address = locationPayload(ready.startLocation);
@@ -40,13 +40,15 @@ describe('최종 접수 정보', () => {
     }
   });
 
-  it('이사 당일은 남은 시간이 있어도 견적 접수가 불가능하다', () => {
+  it('견적은 이사 이틀 전까지만 요청할 수 있다', () => {
     expect(locationPayload()).toBeUndefined();
     const now = new Date(2026, 11, 20, 10);
     expect(isAvailable('2026-12-20', '오전 10시', now)).toBe(false);
-    expect(isAvailable('2026-12-20', '오후 1시', now)).toBe(false);
-    expect(isAvailable('2026-12-21', '오전 9시', now)).toBe(true);
-    expect(isAvailable('2026-12-21', '미정', now)).toBe(false);
+    expect(isAvailable('2026-12-21', '오후 1시', now)).toBe(false);
+    expect(isAvailable('2026-12-22', '오전 9시', now)).toBe(true);
+    expect(isAvailable('2027-01-01', '오전 9시', new Date(2026, 11, 31, 10))).toBe(false);
+    expect(isAvailable('2027-01-02', '오전 9시', new Date(2026, 11, 31, 10))).toBe(true);
+    expect(isAvailable('2026-12-22', '미정', now)).toBe(false);
   });
 
   it('희망 시간은 되풀이되는 오전과 오후를 줄여 보여 준다', () => {

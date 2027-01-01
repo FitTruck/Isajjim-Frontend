@@ -45,7 +45,7 @@ it('누른 알림만 읽음으로 바꾼다', () => {
 });
 
 describe('알림을 눌렀을 때 열 견적', () => {
-  it.each(['QUOTE_SENT', 'PRICE_CHANGE_PROPOSED', 'CANCELED_BY_PARTNER', 'COMPLETION_REQUESTED', 'REFUND_COMPLETED', 'NEW_TYPE'])(
+  it.each(['QUOTE_SENT', 'QUOTE_WITHDRAWN', 'QUOTE_UNAVAILABLE', 'PRICE_CHANGE_PROPOSED', 'CANCELED_BY_PARTNER', 'COMPLETION_REQUESTED', 'REFUND_COMPLETED', 'NEW_TYPE'])(
     '%s는 견적 상세를 연다', type => expect(linkedQuote(notification(1, { type }))).toBe(5));
 
   it.each(['REQUEST_RECEIVED', 'QUOTE_SELECTED', 'QUOTE_NOT_SELECTED', 'PRICE_CHANGE_ANSWERED', 'CANCELED_BY_CUSTOMER',
