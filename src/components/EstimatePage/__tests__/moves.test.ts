@@ -76,6 +76,8 @@ describe('요청한 견적의 문구', () => {
     [{}, '견적을 기다리고 있어요', '최대 5개까지 받아요'],
     [{ acceptingQuotes: false }, '견적 접수가 끝났어요', '견적 접수가 끝났어요'],
     [{ quotes: [quote(), quote({ quoteId: 2 })] }, '견적 2개 도착', '최대 5개까지 받아요'],
+    [{ quotes: [quote(), quote({ quoteId: 2, dayBooked: true })] }, '견적 1개 도착', '최대 5개까지 받아요'],
+    [{ quotes: [quote({ dayBooked: true })] }, '견적을 기다리고 있어요', '최대 5개까지 받아요'],
     [{ status: 'RESERVED', quotes: [quote({ status: 'SELECTED' })], payment: pay({ unpaidAmount: 1150000 }) }, '한결익스프레스', '결제 전'],
     [{ status: 'RESERVED', quotes: [quote({ status: 'SELECTED' })], payment: pay({ paidAmount: 1150000 }) }, '한결익스프레스', '결제 완료'],
     [{ status: 'COMPLETED', quotes: [quote({ status: 'COMPLETED' })] }, '한결익스프레스', ''],

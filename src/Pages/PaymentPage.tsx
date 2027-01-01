@@ -28,6 +28,7 @@ const unpayable: Record<Exclude<PaymentPlan['kind'], 'payable'>, { title: string
   paid: { title: '이미 결제했어요', description: '더 결제할 금액이 없어요' },
   confirming: { title: '앞선 결제를 확인하고 있어요', description: '두 번 결제되지 않도록 잠시 기다려 주세요\n결과는 견적 내역에서 볼 수 있어요' },
   otherCompany: { title: '다른 업체로 예약했어요', description: '이 업체에는 결제할 수 없어요' },
+  dayBooked: { title: '예약할 수 없는 업체예요', description: '그날 다른 이사가 예약됐어요\n다른 업체의 견적을 확인해 주세요' },
   closed: { title: '결제할 수 없는 견적이에요', description: '취소되거나 마감된 견적인지 확인해 주세요' },
 };
 

@@ -3,15 +3,12 @@ export type MovingScale = 'SMALL' | 'FAMILY';
 export type ServiceRegion =
   | 'SEOUL' | 'BUSAN' | 'DAEGU' | 'INCHEON' | 'GWANGJU' | 'DAEJEON' | 'ULSAN' | 'SEJONG' | 'GYEONGGI'
   | 'GANGWON' | 'CHUNGBUK' | 'CHUNGNAM' | 'JEONBUK' | 'JEONNAM' | 'GYEONGBUK' | 'GYEONGNAM' | 'JEJU';
-export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export interface PartnerServiceInfo {
   regions: ServiceRegion[];
   oneTonTruckCount: number;
   twoPointFiveTonTruckCount: number;
   fiveTonTruckCount: number;
-  availableDays: DayOfWeek[];
-  closedDates?: string[];
 }
 
 export interface PartnerProfileResponse {

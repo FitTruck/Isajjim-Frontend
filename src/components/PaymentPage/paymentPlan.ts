@@ -3,15 +3,15 @@ import type { QuoteRequest } from '../../types/quote';
 export type PaymentPlan =
   | { kind: 'payable'; amount: number; needsBooking: boolean }
   | { kind: 'paid'; amount: number }
-  | { kind: 'confirming' | 'otherCompany' | 'closed' };
+  | { kind: 'confirming' | 'otherCompany' | 'dayBooked' | 'closed' };
 
 /** 이 견적을 지금 결제할 수 있는지. today는 "2026-11-24" 형식이다. */
 export function paymentPlan(request: QuoteRequest, quoteId: number | undefined, today: string): PaymentPlan {
   const quote = request.quotes.find(item => item.quoteId === quoteId);
   if (request.status === 'OPEN') {
     // 서버는 이사 날짜가 지난 요청의 예약을 받지 않는다.
-    return quote?.status === 'SENT' && request.movingDate >= today
-      ? { kind: 'payable', amount: quote.price, needsBooking: true } : { kind: 'closed' };
+    if (quote?.status !== 'SENT' || request.movingDate < today) return { kind: 'closed' };
+    return quote.dayBooked ? { kind: 'dayBooked' } : { kind: 'payable', amount: quote.price, needsBooking: true };
   }
   const paidAmount = request.payment?.paidAmount ?? 0;
   if (request.status === 'RESERVED') {

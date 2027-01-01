@@ -97,7 +97,8 @@ export function listNote(move: Move, draft?: Draft) {
   const { request } = move;
   if (!request) return draftNote(move, draft);
   if (request.status === 'OPEN') {
-    if (request.quotes.length) return `견적 ${request.quotes.length}개 도착`;
+    const available = request.quotes.filter(quote => !quote.dayBooked).length;
+    if (available) return `견적 ${available}개 도착`;
     return request.acceptingQuotes ? '견적을 기다리고 있어요' : CLOSED;
   }
   return chosenQuote(request)?.companyName ?? '';

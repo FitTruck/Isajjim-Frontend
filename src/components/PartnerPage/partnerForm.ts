@@ -42,10 +42,11 @@ export function isFilled({ serviceInfo, ...form }: PartnerForm) {
     form.businessAddress, form.contactPhone, form.imageUrl,
   ];
   return required.every(value => value.trim())
-    && serviceInfo.regions.length > 0 && hasTruck(serviceInfo) && serviceInfo.availableDays.length > 0;
+    && serviceInfo.regions.length > 0 && hasTruck(serviceInfo);
 }
 
 export function toRequest(form: PartnerForm): PartnerApplicationRequest {
+  const { regions, oneTonTruckCount, twoPointFiveTonTruckCount, fiveTonTruckCount } = form.serviceInfo;
   return {
     companyName: form.companyName.trim(),
     representativeName: form.representativeName.trim(),
@@ -56,6 +57,7 @@ export function toRequest(form: PartnerForm): PartnerApplicationRequest {
     businessRegistrationImageUrl: form.imageUrl,
     // 빈 목록은 서버가 거절한다. 보내지 않으면 저장된 이사 규모가 유지된다.
     movingScales: form.movingScales.length ? form.movingScales : undefined,
-    serviceInfo: form.serviceInfo,
+    // 서버가 함께 주는 예전 항목(요일, 쉬는 날)은 되돌려 보내지 않는다.
+    serviceInfo: { regions, oneTonTruckCount, twoPointFiveTonTruckCount, fiveTonTruckCount },
   };
 }

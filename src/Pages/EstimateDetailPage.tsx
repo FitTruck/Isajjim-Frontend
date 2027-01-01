@@ -49,10 +49,11 @@ const reservedNotices: Record<PaymentState, string> = {
 };
 
 function Offers({ request, onChat }: { request: QuoteRequest; onChat: (quote: Quote) => void }) {
-  const { quotes, acceptingQuotes } = request;
+  const { acceptingQuotes } = request;
+  const quotes = [...request.quotes].sort((a, b) => Number(!!a.dayBooked) - Number(!!b.dayBooked));
   return (
     <>
-      <Text style={font(20, 28, 'SemiBold')}>도착한 견적 {quotes.length}</Text>
+      <Text style={font(20, 28, 'SemiBold')}>도착한 견적 {quotes.filter(quote => !quote.dayBooked).length}</Text>
       {quotes.map(quote => <OfferCard key={quote.quoteId} quote={quote} onChat={() => onChat(quote)} />)}
       {!quotes.length && (
         <Card>

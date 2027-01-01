@@ -142,6 +142,16 @@ describe('견적 상세', () => {
     expect(html).not.toContain('결제 정보');
   });
 
+  it('그날 예약할 수 없는 업체의 견적은 표시하고 뒤에 보여 준다', () => {
+    const offer = booked({}).quotes[0];
+    const html = render({ estimate, request: booked({ status: 'OPEN', quotes: [
+      { ...offer, status: 'SENT', dayBooked: true },
+      { ...offer, quoteId: 2, companyName: '하늘이사', status: 'SENT' },
+    ] }) });
+    expect(html.split('예약 불가')).toHaveLength(2);
+    expect(html.indexOf('하늘이사')).toBeLessThan(html.indexOf('한결익스프레스'));
+  });
+
   it('업체를 고르기 전에만 견적 요청을 취소할 수 있다', () => {
     const waiting = { status: 'OPEN', acceptingQuotes: true } as const;
     for (const request of [booked(waiting, { status: 'SENT' }), booked({ ...waiting, quotes: [] })]) {

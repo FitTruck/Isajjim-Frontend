@@ -11,7 +11,6 @@ const profile = {
     { label: '활동 지역', value: '서울 전체 · 경기 성남' },
     { label: '이사 규모', value: '소형 이사 · 가정 이사' },
     { label: '보유 트럭', value: '1톤 2대 · 5톤 1대' },
-    { label: '가능한 날짜', value: '평일 · 주말' },
   ],
 };
 

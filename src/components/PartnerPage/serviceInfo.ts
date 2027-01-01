@@ -1,4 +1,4 @@
-import type { DayOfWeek, MovingScale, PartnerServiceInfo, ServiceRegion } from '../../types/partner';
+import type { MovingScale, PartnerServiceInfo, ServiceRegion } from '../../types/partner';
 
 export interface ChipGroup<T> {
   label: string;
@@ -22,21 +22,6 @@ const regionNames: Record<ServiceRegion, string> = {
   JEONBUK: '전북', JEONNAM: '전남', GYEONGBUK: '경북', GYEONGNAM: '경남', JEJU: '제주',
 };
 
-const weekdays: ChipGroup<DayOfWeek> = { label: '평일', values: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] };
-const saturday: ChipGroup<DayOfWeek> = { label: '토요일', values: ['SATURDAY'] };
-
-export const dayChips: readonly ChipGroup<DayOfWeek>[] = [
-  weekdays, saturday, { label: '일요일 · 공휴일', values: ['SUNDAY'] },
-];
-
-// 서버에는 공휴일 값이 없어 일요일만 저장된다. 저장된 내용을 보여 줄 때는 공휴일을 빼고 적는다.
-const savedDays: readonly ChipGroup<DayOfWeek>[] = [weekdays, saturday, { label: '일요일', values: ['SUNDAY'] }];
-
-const dayNames: Record<DayOfWeek, string> = {
-  MONDAY: '월요일', TUESDAY: '화요일', WEDNESDAY: '수요일', THURSDAY: '목요일', FRIDAY: '금요일',
-  SATURDAY: '토요일', SUNDAY: '일요일',
-};
-
 export const truckChips = [
   { label: '1톤', key: 'oneTonTruckCount' },
   { label: '2.5톤', key: 'twoPointFiveTonTruckCount' },
@@ -50,7 +35,7 @@ export type ServiceType = typeof scaleNames[MovingScale];
 export const scaleOf = (serviceType: ServiceType): MovingScale => serviceType === scaleNames.SMALL ? 'SMALL' : 'FAMILY';
 
 export const emptyServiceInfo: PartnerServiceInfo = {
-  regions: [], oneTonTruckCount: 0, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0, availableDays: [],
+  regions: [], oneTonTruckCount: 0, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0,
 };
 
 /** 일부 값만 등록된 칩도 선택된 것으로 본다. 누르지 않으면 등록된 값이 그대로 남는다. */
@@ -76,7 +61,6 @@ function summarize<T extends string>(selected: readonly T[], chips: readonly Chi
 }
 
 export const regionText = (regions: readonly ServiceRegion[]) => summarize(regions, regionChips, regionNames);
-export const dayText = (days: readonly DayOfWeek[]) => summarize(days, savedDays, dayNames);
 export const scaleText = (scales: readonly MovingScale[]) => scales.map(scale => scaleNames[scale]).join(' · ');
 export const truckText = (info: PartnerServiceInfo) => truckChips
   .filter(({ key }) => info[key] > 0)

@@ -14,7 +14,7 @@ export function roomRequestId(room: ChatRoom, selectedId?: number) {
 
 export type ChatPayment =
   | { kind: 'request'; quoteId: number; amount: number }
-  | { kind: 'confirming'; amount: number }
+  | { kind: 'confirming' | 'dayBooked'; amount: number }
   | { kind: 'paid'; amount: number };
 
 /** 대화 끝에 보여 줄 결제 카드. 결제할 수도, 결제한 적도 없으면 null */
@@ -25,6 +25,7 @@ export function chatPayment(request: QuoteRequest, partnerId: number, today: str
   switch (plan.kind) {
     case 'payable': return { kind: 'request', quoteId: quote.quoteId, amount: plan.amount };
     case 'confirming': return { kind: 'confirming', amount: request.payment?.unpaidAmount || quote.price };
+    case 'dayBooked': return { kind: 'dayBooked', amount: quote.price };
     case 'paid': return { kind: 'paid', amount: plan.amount };
     default: return null;
   }

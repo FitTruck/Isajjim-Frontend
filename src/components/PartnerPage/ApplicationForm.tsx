@@ -8,7 +8,7 @@ import { Chip, Field } from '../UserSelectPage/MoveControls';
 import { formatBusinessNumber, isBusinessNumber, isFilled, startForm, toRequest, type PartnerForm } from './partnerForm';
 import { PartnerScreen } from './PartnerScreen';
 import { RegistrationPhoto } from './RegistrationPhoto';
-import { dayChips, isChipOn, regionChips, toggleChip, toggleTruck, truckChips, type ServiceType } from './serviceInfo';
+import { isChipOn, regionChips, toggleChip, toggleTruck, truckChips, type ServiceType } from './serviceInfo';
 
 type TextKey = 'companyName' | 'representativeName' | 'businessRegistrationNumber' | 'businessAddress' | 'contactPhone';
 const inputs: { key: TextKey; label: string; placeholder: string; keyboardType?: 'number-pad' | 'phone-pad' }[] = [
@@ -95,14 +95,6 @@ export function ApplicationForm({ saved, serviceType, onSubmit, onCancel, onErro
             {truckChips.map(({ label, key }) => (
               <Chip key={key} label={label} disabled={submitting} selected={serviceInfo[key] > 0}
                 onPress={() => changeService(toggleTruck(serviceInfo, key, saved?.serviceInfo))} />
-            ))}
-          </View>
-        </Question>
-        <Question label="언제 이사할 수 있나요?">
-          <View style={styles.chips}>
-            {dayChips.map(chip => (
-              <Chip key={chip.label} label={chip.label} disabled={submitting} selected={isChipOn(serviceInfo.availableDays, chip)}
-                onPress={() => changeService({ availableDays: toggleChip(serviceInfo.availableDays, chip) })} />
             ))}
           </View>
         </Question>
