@@ -109,11 +109,13 @@ export function addedBox(type: BoxType = DEFAULT_BOX_TYPE): Entry {
   return boxEntry(`added-${++nextBoxId}`, type, 1);
 }
 
-interface EstimateOptions extends Pick<PackingOptions, 'truckCosts' | 'rearDoors'> {
+interface EstimateOptions extends Pick<PackingOptions, 'truckCosts' | 'rearDoors' | 'keepSplit'> {
   boxCosts?: Partial<Record<BoxType, number>>;
 }
 
-const rulesFor = ({ truckCosts, rearDoors }: EstimateOptions): PackingOptions => ({ practical: true, truckCosts, rearDoors });
+const rulesFor = ({ truckCosts, rearDoors, keepSplit }: EstimateOptions): PackingOptions => ({
+  practical: true, truckCosts, rearDoors, keepSplit,
+});
 
 interface Packed {
   box: { type: BoxType; quantity: number };
