@@ -110,6 +110,8 @@ export function addedBox(type: BoxType = DEFAULT_BOX_TYPE): Entry {
 }
 
 interface EstimateOptions extends Pick<PackingOptions, 'truckCosts' | 'rearDoors' | 'keepSplit'> {
+  /** 박스 위에 올릴 수 있는 무게를 이 값까지만 쓴다. 이전 규칙으로 보낸 견적을 다시 계산할 때 쓴다. */
+  boxTopLoadG?: number;
   boxCosts?: Partial<Record<BoxType, number>>;
 }
 
@@ -134,13 +136,16 @@ interface Packed {
 function withTrucks(packed: Packed, packing: MultiTruckResult, options: EstimateOptions) {
   const counts = new Map<string, number>();
   for (const truck of packing.trucks) counts.set(truck.type, (counts.get(truck.type) ?? 0) + 1);
+  // 나눠 싣는 짐은 부분이 여러 개여도 한 개로 센다.
+  const left = new Set(packing.unplacedItems);
+  const unplaced = new Set(packed.transport.units.filter(unit => left.has(unit.id)).map(unit => `${unit.sourceId}:${unit.copyIndex}`));
   return {
     ...packed,
     comparisonCost: packing.cost + packed.boxCost,
     ready: packing.success && packing.trucks.length > 0 && packed.unmeasured.length === 0,
     rearDoorEstimated: packing.trucks.some(truck => !options.rearDoors?.[truck.type]),
     trucks: Array.from(counts, ([type, quantity]) => ({ type, quantity })),
-    unplaced: packing.unplacedItems.length,
+    unplaced: unplaced.size,
     packing,
   };
 }
@@ -220,9 +225,13 @@ function* plansForBox(active: Entry[], type: BoxType, modelVersion: string | und
         floorOnly: loadLast, stackable: !clearTop, maxTopLoadG: clearTop ? 0 : unit.maxTopLoadG,
       });
     }
-    const transport = { choices: planned.choices, units };
+    const boxTopLoadG = options.boxTopLoadG ?? Infinity;
+    const boxIds = new Set(cargo.filter(entry => entry.type === 'box').map(entry => entry.furnitureId));
+    const limited = units.map(unit => boxIds.has(unit.sourceId)
+      ? { ...unit, maxTopLoadG: Math.min(unit.maxTopLoadG, boxTopLoadG) } : unit);
+    const transport = { choices: planned.choices, units: limited };
     const quantity = boxes.length + clothing.boxes.length + manualCount;
-    const packing = yield* draftTrucks(toTruckItems(units), rulesFor(options));
+    const packing = yield* draftTrucks(toTruckItems(limited), rulesFor(options));
     return withTrucks({
       box: { type, quantity }, boxCost: quantity * price,
       belongings: active,

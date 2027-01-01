@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { aisleForEstimate } from '../../binPacking/access';
 import { AISLE_CM, CARGO_GAP_CM } from '../../binPacking/constants';
+import { UPRIGHT } from '../../binPacking/orientation';
 import type { PlacedBox } from '../../binPacking/types';
 import { BOX_SPECS, type SizeMm } from '../../packing/boxSpecs';
 import { floorEdge, handlingFor } from '../../packing/handling';
@@ -62,9 +63,19 @@ function describe(method: Method, quantity: number, boxed: boolean) {
   return `${method.name} · ${parts}`;
 }
 
+function splitBedDirection(method: Method, quantity: number, placements: PlacedBox[], editing: boolean) {
+  const tilted = placements.filter(item => !UPRIGHT.includes(item.orientation)).length;
+  const posture = !placements.length ? '' : !tilted ? '눕혀 싣기'
+    : tilted === placements.length ? '긴 모서리로 세우기' : `${tilted}개는 긴 모서리로 세우기`;
+  const missing = quantity * method.parts.reduce((sum, part) => sum + part.count, 0) - placements.length;
+  const text = [!editing && describe(method, quantity, false), posture, missing && `미배치 ${missing}개`].filter(Boolean).join(' · ');
+  return { text, grouped: false, tilted };
+}
+
 function guidance(entry: Entry, options: Method[]) {
   if (entry.label === 'MIRROR') return '제품이 평면 운송을 허용하고 전용 보호 포장을 한 경우에만 눕혀 주세요. 바닥 전체로 받치고 위는 비워 둬요.';
   if (entry.label === 'MATTRESS') return '제품이 긴 모서리로 세우는 것을 허용하지 않으면 눕혀 싣기로 고정해 주세요. 접거나 위에 짐을 올리지 않아요.';
+  if (options[0].id === 'SPLIT_BED') return '매트리스와 프레임을 나눠 싣고, 자리를 아껴야 하면 긴 모서리로 세워요. 분해할 수 없거나 세우면 안 되는 제품이면 그대로 싣기를 선택해 주세요.';
   if (options.some(o => o.pack)) return entry.label === 'CURTAIN'
     ? '커튼 봉을 빼고 접은 뒤 박스에 들어가는지 계산해요. 소재에 따라 크기가 달라질 수 있어요.'
     : '박스 내경과 무게 한도를 넘으면 따로 실어요.';
@@ -88,7 +99,7 @@ export default function TransportSummary({ estimate, onChange }: Props) {
   const changed = choices.filter(({ sourceId, selected, options }) => {
     const entry = entries.get(sourceId);
     return selected.id !== 'WHOLE' || entry?.maxTopLoadG === 0
-      || (entry?.transportChoice === 'WHOLE' && (entry.label === 'MIRROR' || options[0].id === 'ALLOW_SIDE'));
+      || (entry?.transportChoice === 'WHOLE' && (entry.label === 'MIRROR' || ['ALLOW_SIDE', 'SPLIT_BED'].includes(options[0].id)));
   });
   const editing = expanded && !!onChange;
   const editable = onChange && choices.length > 0;
@@ -114,7 +125,9 @@ export default function TransportSummary({ estimate, onChange }: Props) {
     const entry = entries.get(choice.sourceId);
     if (!entry || !measured(entry)) return [];
     const direction = choice.selected.id === 'ALLOW_SIDE'
-      ? directionFor(entry, choice.selected, placements.get(choice.sourceId) ?? [], editing) : null;
+      ? directionFor(entry, choice.selected, placements.get(choice.sourceId) ?? [], editing)
+      : choice.selected.id === 'SPLIT_BED'
+        ? splitBedDirection(choice.selected, entry.quantity, placements.get(choice.sourceId) ?? [], editing) : null;
     return [{ ...choice, entry, direction }];
   });
   const repeated = new Set(rowsFor(details.map(d => d.entry), true)
@@ -196,7 +209,7 @@ export default function TransportSummary({ estimate, onChange }: Props) {
                 );
               })}
             </View>}
-            {!!handlingFor(entry.label, entry.type).maxTopLoadG && (
+            {selected.id !== 'SPLIT_BED' && !!handlingFor(entry.label, entry.type).maxTopLoadG && (
               <Pressable accessibilityRole="checkbox" aria-checked={topBlocked}
                 accessibilityLabel={`${name} 위에 짐 올리지 않기`}
                 onPress={() => onChange(entry, { maxTopLoadG: topBlocked ? undefined : 0 })}

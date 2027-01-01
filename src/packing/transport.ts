@@ -7,10 +7,10 @@ import { fitsInBox, measured, type SmallItem } from './packSmallItems';
 
 export { foldCurtain } from './folding';
 
-export const TRANSPORT_RULE_VERSION = 6;
+export const TRANSPORT_RULE_VERSION = 7;
 
 export type TransportChoice = 'WHOLE' | 'FOLDED_CURTAIN' | 'FOLDED_TEXTILE' | 'BOXED'
-  | 'ALLOW_SIDE' | 'FLAT_MIRROR' | '094.167.59' | '802.177.98';
+  | 'ALLOW_SIDE' | 'FLAT_MIRROR' | 'SPLIT_BED' | '094.167.59' | '802.177.98';
 
 export interface HandlingInput {
   dimensionSource?: 'CATEGORY_DEFAULT' | 'PACKING';
@@ -26,6 +26,8 @@ interface Part {
   count: number;
   sizeMm: SizeMm;
   maxTopLoadG?: number;
+  /** 한 개가 원래 무게에서 차지하는 비율 */
+  weightShare?: number;
 }
 
 interface Method {
@@ -55,8 +57,8 @@ const packages = new Map<string, Method>([
   ['DESK', {
     id: '094.167.59', name: '이케아 락캅텐/아딜스 120×60 분해',
     parts: [
-      { name: '상판', count: 1, sizeMm: { width: 1200, depth: 600, height: 30 }, maxTopLoadG: 10000 },
-      { name: '다리', count: 4, sizeMm: { width: 750, depth: 120, height: 60 } },
+      { name: '상판', count: 1, sizeMm: { width: 1200, depth: 600, height: 30 }, maxTopLoadG: 10000, weightShare: 0.6 },
+      { name: '다리', count: 4, sizeMm: { width: 750, depth: 120, height: 60 }, weightShare: 0.1 },
     ],
   }],
   ['FOLDING_CHAIR', {
@@ -64,6 +66,25 @@ const packages = new Map<string, Method>([
     parts: [{ name: '접은 의자', count: 1, sizeMm: { width: 900, depth: 420, height: 70 } }],
   }],
 ]);
+
+const BED_MATTRESS_MM = 250;
+
+/** 따로 고르지 않은 침대는 매트리스와 프레임으로 나눠 싣는다. 이층침대와 포장 정보가 있는 침대는 나누지 않는다. */
+export const splitsBed = (entry: Pick<TransportSource, 'label' | 'type' | 'transportChoice' | 'packing'>) =>
+  entry.label === 'BED' && entry.type !== 'BUNK_BED' && !entry.packing && entry.transportChoice !== 'WHOLE';
+
+// 침대 높이는 바닥부터 매트리스 윗면까지라서, 나눠도 전체 부피는 그대로다.
+function splitBed(sizeMm: SizeMm): Method {
+  const mattress = Math.min(BED_MATTRESS_MM, sizeMm.height / 2);
+  return {
+    id: 'SPLIT_BED', name: '매트리스와 프레임 나눠 싣기',
+    parts: [
+      { name: '매트리스', count: 1, sizeMm: { ...sizeMm, height: mattress }, weightShare: 4 / 9 },
+      { name: '프레임', count: 1, sizeMm: { ...sizeMm, height: sizeMm.height - mattress }, weightShare: 5 / 9 },
+    ],
+    orientations: allowedOrientations(sizeMm, 'long-edge'),
+  };
+}
 
 function methodsFor(entry: TransportSource, inner: SizeMm): Method[] {
   const { width, depth, height, label, packing } = entry;
@@ -127,6 +148,7 @@ function methodsFor(entry: TransportSource, inner: SizeMm): Method[] {
     ...packing, weightG: entry.weightG ?? packing.weightG, sizeMm: packing.sizeMm ?? sizeMm,
   } }];
   if (label === 'DESK' && !rule.side) return [whole];
+  if (splitsBed({ ...entry, transportChoice: undefined })) return [splitBed(sizeMm), whole];
   let options = [whole];
   if (rule.side) {
     const auto = rule.side.mode === 'auto';
@@ -154,9 +176,8 @@ function handling(entry: TransportSource, selected: Method, part: Part) {
   const weight = entry.weightG ?? selected.pack?.weightG ?? entry.packing?.weightG
     ?? (!box ? textileWeightsG.get(entry.label) : undefined);
   const totalG = weight && Number.isFinite(weight) && weight > 0 ? weight : rule.weightG;
-  const weightG = selected.id === '094.167.59'
-    ? Math.ceil(totalG * (part.count === 1 ? 0.6 : 0.1)) : totalG;
-  const topLimit = packaged ? part.maxTopLoadG : rule.maxTopLoadG;
+  const weightG = Math.ceil(totalG * (part.weightShare ?? 1));
+  const topLimit = packaged || selected.id === 'SPLIT_BED' ? part.maxTopLoadG : rule.maxTopLoadG;
   const maxTopLoadG = loadLast || !topLimit ? 0 : Math.min(topLimit, entry.maxTopLoadG ?? topLimit);
   return {
     sizeMm: { width: width + padding, depth: depth + padding, height: height + padding },

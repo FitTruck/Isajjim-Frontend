@@ -10,12 +10,17 @@ const riders = (label: string, quantity: number, extra = {}) => {
 
 describe('가구 위에 박스 싣기', () => {
   it.each([
-    'BED', 'BUNK_BED', 'DRAWER', 'WARDROBE', 'BOOKCASE', 'PIANO', 'OVEN', 'AUTOMATIC_WASHER',
+    'BUNK_BED', 'DRAWER', 'WARDROBE', 'BOOKCASE', 'PIANO', 'OVEN', 'AUTOMATIC_WASHER',
   ])('%s 위에는 22kg까지만 싣는다', label => {
     const loaded = riders(label, 2);
     expect(loaded.length).toBeGreaterThan(0);
     expect(loaded.reduce((sum, p) => sum + p.weightG!, 0)).toBeLessThanOrEqual(22000);
     expect(riders(label, 1, { maxTopLoadG: 0 })).toHaveLength(0);
+  });
+
+  it('통째로 싣는 침대 위에는 22kg까지 싣고, 나눠 실은 침대 위에는 싣지 않는다', () => {
+    expect(riders('BED', 2, { transportChoice: 'WHOLE' }).reduce((sum, p) => sum + p.weightG!, 0)).toBe(22000);
+    expect(riders('BED', 2)).toHaveLength(0);
   });
 
   it.each([

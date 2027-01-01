@@ -78,9 +78,24 @@ function measure(cases, estimators, verify, repetitions = 1) {
   }));
 }
 
+/** 집 크기별로 추천한 차량을 센다. */
+function recommend(cases, estimators, verify) {
+  return estimators.map(([version, estimate]) => {
+    const fleets = cases.map(sample => {
+      const plan = estimate(sample.entries);
+      verify(sample, plan);
+      return plan.trucks.map(({ type, quantity }) => `${type}x${quantity}`).join('+');
+    });
+    return {
+      version,
+      fleets: Object.fromEntries([...new Set(fleets)].map(f => [f, fleets.filter(x => x === f).length])),
+    };
+  });
+}
+
 try {
   const current = compile('.', 'current', 'scripts/packing-benchmark/poses.ts', 'scripts/packing-benchmark/verify.ts');
-  const { samples, supportSamples, validationSamples, expandedSamples } = require(
+  const { homeSamples, samples, supportSamples, validationSamples, expandedSamples } = require(
     join(temp, 'current/scripts/packing-benchmark/samples.js'),
   );
   const { poseSamples } = require(join(temp, 'current/scripts/packing-benchmark/poses.js'));
@@ -106,6 +121,10 @@ try {
   const validationSeed = 20270103;
   const validation = measureSets(expandedSamples(validationSeed));
   const poses = measureSets({ ...poseSamples(), ...supportSamples() });
+  const homesSeed = 1;
+  const homes = Object.fromEntries(
+    Object.entries(homeSamples(homesSeed, 10)).map(([name, cases]) => [name, recommend(cases, estimators, verify)]),
+  );
   const report = {
     node: process.version,
     rounds,
@@ -118,6 +137,8 @@ try {
     validationSeed,
     validation,
     poses,
+    homesSeed,
+    homes,
   };
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 } finally {

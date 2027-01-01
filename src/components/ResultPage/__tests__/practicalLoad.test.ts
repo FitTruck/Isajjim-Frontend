@@ -12,15 +12,15 @@ const mattress = { ...blanket, label: 'MATTRESS', height: 250 };
 const upright = [Orientation.LWH, Orientation.WLH];
 
 describe('포장 방법과 차량을 함께 계산한다', () => {
-  it.each([12, 13, 14])('침대와 우체국 5호 %i개를 한 대에 싣고 침대 위 22kg 한도를 지킨다', quantity => {
-    const bed = { furnitureId: 'bed', label: 'BED', quantity: 1 };
+  it.each([16, 17, 18])('침대와 우체국 5호 %i개를 한 대에 싣고 침대 위 22kg 한도를 지킨다', quantity => {
+    const bed = { furnitureId: 'bed', label: 'BED', quantity: 1, transportChoice: 'WHOLE' as const };
     const boxes = { ...addedBox('BOX_5'), quantity };
     const plan = truckEstimate([bed, boxes], 'BOX_5');
     expect(plan.ready).toBe(true);
     expect(plan.comparisonCost).toBe(100 + quantity);
     const placed = plan.packing.trucks[0].placements;
     expect(placed).toHaveLength(quantity + 1);
-    if (quantity === 14) {
+    if (quantity === 18) {
       const weak = truckEstimate([{ ...bed, maxTopLoadG: 21999 }, boxes], 'BOX_5');
       expect(weak.comparisonCost).toBeGreaterThan(100 + quantity);
     }
@@ -69,7 +69,9 @@ describe('포장 방법과 차량을 함께 계산한다', () => {
     [100, 'SOFA_BED BENCH DRESSER CABINET'],
     [100, 'SOFA_BED COFFEE_TABLE CRIB DRESSER'],
   ])('기본 치수로 최저비용 %i를 유지한다 (%s)', (cost, names) => {
-    const plan = truckEstimate(names.split(' ').map(label => ({ label, furnitureId: label, quantity: 1 })));
+    const plan = truckEstimate(names.split(' ').map(label => ({
+      label, furnitureId: label, quantity: 1, ...(label === 'BED' && { transportChoice: 'WHOLE' as const }),
+    })));
     expect(plan.ready).toBe(true);
     expect(plan.comparisonCost).toBe(cost);
     expect(plan.packing.trucks[0].placements).toHaveLength(4);
@@ -94,7 +96,7 @@ describe('포장 방법과 차량을 함께 계산한다', () => {
 
   it('같은 상자는 행을 맞추고 여러 대라면 끝까지 총비용을 비교한다', () => {
     const manual = addedBox();
-    for (const [quantity, type, count] of [[60, '1ton', 1], [350, '5ton', 2]] as const) {
+    for (const [quantity, type, count] of [[60, '1ton', 1], [450, '5ton', 2]] as const) {
       const plan = truckEstimate([{ ...manual, quantity }], 'DAN_PLASTIC_BOX_5');
       expect(plan.trucks).toEqual([{ type, quantity: count }]);
       const ids = plan.packing.trucks.flatMap(t => t.placements.map(p => p.itemId));
@@ -194,15 +196,15 @@ describe('포장 방법과 차량을 함께 계산한다', () => {
     const entries = [
       { furnitureId: 1, label: 'SOFA', quantity: 1 },
       { furnitureId: 2, label: 'TABLE', quantity: 1 },
-      { ...addedBox(), quantity: 20 },
+      { ...addedBox(), quantity: 30 },
     ];
     const current = truckEstimate(entries);
-    expect(current.box).toEqual({ type: 'BOX_5', quantity: 20 });
+    expect(current.box).toEqual({ type: 'BOX_5', quantity: 30 });
     expect(current.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
     expect(current.sideSuggestion).toBeNull();
     const locked = truckEstimate(entries, 'DAN_PLASTIC_BOX_5');
     expect(locked.trucks).toEqual([{ type: '2.5ton', quantity: 1 }]);
-    const fewer = truckEstimate([entries[0], entries[1], { ...entries[2], quantity: 16 }], 'DAN_PLASTIC_BOX_5');
+    const fewer = truckEstimate([entries[0], entries[1], { ...entries[2], quantity: 24 }], 'DAN_PLASTIC_BOX_5');
     expect(fewer.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
     const expensive = truckEstimate(entries, undefined, undefined, { boxCosts: { BOX_5: 10 } });
     expect(expensive.box).toEqual(locked.box);

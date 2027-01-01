@@ -19,11 +19,11 @@ const boxes = (count: number, changes: Partial<OBBItem> = {}) =>
     ...changes,
   }));
 
-function expectValidBoxLoad(placed: PlacedBox[]) {
+function expectValidBoxLoad(placed: PlacedBox[], topLoadG = 22000) {
   expect(canLoadInOrder(placed, oneTon)).toBe(true);
   for (const { x, y, z, width, depth } of placed) {
     const above = placed.filter(p => p.y > y && calculate2DOverlap(x, z, width, depth, p));
-    expect(above.reduce((sum, p) => sum + p.weightG!, 0)).toBeLessThanOrEqual(22000);
+    expect(above.reduce((sum, p) => sum + p.weightG!, 0)).toBeLessThanOrEqual(topLoadG);
   }
 }
 
@@ -37,7 +37,7 @@ describe('동일 규격 짐의 수평 회전', () => {
     expect(canLoadInOrder(placed, oneTon)).toBe(true);
     expect(
       placed.every(
-        ({ x, y, z, width, depth }, i) => y <= 68 && checkSupport(x, y, z, width, depth, placed.slice(0, i), 0.9),
+        ({ x, y, z, width, depth }, i) => y <= 102 && checkSupport(x, y, z, width, depth, placed.slice(0, i), 0.9),
       ),
     ).toBe(true);
   });
@@ -45,7 +45,7 @@ describe('동일 규격 짐의 수평 회전', () => {
   it.each([64, 65, 66, 67, 68, 69])('박스 %i개를 자동 견적해도 1톤에 모두 싣는다', quantity => {
     const plan = truckEstimate([{ ...addedBox(), quantity }]);
     expect(plan.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
-    expect(plan.box).toEqual({ type: 'BOX_5', quantity });
+    expect(plan.box).toEqual({ type: 'DAN_PLASTIC_BOX_5', quantity });
     expect(plan.unplaced).toBe(0);
   });
 
@@ -58,7 +58,7 @@ describe('동일 규격 짐의 수평 회전', () => {
     expect(plan.trucks).toEqual([{ type: '1ton', quantity: 1 }]);
     const placed = plan.packing.trucks[0].placements;
     expect(placed).toHaveLength(68);
-    expectValidBoxLoad(placed);
+    expectValidBoxLoad(placed, 33000);
     expect(new Map(placed.map(p => [p.itemId, p.weightG]))).toEqual(
       new Map(plan.transport.units.map(u => [u.id, u.weightG])),
     );

@@ -3,7 +3,7 @@ import { truckEstimate, type Entry } from '../inventory';
 import { loadingGuide } from '../loadingGuide';
 
 const mirror = { furnitureId: 'm', label: 'MIRROR', width: 600, depth: 40, height: 1850, quantity: 1 };
-const bed = { furnitureId: 'b', label: 'BED', width: 1500, depth: 2000, height: 600, quantity: 1 };
+const bed = { furnitureId: 'b', label: 'BED', width: 1500, depth: 2000, height: 600, quantity: 1, transportChoice: 'WHOLE' as const };
 
 describe('적재 모습의 싣는 순서', () => {
   it('같은 거울을 다른 방향으로 세우면 실제 순서대로 치수를 구분한다', () => {

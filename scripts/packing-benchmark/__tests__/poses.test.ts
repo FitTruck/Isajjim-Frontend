@@ -3,6 +3,7 @@ import { UPRIGHT } from '../../../src/binPacking/orientation';
 import { truckEstimate } from '../../../src/components/ResultPage/inventory';
 import { exactCost, type Parcel } from '../exact';
 import { poseSamples } from '../poses';
+import { wholeBed } from '../samples';
 import { verify } from '../verify';
 
 function fitsOnFloor(sizes: Parcel['size'][]) {
@@ -62,7 +63,16 @@ describe('1톤 한 대에 맞는 회전·적층 표본', () => {
     [33000, 3],
   ])('침대 허용 하중 %ig과 품목 한도 22kg 중 작은 값을 지킨다', (maxTopLoadG, quantity) => {
     const entries = [
-      { furnitureId: 'bed', label: 'BED', width: 1400, depth: 1900, height: 450, quantity: 1, maxTopLoadG },
+      {
+        furnitureId: 'bed',
+        label: 'BED',
+        width: 1400,
+        depth: 1900,
+        height: 450,
+        quantity: 1,
+        maxTopLoadG,
+        ...wholeBed('BED'),
+      },
       { furnitureId: 'piano', label: 'PIANO', width: 1400, depth: 600, height: 1200, quantity: 1, maxTopLoadG: 0 },
       { furnitureId: 'box', label: 'box', type: 'box', quantity },
     ];
@@ -73,7 +83,16 @@ describe('1톤 한 대에 맞는 회전·적층 표본', () => {
 
   it('거울이 붙은 화장대는 입력 하중이 있어도 세우거나 받침으로 쓰지 않는다', () => {
     const entries = [
-      { furnitureId: 'bed', label: 'BED', width: 1400, depth: 1900, height: 450, quantity: 1, maxTopLoadG: 0 },
+      {
+        furnitureId: 'bed',
+        label: 'BED',
+        width: 1400,
+        depth: 1900,
+        height: 450,
+        quantity: 1,
+        maxTopLoadG: 0,
+        ...wholeBed('BED'),
+      },
       {
         furnitureId: 'vanity',
         label: 'TABLE',
