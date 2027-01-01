@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { answerPriceChange, completeMove, quoteErrorText } from '../api/quoteApi';
+import { answerPriceChange, completeMove, quoteErrorText, reportIssue } from '../api/quoteApi';
 import { ActionSheet } from '../components/common/AccountUI';
 import { BelongingsCard, Card, CardScreen, Notice, PhotoStrip, TextButton } from '../components/common/Cards';
 import { brand, PrimaryButton } from '../components/common/MobileUI';
@@ -9,9 +9,10 @@ import { PageLoading, PageState } from '../components/common/PageState';
 import { Toast } from '../components/common/Toast';
 import { font } from '../components/common/typography';
 import { cancelOpenRequest } from '../components/EstimatePage/cancelOpenRequest';
+import { IssueSheet } from '../components/EstimatePage/IssueSheet';
 import { CompanyCard, OfferCard, PaymentCard, SummaryCard } from '../components/EstimatePage/MoveCards';
 import {
-  canRequestAgain, canResume, chosenQuote, detailNote, type Move, type PaymentState, paymentState, summaryOf, UNSET,
+  canRequestAgain, canResume, chosenQuote, detailNote, type Move, paymentState, reservedNotice, summaryOf, UNSET,
 } from '../components/EstimatePage/moves';
 import { PriceReceipt } from '../components/EstimatePage/PriceReceipt';
 import { useMove } from '../components/EstimatePage/useMove';
@@ -25,12 +26,13 @@ import type { Quote, QuoteRequest } from '../types/quote';
 import { belongingsOf } from '../utils/moveText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EstimateDetail'>;
-type Confirmation = { kind: 'complete' | 'cancel' } | { kind: 'price'; previous: number; proposed: number };
-type Action = { kind: 'complete' | 'cancel' } | { kind: 'price'; proposed: number; accepted: boolean };
+type Confirmation = { kind: 'complete' | 'cancel' } | { kind: 'issue' } | { kind: 'price'; previous: number; proposed: number };
+type Action = { kind: 'complete' | 'cancel' } | { kind: 'issue'; detail: string } | { kind: 'price'; proposed: number; accepted: boolean };
 
 const failureTexts: Record<Action['kind'], string> = {
   complete: '이사를 완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.',
   cancel: '견적 요청을 취소하지 못했어요. 연결을 확인하고 다시 시도해 주세요.',
+  issue: '문제를 알리지 못했어요. 연결을 확인하고 다시 시도해 주세요.',
   price: '금액 변경 요청에 답하지 못했어요. 최신 금액을 확인해 주세요.',
 };
 
@@ -38,21 +40,17 @@ function send(id: number, action: Action): Promise<QuoteRequest> {
   switch (action.kind) {
     case 'complete': return completeMove(id);
     case 'cancel': return cancelOpenRequest(id);
+    case 'issue': return reportIssue(id, action.detail);
     case 'price': return answerPriceChange(id, action.proposed, action.accepted);
   }
 }
 
-const reservedNotices: Record<PaymentState, string> = {
-  confirming: '결제 승인을 확인하고 있어요\n잠시 뒤 다시 확인해 주세요',
-  unpaid: '이사 당일부터 이사 완료를 요청할 수 있어요\n앱 결제가 필요한 예약은 결제를 먼저 마쳐 주세요',
-  paid: '이사가 끝나면 ‘이사 완료’를 눌러 주세요\n3영업일 안에 결제 금액이 업체에 전달돼요',
-};
-
 function Offers({ request, onChat }: { request: QuoteRequest; onChat: (quote: Quote) => void }) {
-  const { quotes, acceptingQuotes } = request;
+  const { acceptingQuotes } = request;
+  const quotes = [...request.quotes].sort((a, b) => Number(!!a.dayBooked) - Number(!!b.dayBooked));
   return (
     <>
-      <Text style={font(20, 28, 'SemiBold')}>도착한 견적 {quotes.length}</Text>
+      <Text style={font(20, 28, 'SemiBold')}>도착한 견적 {quotes.filter(quote => !quote.dayBooked).length}</Text>
       {quotes.map(quote => <OfferCard key={quote.quoteId} quote={quote} onChat={() => onChat(quote)} />)}
       {!quotes.length && (
         <Card>
@@ -97,11 +95,7 @@ function MoveContents({ move, onChat, reload }: { move: Move; onChat: (quote: Qu
         <BelongingsCard vehicles={summary.vehicles || UNSET} items={belongings} />
       )}
       {reserved && (
-        <Notice>
-          {paymentState(request) === 'paid' && request.movingDate > dateKey(new Date())
-            ? '이사 당일부터 이사를 완료할 수 있어요\n예약 취소는 이사 전날까지만 가능해요'
-            : reservedNotices[paymentState(request)]}
-        </Notice>
+        <Notice>{reservedNotice(request, dateKey(new Date()))}</Notice>
       )}
     </>
   );
@@ -136,15 +130,17 @@ function EstimateDetail({ navigation, route }: Props) {
       if (!mounted.current) return;
       update(next);
       setError('');
-      if (action.kind !== 'price' && navigation.isFocused()) navigation.popTo('MyEstimate');
+      setDialog(undefined);
+      if ((action.kind === 'complete' || action.kind === 'cancel') && navigation.isFocused()) navigation.popTo('MyEstimate');
     } catch (failure) {
       if (!mounted.current) return;
       setError(quoteErrorText(failure, failureTexts[action.kind]));
+      // 문제 내용을 다시 쓰지 않도록 창을 닫지 않고 그 안에서 알린다.
+      if (action.kind !== 'issue') setDialog(undefined);
       reload();
     } finally {
       pending.current = false;
       setBusy(false);
-      setDialog(undefined);
     }
   };
 
@@ -171,6 +167,9 @@ function EstimateDetail({ navigation, route }: Props) {
         {!beforeMove && proposed == null && payment === 'unpaid' && reserved.payment?.paidAmount === 0 && (
           <TextButton label="이사 완료" disabled={loading} onPress={confirmMove} />
         )}
+        {!beforeMove && !reserved.issueReportedAt && (
+          <TextButton label="문제가 있어요" disabled={loading} onPress={() => { setError(''); setDialog({ kind: 'issue' }); }} />
+        )}
         {beforeMove && (
           <TextButton
             label={reserved.payment?.paidAmount ? '결제 취소하기' : '예약 취소하기'}
@@ -190,6 +189,9 @@ function EstimateDetail({ navigation, route }: Props) {
     // 요청 번호로 연 화면은 지난 요청일 수 있어, 가장 최근 요청을 보여 주는 견적서 화면에서만 다시 요청한다.
     if (canResume(move) || ('estimateId' in route.params && canRequestAgain(move))) {
       return <PrimaryButton label="이어서 작성하기" onPress={() => resume(move.estimate)} />;
+    }
+    if (canRequestAgain(move)) {
+      return <PrimaryButton label="다시 요청하기" onPress={() => navigation.navigate('EstimateDetail', { estimateId: move.estimate.estimateId })} />;
     }
     if (request || move.estimate.aiStatus !== 'FAILED') return null;
     return <PrimaryButton label="다시 신청하기" onPress={() => navigation.navigate('Upload')} />;
@@ -229,6 +231,9 @@ function EstimateDetail({ navigation, route }: Props) {
           confirm="요청 취소하기" cancel="닫기" busy={busy}
           onClose={() => setDialog(undefined)} onConfirm={() => submit(dialog)}
         />
+      )}
+      {dialog?.kind === 'issue' && request?.status === 'RESERVED' && !request.issueReportedAt && (
+        <IssueSheet busy={busy} error={error} onClose={() => setDialog(undefined)} onConfirm={detail => submit({ kind: 'issue', detail })} />
       )}
       {dialog?.kind === 'price' && (
         <ActionSheet title="이사 금액을 변경할까요?" confirm="동의하기" cancel="거절하기" busy={busy}

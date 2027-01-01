@@ -24,6 +24,12 @@ describe('결제할 수 있는지 판정', () => {
     expect(paymentPlan(request({}), undefined, today).kind).toBe('closed');
   });
 
+  it('그날 다른 이사가 예약된 업체의 견적은 결제할 수 없다', () => {
+    const quotes = [{ ...quote('SENT'), dayBooked: true }, quote('SENT', 2)];
+    expect(paymentPlan(request({ quotes }), 1, today).kind).toBe('dayBooked');
+    expect(paymentPlan(request({ quotes }), 2, today).kind).toBe('payable');
+  });
+
   it('예약된 견적은 서버의 미결제 금액만 결제한다', () => {
     const reserved = request({
       status: 'RESERVED', quotes: [quote('SELECTED')], payment: payment({ paidAmount: 900_000, unpaidAmount: 100_000 }),

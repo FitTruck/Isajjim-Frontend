@@ -1,12 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
-import type { DayOfWeek, PartnerServiceInfo, ServiceRegion } from '../../../types/partner';
+import type { PartnerServiceInfo, ServiceRegion } from '../../../types/partner';
 import {
-  dayChips, dayText, emptyServiceInfo, hasTruck, isChipOn, regionChips, regionText, scaleOf, scaleText,
-  toggleChip, toggleTruck, truckText,
+  daysOffText, emptyServiceInfo, hasTruck, isChipOn, isDayOff, regionChips, regionText, scaleOf, scaleText,
+  toggleChip, toggleDayOff, toggleTruck, truckText,
 } from '../serviceInfo';
 
 const region = (label: string) => regionChips.find(chip => chip.label === label)!;
-const day = (label: string) => dayChips.find(chip => chip.label === label)!;
 const saved: PartnerServiceInfo = { ...emptyServiceInfo, oneTonTruckCount: 3, fiveTonTruckCount: 1 };
 
 describe('활동 지역 칩', () => {
@@ -37,19 +36,6 @@ describe('활동 지역 칩', () => {
   });
 });
 
-describe('가능한 날짜 칩', () => {
-  it('평일은 닷새, 일요일 · 공휴일은 일요일로 바꾼다', () => {
-    const weekdays = toggleChip<DayOfWeek>([], day('평일'));
-    expect(weekdays).toEqual(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']);
-    expect(toggleChip(weekdays, day('일요일 · 공휴일'))).toEqual([...weekdays, 'SUNDAY']);
-  });
-
-  it('요약에는 저장된 요일만 적고 공휴일은 적지 않는다', () => {
-    expect(dayText(['SATURDAY', ...day('평일').values, 'SUNDAY'])).toBe('평일 · 토요일 · 일요일');
-    expect(dayText(['MONDAY', 'WEDNESDAY'])).toBe('월요일 · 수요일');
-  });
-});
-
 describe('트럭 칩', () => {
   it('새로 켜면 1대, 끄면 0대로 바꾼다', () => {
     const on = toggleTruck(emptyServiceInfo, 'twoPointFiveTonTruckCount');
@@ -68,6 +54,14 @@ describe('트럭 칩', () => {
   it('두 대 이상일 때만 대수를 적는다', () => {
     expect(truckText(saved)).toBe('1톤 3대 · 5톤');
   });
+});
+
+it('처음에는 쉬는 요일이 없고, 고른 요일은 이사하는 요일에서 빠진다', () => {
+  expect(daysOffText(emptyServiceInfo)).toBe('없음');
+  const weekend = toggleDayOff(toggleDayOff(emptyServiceInfo, 'SUNDAY'), 'SATURDAY');
+  expect(daysOffText(weekend)).toBe('토 · 일');
+  expect(weekend.availableDays).toHaveLength(5);
+  expect(isDayOff(toggleDayOff(weekend, 'SUNDAY'), 'SUNDAY')).toBe(false);
 });
 
 it('고른 이사 규모를 서버 값과 표시 이름으로 바꾼다', () => {

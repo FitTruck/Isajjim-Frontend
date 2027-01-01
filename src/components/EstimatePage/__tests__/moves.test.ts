@@ -7,7 +7,7 @@ jest.mock('../../../api/axiosInstance', () => ({}));
 
 const {
   canRequestAgain, canResume, chosenQuote, dateLabel, detailNote, draftSummary, joinMoves, listNote, paymentRows, paymentState,
-  resumeData, statusOf, summaryOf,
+  reservedNotice, resumeData, statusOf, summaryOf,
 } = require('../moves') as typeof import('../moves');
 
 const at = (address: string) => ({ address }) as EstimateLocation;
@@ -76,11 +76,14 @@ describe('요청한 견적의 문구', () => {
     [{}, '견적을 기다리고 있어요', '최대 5개까지 받아요'],
     [{ acceptingQuotes: false }, '견적 접수가 끝났어요', '견적 접수가 끝났어요'],
     [{ quotes: [quote(), quote({ quoteId: 2 })] }, '견적 2개 도착', '최대 5개까지 받아요'],
+    [{ quotes: [quote(), quote({ quoteId: 2, dayBooked: true })] }, '견적 1개 도착', '최대 5개까지 받아요'],
+    [{ quotes: [quote({ dayBooked: true })] }, '견적을 기다리고 있어요', '최대 5개까지 받아요'],
     [{ status: 'RESERVED', quotes: [quote({ status: 'SELECTED' })], payment: pay({ unpaidAmount: 1150000 }) }, '한결익스프레스', '결제 전'],
     [{ status: 'RESERVED', quotes: [quote({ status: 'SELECTED' })], payment: pay({ paidAmount: 1150000 }) }, '한결익스프레스', '결제 완료'],
     [{ status: 'COMPLETED', quotes: [quote({ status: 'COMPLETED' })] }, '한결익스프레스', ''],
     [{ status: 'CANCELED', canceledBy: 'PARTNER', quotes: [quote({ status: 'CANCELED' })] }, '한결익스프레스', '업체가 취소했어요'],
     [{ status: 'CANCELED', canceledBy: 'CUSTOMER' }, '', '내가 취소했어요'],
+    [{ status: 'CANCELED', canceledBy: 'SYSTEM', quotes: [quote({ status: 'CANCELED' })] }, '한결익스프레스', '자동으로 취소됐어요'],
   ];
   it.each(cases)('%# %j', (patch, list, detail) => {
     const move = { estimate: estimate(), request: request(patch) };
@@ -116,6 +119,19 @@ describe('결제 상태', () => {
     expect(paymentRows(request({ payment }), quote()).map(({ label, value }) => `${label} ${value}`)).toEqual(expected);
   });
 
+  const unpaid = pay({ unpaidAmount: 1150000 });
+  const paid = pay({ paidAmount: 1150000 });
+  it.each<[string, Partial<QuoteRequest>, string]>([
+    ['결제 기한', { payment: unpaid, paymentDueAt: '2026-11-23T18:00:00' }, '11월 23일 오후 6시까지 결제해 주세요'],
+    ['기한이 없는 미결제', { payment: unpaid }, '이사 당일부터 이사 완료를 요청할 수 있어요'],
+    ['이사 전 결제 완료', { payment: paid }, '이사 당일부터 이사를 완료할 수 있어요'],
+    ['이사 당일 결제 완료', { payment: paid, movingDate: '2026-11-20' }, '이사가 끝나면'],
+    ['자동 완료 예정', { payment: paid, autoCompleteAt: '2026-11-27T00:05:00' }, '11월 27일 오전 12시 5분까지 답이 없으면'],
+    ['문제 접수', { payment: paid, issueReportedAt: '2026-11-24T10:00:00' }, '관리자가 확인하고 있어요'],
+  ])('예약한 이사에 %s 안내를 보여 준다', (_, patch, expected) => {
+    expect(reservedNotice(request({ status: 'RESERVED', ...patch }), '2026-11-20')).toContain(expected);
+  });
+
   it('고르지 않은 견적은 예약한 업체로 보지 않는다', () => {
     expect(chosenQuote(request({ quotes: [quote()] }))).toBeUndefined();
     expect(chosenQuote()).toBeUndefined();
@@ -130,12 +146,13 @@ describe('이어서 작성하기', () => {
     expect(canResume({ estimate: estimate(), request: request({ status: 'CANCELED' }) })).toBe(false);
   });
 
-  it('업체를 고르기 전에 고객이 취소한 견적서만 다시 요청한다', () => {
+  it('업체를 고르기 전에 고객이 취소했거나 자동으로 취소된 견적서만 다시 요청한다', () => {
     const again = (patch: Partial<QuoteRequest>, saved: Partial<EstimateData> = {}) =>
       canRequestAgain({ estimate: estimate(saved), request: request({ status: 'CANCELED', canceledBy: 'CUSTOMER', ...patch }) });
     expect(again({})).toBe(true);
     expect(again({}, { images: [] })).toBe(false);
     expect(again({ status: 'OPEN', canceledBy: null })).toBe(false);
+    expect(again({ canceledBy: 'SYSTEM', quotes: [quote({ status: 'CANCELED' })] })).toBe(true);
     expect(again({ canceledBy: 'PARTNER' })).toBe(false);
     expect(again({ quotes: [quote({ status: 'CANCELED' })] })).toBe(false);
     expect(canRequestAgain({ estimate: estimate() })).toBe(false);

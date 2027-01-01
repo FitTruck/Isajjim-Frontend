@@ -10,6 +10,8 @@ interface Kind {
 const kinds: Record<string, Kind> = {
   REQUEST_RECEIVED: { icon: 'list20', forPartner: true },
   QUOTE_SENT: { icon: 'receipt20' },
+  QUOTE_WITHDRAWN: { icon: 'receipt20' },
+  QUOTE_UNAVAILABLE: { icon: 'receipt20' },
   QUOTE_SELECTED: { icon: 'calendarCheck20', forPartner: true },
   QUOTE_NOT_SELECTED: { icon: 'receipt20', forPartner: true },
   PRICE_CHANGE_PROPOSED: { icon: 'receipt20' },
@@ -18,6 +20,9 @@ const kinds: Record<string, Kind> = {
   CANCELED_BY_PARTNER: { icon: 'calendarCheck20' },
   COMPLETION_REQUESTED: { icon: 'calendarCheck20' },
   MOVING_COMPLETED: { icon: 'calendarCheck20', forPartner: true },
+  PAYMENT_DUE_SOON: { icon: 'receipt20' },
+  AUTO_COMPLETED: { icon: 'calendarCheck20' },
+  ISSUE_REPORTED: { icon: 'calendarCheck20', forPartner: true },
   PAYMENT_COMPLETED: { icon: 'receipt20', forPartner: true },
   REFUND_COMPLETED: { icon: 'receipt20' },
   SETTLEMENT_PAID: { icon: 'receipt20', forPartner: true },

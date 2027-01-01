@@ -1,7 +1,7 @@
 import { type EstimateData, mapAiStatus } from '../../api/estimateApi';
 import type { RequestData } from '../../context/EstimateContext';
 import type { Quote, QuoteRequest, QuoteRequestStatus } from '../../types/quote';
-import { belongingsOf, belongingsText, dayText, district, vehicleText, wonText } from '../../utils/moveText';
+import { belongingsOf, belongingsText, dateTimeText, dayText, district, vehicleText, wonText } from '../../utils/moveText';
 import type { MoveStatus } from '../common/Cards';
 import { savedLocation } from '../UserSelectPage/moveDetails';
 import { rowsFor, truckLabel } from '../ResultPage/inventory';
@@ -97,7 +97,8 @@ export function listNote(move: Move, draft?: Draft) {
   const { request } = move;
   if (!request) return draftNote(move, draft);
   if (request.status === 'OPEN') {
-    if (request.quotes.length) return `견적 ${request.quotes.length}개 도착`;
+    const available = request.quotes.filter(quote => !quote.dayBooked).length;
+    if (available) return `견적 ${available}개 도착`;
     return request.acceptingQuotes ? '견적을 기다리고 있어요' : CLOSED;
   }
   return chosenQuote(request)?.companyName ?? '';
@@ -123,7 +124,28 @@ export function detailNote(move: Move, draft?: Draft) {
     case 'COMPLETED': return '';
     case 'CANCELED':
       if (request.canceledBy === 'CUSTOMER') return '내가 취소했어요';
+      if (request.canceledBy === 'SYSTEM') return '자동으로 취소됐어요';
       return request.canceledBy === 'PARTNER' ? '업체가 취소했어요' : '';
+  }
+}
+
+/** 예약한 이사에서 지금 고객이 알아야 할 일. today는 "2026-11-24" 형식이다. */
+export function reservedNotice(request: QuoteRequest, today: string) {
+  const { paymentDueAt, autoCompleteAt, issueReportedAt } = request;
+  if (issueReportedAt) return '알려 주신 문제를 관리자가 확인하고 있어요\n확인이 끝날 때까지 자동으로 완료되지 않아요';
+  if (autoCompleteAt) {
+    return `업체가 이사 완료를 확인해 달라고 했어요\n${dateTimeText(autoCompleteAt)}까지 답이 없으면 자동으로 완료돼요`;
+  }
+  switch (paymentState(request)) {
+    case 'confirming': return '결제 승인을 확인하고 있어요\n잠시 뒤 다시 확인해 주세요';
+    case 'unpaid':
+      return paymentDueAt
+        ? `${dateTimeText(paymentDueAt)}까지 결제해 주세요\n결제하지 않으면 예약이 자동으로 취소돼요`
+        : '이사 당일부터 이사 완료를 요청할 수 있어요\n앱 결제가 필요한 예약은 결제를 먼저 마쳐 주세요';
+    case 'paid':
+      return request.movingDate > today
+        ? '이사 당일부터 이사를 완료할 수 있어요\n예약 취소는 이사 전날까지만 가능해요'
+        : '이사가 끝나면 ‘이사 완료’를 눌러 주세요\n3영업일 안에 결제 금액이 업체에 전달돼요';
   }
 }
 
@@ -142,9 +164,10 @@ const isAnalyzed = ({ aiStatus, images }: EstimateData) => aiStatus === 'COMPLET
 
 export const canResume = ({ estimate, request }: Move) => !request && isAnalyzed(estimate);
 
-/** 업체를 고르기 전에 고객이 취소한 견적서는 고쳐서 다시 요청할 수 있다. */
+/** 업체를 고르기 전에 고객이 취소했거나 결제 기한이 지나 취소된 견적서는 고쳐서 다시 요청할 수 있다. */
 export const canRequestAgain = ({ estimate, request }: Move) =>
-  request?.status === 'CANCELED' && request.canceledBy === 'CUSTOMER' && !chosenQuote(request) && isAnalyzed(estimate);
+  request?.status === 'CANCELED' && isAnalyzed(estimate)
+  && (request.canceledBy === 'SYSTEM' || (request.canceledBy === 'CUSTOMER' && !chosenQuote(request)));
 
 /** 이어서 작성할 내용. 앱에 남아 있는 같은 견적서의 입력은 서버 값으로 덮지 않는다. */
 export function resumeData(estimate: EstimateData, draft: Draft): RequestData {

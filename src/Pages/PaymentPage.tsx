@@ -28,6 +28,7 @@ const unpayable: Record<Exclude<PaymentPlan['kind'], 'payable'>, { title: string
   paid: { title: '이미 결제했어요', description: '더 결제할 금액이 없어요' },
   confirming: { title: '앞선 결제를 확인하고 있어요', description: '두 번 결제되지 않도록 잠시 기다려 주세요\n결과는 견적 내역에서 볼 수 있어요' },
   otherCompany: { title: '다른 업체로 예약했어요', description: '이 업체에는 결제할 수 없어요' },
+  dayBooked: { title: '예약할 수 없는 업체예요', description: '그날 이사할 수 없게 됐어요\n다른 업체의 견적을 확인해 주세요' },
   closed: { title: '결제할 수 없는 견적이에요', description: '취소되거나 마감된 견적인지 확인해 주세요' },
 };
 
@@ -161,7 +162,7 @@ function PaymentReview({ quoteRequestId, quoteId, returned }: RootStackParamList
         <PaymentInfo request={request} quoteId={quoteId} estimate={estimate} />
         <MethodCard method={method} disabled={preparing} onChange={setMethod} />
         <Card><TotalRow label="결제 금액" amount={plan.amount} /></Card>
-        <Notice>{(plan.needsBooking ? '결제하기를 누르면 이 업체로 예약이 먼저 확정돼요\n' : '') + KEEP_NOTICE}</Notice>
+        <Notice>{(plan.needsBooking ? '결제하기를 누르면 이 업체로 예약이 먼저 확정돼요\n결제 기한이 있는 예약은 기한이 지나면 자동으로 취소돼요\n' : '') + KEEP_NOTICE}</Notice>
       </CardScreen>
       {notice}
     </>

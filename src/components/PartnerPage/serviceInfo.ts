@@ -22,21 +22,6 @@ const regionNames: Record<ServiceRegion, string> = {
   JEONBUK: '전북', JEONNAM: '전남', GYEONGBUK: '경북', GYEONGNAM: '경남', JEJU: '제주',
 };
 
-const weekdays: ChipGroup<DayOfWeek> = { label: '평일', values: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] };
-const saturday: ChipGroup<DayOfWeek> = { label: '토요일', values: ['SATURDAY'] };
-
-export const dayChips: readonly ChipGroup<DayOfWeek>[] = [
-  weekdays, saturday, { label: '일요일 · 공휴일', values: ['SUNDAY'] },
-];
-
-// 서버에는 공휴일 값이 없어 일요일만 저장된다. 저장된 내용을 보여 줄 때는 공휴일을 빼고 적는다.
-const savedDays: readonly ChipGroup<DayOfWeek>[] = [weekdays, saturday, { label: '일요일', values: ['SUNDAY'] }];
-
-const dayNames: Record<DayOfWeek, string> = {
-  MONDAY: '월요일', TUESDAY: '화요일', WEDNESDAY: '수요일', THURSDAY: '목요일', FRIDAY: '금요일',
-  SATURDAY: '토요일', SUNDAY: '일요일',
-};
-
 export const truckChips = [
   { label: '1톤', key: 'oneTonTruckCount' },
   { label: '2.5톤', key: 'twoPointFiveTonTruckCount' },
@@ -44,13 +29,20 @@ export const truckChips = [
 ] as const;
 export type TruckKey = typeof truckChips[number]['key'];
 
+export const dayChips: readonly { label: string; value: DayOfWeek }[] = [
+  { label: '월', value: 'MONDAY' }, { label: '화', value: 'TUESDAY' }, { label: '수', value: 'WEDNESDAY' },
+  { label: '목', value: 'THURSDAY' }, { label: '금', value: 'FRIDAY' }, { label: '토', value: 'SATURDAY' },
+  { label: '일', value: 'SUNDAY' },
+];
+
 export const scaleNames = { SMALL: '소형 이사', FAMILY: '가정 이사' } as const satisfies Record<MovingScale, string>;
 export type ServiceType = typeof scaleNames[MovingScale];
 
 export const scaleOf = (serviceType: ServiceType): MovingScale => serviceType === scaleNames.SMALL ? 'SMALL' : 'FAMILY';
 
 export const emptyServiceInfo: PartnerServiceInfo = {
-  regions: [], oneTonTruckCount: 0, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0, availableDays: [],
+  regions: [], oneTonTruckCount: 0, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0,
+  availableDays: dayChips.map(({ value }) => value),
 };
 
 /** 일부 값만 등록된 칩도 선택된 것으로 본다. 누르지 않으면 등록된 값이 그대로 남는다. */
@@ -66,6 +58,19 @@ export function toggleTruck(info: PartnerServiceInfo, key: TruckKey, saved?: Par
   return { ...info, [key]: info[key] > 0 ? 0 : saved?.[key] || 1 };
 }
 
+/** 쉬는 요일을 고르지만 서버에는 이사하는 요일로 저장한다. */
+export const isDayOff = ({ availableDays }: PartnerServiceInfo, day: DayOfWeek) => !availableDays.includes(day);
+
+export function toggleDayOff(info: PartnerServiceInfo, day: DayOfWeek): PartnerServiceInfo {
+  return {
+    ...info,
+    availableDays: isDayOff(info, day) ? [...info.availableDays, day] : info.availableDays.filter(value => value !== day),
+  };
+}
+
+export const daysOffText = (info: PartnerServiceInfo) =>
+  dayChips.filter(({ value }) => isDayOff(info, value)).map(({ label }) => label).join(' · ') || '없음';
+
 export const hasTruck = (info: PartnerServiceInfo) => truckChips.some(({ key }) => info[key] > 0);
 
 function summarize<T extends string>(selected: readonly T[], chips: readonly ChipGroup<T>[], names: Record<T, string>) {
@@ -76,7 +81,6 @@ function summarize<T extends string>(selected: readonly T[], chips: readonly Chi
 }
 
 export const regionText = (regions: readonly ServiceRegion[]) => summarize(regions, regionChips, regionNames);
-export const dayText = (days: readonly DayOfWeek[]) => summarize(days, savedDays, dayNames);
 export const scaleText = (scales: readonly MovingScale[]) => scales.map(scale => scaleNames[scale]).join(' · ');
 export const truckText = (info: PartnerServiceInfo) => truckChips
   .filter(({ key }) => info[key] > 0)

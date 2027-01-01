@@ -8,14 +8,15 @@ const saved: PartnerProfileResponse = {
   introduction: null, businessRegistrationImageUrl: 'https://example.com/license.jpg', movingScales: ['FAMILY'],
   serviceInfo: {
     regions: ['BUSAN'], oneTonTruckCount: 3, twoPointFiveTonTruckCount: 0, fiveTonTruckCount: 0,
-    availableDays: ['MONDAY'], closedDates: ['2027-01-01'],
+    availableDays: ['MONDAY', 'SATURDAY'],
   },
   approvalStatus: 'PENDING', rejectionReason: null, createdDate: '2026-12-01T00:00:00',
 };
 
 describe('파트너 신청 양식', () => {
-  it('건드리지 않고 수정하면 저장된 지역, 대수, 요일, 휴무일, 규모를 그대로 보낸다', () => {
-    const request = toRequest(startForm(saved, '소형 이사'));
+  it('건드리지 않고 수정하면 저장된 지역, 대수, 요일, 규모는 그대로 보내고 임시 휴무일은 보내지 않는다', () => {
+    const fromServer = { ...saved.serviceInfo!, closedDates: ['2027-01-01'] };
+    const request = toRequest(startForm({ ...saved, serviceInfo: fromServer }, '소형 이사'));
     expect(request.movingScales).toEqual(['FAMILY']);
     expect(request.serviceInfo).toEqual(saved.serviceInfo);
     expect(request.introduction).toBeUndefined();

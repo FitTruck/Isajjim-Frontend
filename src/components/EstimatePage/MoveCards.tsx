@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Quote, QuoteRequest } from '../../types/quote';
-import { wonText } from '../../utils/moveText';
+import { dateTimeText, wonText } from '../../utils/moveText';
 import { Card, CompanyRow, GrayButton, InfoRow, Notice, RouteTitle, StatusLine } from '../common/Cards';
 import { font } from '../common/typography';
 import { dateLabel, type Move, type MoveSummary, paymentRows, statusOf, UNSET } from './moves';
@@ -29,12 +29,15 @@ export function SummaryCard({ move, summary, note, showBelongings }: SummaryProp
 export function OfferCard({ quote, onChat }: { quote: Quote; onChat: () => void }) {
   return (
     <Card>
-      <CompanyRow name={quote.companyName} />
+      <CompanyRow name={quote.companyName}>
+        {quote.dayBooked && <Text style={font(15, 22, 'SemiBold', '#666')}>예약 불가</Text>}
+      </CompanyRow>
       <View style={styles.price}>
         <Text style={font(15, 22, 'Regular', '#666')}>견적 금액</Text>
         <Text style={font(20, 28, 'SemiBold')}>{wonText(quote.price)}</Text>
       </View>
       {!!quote.message && <Text style={font(15, 22, 'Regular', '#666')}>{quote.message}</Text>}
+      {quote.dayBooked && <Notice>{'이 업체는 그날 이사할 수 없게 됐어요\n일정이 다시 비면 고를 수 있어요'}</Notice>}
       <GrayButton label="채팅하기" onPress={onChat} />
     </Card>
   );
@@ -59,6 +62,7 @@ export function PaymentCard({ request, quote }: { request: QuoteRequest; quote: 
   return (
     <Card title="결제 정보">
       {paymentRows(request, quote).map(row => <InfoRow key={row.label} {...row} />)}
+      {!!request.paymentDueAt && <InfoRow label="결제 기한" value={`${dateTimeText(request.paymentDueAt)}까지`} />}
     </Card>
   );
 }

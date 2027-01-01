@@ -39,6 +39,11 @@ describe('채팅방 결제 카드', () => {
     expect(chatPayment(base, 9, today)).toBeNull();
   });
 
+  it('그날 예약할 수 없는 업체와의 채팅에서는 결제를 요청하지 않는다', () => {
+    const quotes = [base.quotes[0], { ...base.quotes[1], dayBooked: true }];
+    expect(chatPayment({ ...base, quotes }, 8, today)).toEqual({ kind: 'dayBooked', amount: 200 });
+  });
+
   it('결제 상태에 맞는 카드를 고른다', () => {
     expect(chatPayment(reserved({ unpaidAmount: 200 }), 8, today)).toEqual({ kind: 'request', quoteId: 2, amount: 200 });
     expect(chatPayment(reserved({ unpaidAmount: 200, confirming: true }), 8, today)).toEqual({ kind: 'confirming', amount: 200 });

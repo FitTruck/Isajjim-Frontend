@@ -49,8 +49,9 @@ export function dateKey(date: Date) {
 }
 
 export function isAvailable(date: string, slot: string, now = new Date()) {
-  // 견적 접수는 이사 전날까지만 가능하다.
-  return timeSlots.includes(slot) && date > dateKey(now);
+  // 업체가 답할 24시간을 남기려고 견적은 이사 이틀 전까지만 요청할 수 있다.
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return timeSlots.includes(slot) && date > dateKey(tomorrow);
 }
 
 export function hasSchedule(date?: string | null, times?: string[]) {
