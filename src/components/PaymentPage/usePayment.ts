@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { confirmPayment, createPayment, quoteErrorText, selectQuote } from '../../api/quoteApi';
+import { useAlive } from '../../hooks/useAlive';
+import { useExclusive } from '../../hooks/useExclusive';
 import type { PaymentOrder, QuoteRequest } from '../../types/quote';
 import { CheckoutResult, confirmFailure, withReturnUrls } from './checkout';
 import type { PaymentPlan } from './paymentPlan';
@@ -28,22 +30,8 @@ const isBooked = (request: QuoteRequest | null, quoteId: number) => request?.sta
 export function usePayment({ quoteRequestId, quoteId, returned, reload, onBooked }: Options) {
   const [phase, setPhase] = useState<PaymentPhase>({ step: returned ? 'preparing' : 'review' });
   const [notice, setNotice] = useState('');
-  const busy = useRef(false);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
-
-  const exclusively = async (work: () => Promise<void>) => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await work();
-    } finally {
-      busy.current = false;
-    }
-  };
+  const alive = useAlive();
+  const exclusively = useExclusive();
 
   // 서버의 최신 상태를 읽은 뒤 결제 전 화면으로 돌아간다.
   const backToReview = async (message: (latest: QuoteRequest | null) => string) => {

@@ -1,14 +1,12 @@
+import { errorCode } from '../../api/apiError';
 import api from '../../api/axiosInstance';
-import { type EstimateData, getEstimates } from '../../api/estimateApi';
-import { errorCode, getQuoteRequest, getQuoteRequests, requestQuotes } from '../../api/quoteApi';
+import { getEstimate, getEstimates } from '../../api/estimateApi';
+import { getQuoteRequest, getQuoteRequests, requestQuotes } from '../../api/quoteApi';
 import type { RequestData } from '../../context/EstimateContext';
 import { estimateItems, locationPayload } from '../UserSelectPage/moveDetails';
 import { joinMoves, type Move } from './moves';
 
 export type MoveTarget = { estimateId: number } | { quoteRequestId: number };
-
-export const getEstimate = async (id: number): Promise<EstimateData> =>
-  (await api.get(`/api/v1/estimates/${id}`)).data.data;
 
 /** 견적 요청을 읽지 못하면 진행 상태를 알 수 없으므로 전체가 실패한다. */
 export async function loadMoves(): Promise<Move[]> {

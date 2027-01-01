@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
 import api from '../api/axiosInstance';
 import { useAuth } from '../context/AuthContext';
+import { useExclusive } from '../hooks/useExclusive';
 import { ActionSheet, Avatar, MenuSheet } from '../components/common/AccountUI';
 import { NameInput } from '../components/SettingsPage/NameInput';
 import { AccountRow, Section, SettingsScreen, Row } from '../components/SettingsPage/SettingsUI';
@@ -28,7 +29,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
   const [dialog, setDialog] = useState<Dialog>();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  const picking = useRef(false);
+  const exclusively = useExclusive();
   const close = () => setDialog(undefined);
   const closeAndWait = () => {
     close();
@@ -49,9 +50,7 @@ export default function PersonalInfoPage({ navigation }: Props) {
     }
   };
 
-  const pickPhoto = async () => {
-    if (picking.current) return;
-    picking.current = true;
+  const pickPhoto = () => exclusively(async () => {
     try {
       if (dialog) {
         await closeAndWait();
@@ -63,10 +62,8 @@ export default function PersonalInfoPage({ navigation }: Props) {
       if (!result.canceled) await save(() => uploadProfileImage(result.assets[0]));
     } catch {
       setDialog('error');
-    } finally {
-      picking.current = false;
     }
-  };
+  });
 
   const removePhoto = async () => {
     await closeAndWait();

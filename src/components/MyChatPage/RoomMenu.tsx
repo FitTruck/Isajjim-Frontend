@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getRoom, reportRoom, setBlocked } from '../../api/chatApi';
-import { errorCode } from '../../api/quoteApi';
+import { errorCode } from '../../api/apiError';
+import { useAlive } from '../../hooks/useAlive';
+import { useExclusive } from '../../hooks/useExclusive';
 import type { ReportReason } from '../../types/chat';
 import { ActionSheet, type MenuItem, MenuSheet } from '../common/AccountUI';
 import { font } from '../common/typography';
@@ -41,25 +43,17 @@ export default function RoomMenu({
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<ReportReason>();
   const [detail, setDetail] = useState('');
-  const pending = useRef(false);
-  const alive = useRef(true);
+  const alive = useAlive();
+  const exclusively = useExclusive();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      clearTimeout(timer.current);
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const openFromMenu = (next: Step) => {
     setStep(null);
     timer.current = setTimeout(() => setStep(next), SHEET_CLOSE_MS);
   };
 
-  const run = async (work: () => Promise<void>, done: () => void, failure: (error: unknown) => Outcome) => {
-    if (pending.current) return;
-    pending.current = true;
+  const run = (work: () => Promise<void>, done: () => void, failure: (error: unknown) => Outcome) => exclusively(async () => {
     setBusy(true);
     try {
       await work();
@@ -67,10 +61,9 @@ export default function RoomMenu({
     } catch (error) {
       if (alive.current) setOutcome(failure(error));
     } finally {
-      pending.current = false;
       if (alive.current) setBusy(false);
     }
-  };
+  });
   const failed = (title: string) => () => ({ title, description: '연결을 확인하고 다시 시도해 주세요' });
 
   if (outcome) return <ActionSheet {...outcome} onClose={onClose} />;

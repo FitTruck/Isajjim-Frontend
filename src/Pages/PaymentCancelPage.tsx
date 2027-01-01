@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { cancelQuoteRequest, quoteErrorText } from '../api/quoteApi';
@@ -11,6 +11,8 @@ import { cancelPlan } from '../components/PaymentPage/paymentPlan';
 import { useQuoteRequest } from '../components/PaymentPage/useQuoteRequest';
 import { dateKey } from '../components/UserSelectPage/moveDetails';
 import { Chip } from '../components/UserSelectPage/MoveControls';
+import { useAlive } from '../hooks/useAlive';
+import { useExclusive } from '../hooks/useExclusive';
 import type { RootStackParamList } from '../types/navigation';
 import { dayText, wonText } from '../utils/moveText';
 
@@ -31,12 +33,8 @@ export default function PaymentCancelPage({ navigation, route }: Props) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const pending = useRef(false);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
+  const alive = useAlive();
+  const exclusively = useExclusive();
 
   const today = dateKey(new Date());
   const plan = request && status === 'loaded' && cancelPlan(request, today);
@@ -44,9 +42,8 @@ export default function PaymentCancelPage({ navigation, route }: Props) {
   const title = plan && !plan.refundAmount ? '예약 취소' : '결제 취소';
   const showDetail = () => navigation.popTo('EstimateDetail', { quoteRequestId });
 
-  const cancel = async () => {
-    if (!plan || !reason || pending.current) return;
-    pending.current = true;
+  const cancel = () => exclusively(async () => {
+    if (!plan || !reason) return;
     setBusy(true);
     try {
       await cancelQuoteRequest(quoteRequestId, reason);
@@ -58,10 +55,9 @@ export default function PaymentCancelPage({ navigation, route }: Props) {
       if (latest?.status === 'CANCELED') return showDetail();
       setError(quoteErrorText(failure, '취소하지 못했어요. 연결을 확인하고 다시 시도해 주세요.'));
     } finally {
-      pending.current = false;
       if (alive.current) setBusy(false);
     }
-  };
+  });
 
   return (
     <>

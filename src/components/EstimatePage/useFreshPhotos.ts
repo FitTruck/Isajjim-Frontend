@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
+import { getEstimate } from '../../api/estimateApi';
 import { isExpired } from '../../utils/photoUrl';
 import { useRetry } from '../common/RemotePhoto';
 import type { InventoryImage } from '../ResultPage/inventory';
-import { getEstimate } from './moveApi';
 
 /** 작성 중인 견적의 사진 주소. 작성 내용은 오래 남아 있어 주소가 만료되면 서버에서 다시 받는다. */
 export function useFreshPhotos(estimateId: number | null | undefined, images: InventoryImage[]) {

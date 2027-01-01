@@ -7,7 +7,7 @@ import KeyboardAvoider from '../components/common/KeyboardAvoider';
 import { MobileHeader } from '../components/common/MobileUI';
 import { type ConversationMessage, groupMessages } from '../components/MyChatPage/conversation';
 import MessageBubble from '../components/MyChatPage/MessageBubble';
-import { InquiryComposer } from '../components/SettingsPage/InquiryComposer';
+import MessageComposer from '../components/MyChatPage/MessageComposer';
 import type { RootStackParamList } from '../types/navigation';
 import { goBackOr } from '../utils/goBackOr';
 
@@ -42,7 +42,7 @@ export default function InquiryPage({ navigation }: NativeStackScreenProps<RootS
               preview={ignore} retry={ignore} onError={ignore} />
           ))}
         </ScrollView>
-        <InquiryComposer paddingBottom={12 + insets.bottom} onSend={() => setNotice('unavailable')}
+        <MessageComposer keepDraft paddingBottom={12 + insets.bottom} onSend={() => setNotice('unavailable')}
           onPickImages={() => setNotice('unavailable')} onVoiceHelp={() => setNotice('voice')} />
       </KeyboardAvoider>
       {notice === 'unavailable' && (

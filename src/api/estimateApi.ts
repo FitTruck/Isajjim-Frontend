@@ -61,6 +61,9 @@ export const getEstimates = async (): Promise<EstimateData[]> => {
   return res.data?.data?.items ?? [];
 };
 
+export const getEstimate = async (id: number): Promise<EstimateData> =>
+  (await api.get(`/api/v1/estimates/${id}`)).data.data;
+
 export function mapAiStatus(aiStatus: AiStatus) {
   const map = {
     PENDING: 'pending',

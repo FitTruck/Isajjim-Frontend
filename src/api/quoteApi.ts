@@ -1,3 +1,4 @@
+import { failureOf } from './apiError';
 import api from './axiosInstance';
 import type { PaymentOrder, QuoteRequest } from '../types/quote';
 
@@ -44,14 +45,8 @@ export const confirmPayment = async (
   await api.post(`${base}/${id}/payments/confirm`, payment);
 };
 
-interface ApiFailure {
-  response?: { data?: { code?: string; message?: string } };
-}
-
-export const errorCode = (error: unknown) => (error as ApiFailure)?.response?.data?.code;
-
 /** 서버가 이유를 알려 준 업무 오류(QUOTE-, PAYMENT-)만 그대로 보여 준다. */
 export function quoteErrorText(error: unknown, fallback: string) {
-  const { code, message } = (error as ApiFailure)?.response?.data ?? {};
+  const { code, message } = failureOf(error);
   return message && /^(QUOTE|PAYMENT)-/.test(code ?? '') ? message : fallback;
 }

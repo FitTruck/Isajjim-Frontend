@@ -5,8 +5,7 @@ import { Image } from 'expo-image';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
 import { PartnerHeader } from '../components/PartnerPage/PartnerScreen';
-import { useAuth } from '../context/AuthContext';
-import { setRedirectPath } from '../auth/tokenStorage';
+import { useRequireLogin } from '../hooks/useRequireLogin';
 
 const services = [
   { type: '소형 이사', summary: '1톤 트럭 2대 이하 규모의 이사', artwork: require('../../assets/figma/bc2fae150f9af4bb.png') },
@@ -15,14 +14,9 @@ const services = [
 type Props = NativeStackScreenProps<RootStackParamList, 'PartnerSelect'>;
 
 export default function PartnerSelectPage({navigation}: Props) {
-  const {isAuthenticated} = useAuth();
-  const select = (serviceType: typeof services[number]['type']) => {
-    if (isAuthenticated) navigation.navigate('PartnerApplication', {serviceType});
-    else {
-      setRedirectPath('PartnerSelect');
-      navigation.navigate('Login');
-    }
-  };
+  const requireLogin = useRequireLogin();
+  const select = (serviceType: typeof services[number]['type']) =>
+    requireLogin('PartnerSelect', () => navigation.navigate('PartnerApplication', {serviceType}));
   return (
     <SafeAreaView style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>

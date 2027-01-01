@@ -3,8 +3,8 @@ import { Animated, Platform, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
-import { setRedirectPath } from '../../auth/tokenStorage';
 import { useAuth } from '../../context/AuthContext';
+import { useRequireLogin } from '../../hooks/useRequireLogin';
 import { ChatRoomsContext, useRoomList } from '../MyChatPage/useChatRooms';
 import BottomTabBar, { TabKey } from './BottomTabBar';
 import { openTab } from './openTab';
@@ -23,6 +23,7 @@ export const tabs: Partial<Record<RouteName, TabKey>> = {
 // 화면이 넘어가도 움직이지 않도록 내비게이터 위에 한 번만 그린다.
 export default function MainTabLayout({ route, children }: React.PropsWithChildren<{ route: RouteName }>) {
   const { isAuthenticated } = useAuth();
+  const requireLogin = useRequireLogin();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const tab = tabs[route];
   const shown = !!tab;
@@ -37,10 +38,10 @@ export default function MainTabLayout({ route, children }: React.PropsWithChildr
   }, [offset, shown]);
 
   const select = (next: TabKey) => {
-    if (!isAuthenticated && (next === 'estimate' || next === 'chat')) {
-      setRedirectPath(next === 'estimate' ? 'MyEstimate' : 'MyChat');
-      navigation.navigate('Login');
-    } else openTab(navigation, next);
+    const open = () => openTab(navigation, next);
+    if (next === 'estimate') requireLogin('MyEstimate', open);
+    else if (next === 'chat') requireLogin('MyChat', open);
+    else open();
   };
 
   // 웹에서는 화면 밖에 두어도 Tab 키로 들어갈 수 있다.
