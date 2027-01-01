@@ -1,15 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { errorCode } from '../api/apiError';
 import {
   createPartnerApplication, deletePartnerApplication, getMyPartnerApplication, updatePartnerApplication,
 } from '../api/partnerApi';
-import { errorCode } from '../api/quoteApi';
 import { getMyRole } from '../api/userApi';
 import { PageLoading, PageState } from '../components/common/PageState';
 import { Toast } from '../components/common/Toast';
 import { ApplicationForm } from '../components/PartnerPage/ApplicationForm';
 import { ApplicationStatus } from '../components/PartnerPage/ApplicationStatus';
 import { PartnerScreen } from '../components/PartnerPage/PartnerScreen';
+import { useAlive } from '../hooks/useAlive';
 import type { RootStackParamList } from '../types/navigation';
 import type { PartnerApplicationRequest, PartnerProfileResponse } from '../types/partner';
 import { goBackOr } from '../utils/goBackOr';
@@ -61,18 +62,16 @@ export default function PartnerApplicationPage({ navigation, route }: NativeStac
   const serviceType = route.params?.serviceType;
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [message, setMessage] = useState('');
-  const mounted = useRef(false);
+  const alive = useAlive();
 
   const load = useCallback(async () => {
     setState({ phase: 'loading' });
     const next = await loadState();
-    if (mounted.current) setState(next);
-  }, []);
+    if (alive.current) setState(next);
+  }, [alive]);
 
   useEffect(() => {
-    mounted.current = true;
     load();
-    return () => { mounted.current = false; };
   }, [load]);
 
   // 새 신청에는 이사 규모가 필요하다. 고르지 않고 들어왔으면 고르는 화면부터 보여 준다.
@@ -86,9 +85,9 @@ export default function PartnerApplicationPage({ navigation, route }: NativeStac
   const submit = async (request: PartnerApplicationRequest, application?: PartnerProfileResponse) => {
     try {
       const saved = await (application ? updatePartnerApplication : createPartnerApplication)(request);
-      if (mounted.current) setState({ phase: 'status', application: saved });
+      if (alive.current) setState({ phase: 'status', application: saved });
     } catch (error) {
-      if (!mounted.current) return;
+      if (!alive.current) return;
       const code = errorCode(error);
       if (code === FORBIDDEN && !application) {
         setMessage('파트너 신청 권한이 없어요.');
@@ -102,9 +101,9 @@ export default function PartnerApplicationPage({ navigation, route }: NativeStac
   const leave = async () => {
     try {
       await deletePartnerApplication();
-      if (mounted.current) setState({ phase: 'form' });
+      if (alive.current) setState({ phase: 'form' });
     } catch (error) {
-      if (!mounted.current) return;
+      if (!alive.current) return;
       setMessage(errorCode(error) === FORBIDDEN
         ? '승인된 업체는 앱에서 탈퇴할 수 없어요.' : '취소하지 못했어요. 다시 시도해 주세요.');
     }

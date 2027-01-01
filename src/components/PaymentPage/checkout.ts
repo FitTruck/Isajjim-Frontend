@@ -1,4 +1,4 @@
-import { errorCode } from '../../api/quoteApi';
+import { errorCode } from '../../api/apiError';
 import type { PaymentOrder } from '../../types/quote';
 
 export const paymentMethods = { CARD: '신용·체크카드', TRANSFER: '계좌이체' } as const;

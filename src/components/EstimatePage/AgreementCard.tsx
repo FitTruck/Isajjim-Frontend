@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Text } from 'react-native';
 import api from '../../api/axiosInstance';
 import { getMessages, MESSAGE_PAGE_SIZE } from '../../api/chatApi';
 import { getMyUserId } from '../../auth/tokenStorage';
+import { useExclusive } from '../../hooks/useExclusive';
 import type { Quote } from '../../types/quote';
 import { ActionSheet } from '../common/AccountUI';
 import { Card, GrayButton } from '../common/Cards';
@@ -14,13 +15,11 @@ type State = 'ready' | 'confirm' | 'loading' | 'error' | 'empty' | 'tooLong' | '
 export function AgreementCard({ roomId, quote, since }: { roomId: number; quote: Quote; since: string }) {
   const [state, setState] = useState<State>('ready');
   const [summary, setSummary] = useState('');
-  const pending = useRef(false);
+  const exclusively = useExclusive();
 
-  async function summarize() {
+  const summarize = () => exclusively(async () => {
     const userId = getMyUserId();
-    if (pending.current) return;
     if (!userId) return setState('error');
-    pending.current = true;
     setState('loading');
     try {
       const { messages } = await getMessages(roomId);
@@ -37,10 +36,8 @@ export function AgreementCard({ roomId, quote, since }: { roomId: number; quote:
       setState('done');
     } catch {
       setState('error');
-    } finally {
-      pending.current = false;
     }
-  }
+  });
 
   const body = font(15, 22, 'Regular', '#666');
   return (

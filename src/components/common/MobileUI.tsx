@@ -7,7 +7,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { getUnreadNotificationCount } from '../../api/notificationApi';
 import { useAuth } from '../../context/AuthContext';
-import { setRedirectPath } from '../../auth/tokenStorage';
+import { useRequireLogin } from '../../hooks/useRequireLogin';
 import type { RootStackParamList } from '../../types/navigation';
 import { liquidGlass } from './liquidGlass';
 
@@ -24,14 +24,8 @@ const icons = {
 
 export function useStartEstimate() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { isAuthenticated } = useAuth();
-  return () => {
-    if (isAuthenticated) navigation.navigate('Upload');
-    else {
-      setRedirectPath('Upload');
-      navigation.navigate('Login');
-    }
-  };
+  const requireLogin = useRequireLogin();
+  return () => requireLogin('Upload', () => navigation.navigate('Upload'));
 }
 
 interface ButtonProps {
@@ -81,6 +75,7 @@ export function RoundButton({label, onPress, icon, size = 48, badge = 0}: RoundB
 export function NotificationBell() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { isAuthenticated } = useAuth();
+  const requireLogin = useRequireLogin();
   const [unread, setUnread] = useState(0);
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -90,13 +85,7 @@ export function NotificationBell() {
     }
     return () => { active = false; };
   }, [isAuthenticated]));
-  const open = () => {
-    if (isAuthenticated) navigation.navigate('Notifications');
-    else {
-      setRedirectPath('Notifications');
-      navigation.navigate('Login');
-    }
-  };
+  const open = () => requireLogin('Notifications', () => navigation.navigate('Notifications'));
   return <RoundButton label={`알림 ${unread}개`} onPress={open} icon="bell" badge={unread} />;
 }
 

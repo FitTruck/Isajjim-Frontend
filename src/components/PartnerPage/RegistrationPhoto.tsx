@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { getBusinessRegistrationPresignedUrl } from '../../api/partnerApi';
 import { uploadFile } from '../../api/uploadFile';
+import { useExclusive } from '../../hooks/useExclusive';
 import { Icon } from '../common/Icon';
 import { font } from '../common/typography';
 
@@ -24,7 +25,7 @@ export function RegistrationPhoto({ url, disabled, onUploading, onChange, onErro
   // 올리는 중이거나 방금 올린 사진은 서버에서 다시 받지 않고 기기의 파일로 보여 준다.
   const [local, setLocal] = useState<string>();
   const [uploading, setUploading] = useState(false);
-  const picking = useRef(false);
+  const exclusively = useExclusive();
   const upload = useRef<AbortController | null>(null);
   useEffect(() => () => upload.current?.abort(), []);
 
@@ -53,9 +54,8 @@ export function RegistrationPhoto({ url, disabled, onUploading, onChange, onErro
     }
   };
 
-  const pick = async () => {
-    if (picking.current || uploading) return;
-    picking.current = true;
+  const pick = () => exclusively(async () => {
+    if (uploading) return;
     try {
       if (!await allowed()) {
         onError('기기 설정에서 사진 접근을 허용해 주세요.');
@@ -65,10 +65,8 @@ export function RegistrationPhoto({ url, disabled, onUploading, onChange, onErro
       if (!result.canceled && result.assets[0]) await send(result.assets[0]);
     } catch {
       onError('사진을 불러오지 못했어요. 다시 시도해 주세요.');
-    } finally {
-      picking.current = false;
     }
-  };
+  });
 
   const uri = local ?? url;
   return (
