@@ -18,13 +18,18 @@ function prepare(isAuthenticated: boolean) {
   jest.doMock('../../../auth/tokenStorage', () => ({ setRedirectPath }));
   jest.doMock('../../../api/notificationApi', () => ({ getUnreadNotificationCount: async () => 3 }));
   jest.doMock('../../MyChatPage/useChatRooms', () => ({
-    ChatRoomsContext: React.createContext(null), useRoomList: () => ({ visible: [] }),
+    ChatRoomsContext: React.createContext(null),
+    useRoomList: () => ({ visible: [] }),
   }));
   jest.doMock('../Brand', () => ({ Brand: () => null }));
   jest.doMock('../BottomTabBar', () => ({
     __esModule: true,
-    default: ({ onTabPress }: { onTabPress: (tab: string) => void }) => ['home', 'estimate', 'chat', 'settings']
-      .map(tab => <button key={tab} onClick={() => onTabPress(tab)}>{tab}</button>),
+    default: ({ onTabPress }: { onTabPress: (tab: string) => void }) =>
+      ['home', 'estimate', 'chat', 'settings'].map(tab => (
+        <button key={tab} onClick={() => onTabPress(tab)}>
+          {tab}
+        </button>
+      )),
   }));
 }
 
