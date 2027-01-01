@@ -36,6 +36,8 @@ macOS에서는 `openssl base64 -A -in <파일경로> | pbcopy`로 Base64 값을 
 - Android는 Play Console에 앱을 만들고 테스트 그룹을 설정합니다. 신규 앱은 [첫 빌드를 콘솔에서 직접 업로드](https://docs.fastlane.tools/actions/upload_to_play_store/)한 후 API 배포를 사용합니다.
 - iOS는 App Store Connect 앱과 Apple Developer의 App ID, 배포 인증서, 프로비저닝 프로파일이 같은 팀에 속해야 합니다. CI가 프로파일에서 팀 ID와 UUID를 읽습니다.
 - iOS 빌드는 Xcode 27이 있는 애플 칩 러너(`xcode-27`)에서 실행합니다. 2027년 4월부터 App Store Connect가 iOS 27 SDK로 만든 앱만 받기 때문입니다(ITMS-90725). 인텔 러너(`macos-26-intel`)에는 Xcode 26까지만 있습니다. 애플 칩 러너가 부족하면 배정을 기다리다 취소될 수 있으니, 그때는 다시 실행하세요.
+- iOS 빌드는 타입·린트·테스트를 별도 작업으로 함께 돌립니다. 검사가 실패하면 실행 전체가 실패로 남아 배포할 수 없습니다. 다시 실행할 때는 **Re-run all jobs**를 고르세요. 실패한 작업만 다시 돌리면 앱 파일이 이전 시도의 이름으로 남아 배포가 찾지 못합니다.
+- CocoaPods와 네이티브 컴파일 결과는 GitHub 캐시에 저장해 다시 씁니다. 네이티브 패키지나 Xcode가 바뀐 뒤 첫 빌드와, 캐시가 지워진 뒤 첫 빌드는 더 오래 걸립니다. 캐시가 의심되면 저장소의 Actions > Caches에서 `ios-`로 시작하는 항목을 지우고 다시 빌드하세요.
 - 업로드에는 Xcode 27이 필요 없으므로 인텔 러너에서 실행합니다.
 - 앱 표시 버전은 `app.json`의 `expo.version`입니다. 기본 빌드 번호는 각 플랫폼의 GitHub 실행 순번에 1을 더한 값입니다. 재실행하면 순번이 같습니다. 이미 스토어에 등록한 번호가 더 크면 `build_number`에 새 번호를 직접 입력합니다. 수동 지정은 다음 실행의 자동 번호에 영향을 주지 않습니다.
 

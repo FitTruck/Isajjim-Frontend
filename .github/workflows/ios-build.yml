@@ -18,6 +18,17 @@ permissions:
   contents: read
 
 jobs:
+  # 검사를 빌드와 동시에 돌린다. 하나라도 실패하면 실행 전체가 실패로 남아 배포할 수 없다.
+  check:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-setup
+
   build:
     if: github.ref_type == 'branch'
     # iOS 27 SDK는 이 러너에만 있다. 2027년 4월부터 이보다 낮은 SDK로 만든 앱은 올릴 수 없다.
@@ -28,11 +39,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/mobile-setup
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: bash scripts/mobile/check.sh
+      - name: Read the Xcode version
+        id: xcode
+        run: echo "version=$(xcodebuild -version | tr -cs 'A-Za-z0-9.' '-')" >> "$GITHUB_OUTPUT"
+      - name: Cache CocoaPods
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ios/Pods
+          key: ios-pods-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock') }}
+      # 네이티브 패키지나 Xcode가 바뀔 때만 새로 저장한다. 그 사이에는 저장된 결과를 그대로 쓴다.
+      - name: Cache compiled native code
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/ios-compiler-cache
+          key: ios-xcode-${{ inputs.mode }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock') }}
+          restore-keys: ios-xcode-${{ inputs.mode }}-${{ steps.xcode.outputs.version }}-
       - name: Resolve native dependencies
         run: pod install --project-directory=ios
       - name: Build iOS
         env:
+          USE_COMPILER_CACHE: '1'
           MODE: ${{ inputs.mode }}
           MOBILE_BUILD_NUMBER: ${{ inputs.build_number }}
           IOS_P12_BASE64: ${{ inputs.mode == 'release' && secrets.IOS_P12_BASE64 || '' }}
