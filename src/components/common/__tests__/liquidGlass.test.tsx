@@ -31,6 +31,7 @@ function load(designEnabled: boolean, apiAvailable = designEnabled) {
   jest.doMock('../../../context/AuthContext', () => ({ useAuth: () => ({}) }));
   jest.doMock('../../../api/notificationApi', () => ({}));
   jest.doMock('../../../auth/tokenStorage', () => ({}));
+  jest.doMock('../../../utils/haptics', () => ({}));
   readdirSync(assets).forEach(file => jest.doMock(join(assets, file), () => file));
   const { RoundButton } = require('../MobileUI');
   const BottomTabBar = require('../BottomTabBar').default;
