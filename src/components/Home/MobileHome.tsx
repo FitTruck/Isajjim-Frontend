@@ -10,13 +10,14 @@ import { useEstimate } from '../../context/EstimateContext';
 import { getMyUserId } from '../../auth/tokenStorage';
 import { loadMoves } from '../EstimatePage/moveApi';
 import { type Move, resumeData } from '../EstimatePage/moves';
-import { dayText, district, vehicleText } from '../../utils/moveText';
+import { dayText, vehicleText } from '../../utils/moveText';
 import { Brand } from '../common/Brand';
 import HeaderBackdrop from '../common/HeaderBackdrop';
 import { openTab } from '../common/openTab';
 import { brand, NotificationBell, PrimaryButton, useStartEstimate } from '../common/MobileUI';
 import { timesText } from '../UserSelectPage/moveDetails';
 import Discover from './Discover';
+import HomeJourney from './HomeJourney';
 import HomePacking from './HomePacking';
 import { useHomeLoad } from './useHomeLoad';
 
@@ -57,8 +58,8 @@ function EstimateCard({move}: {move?: Move}) {
   };
 
   const current = draft ?? latest;
-  const from = district(current?.startLocation?.address);
-  const to = district(current?.endLocation?.address);
+  const origin = current?.startLocation?.address?.trim();
+  const destination = current?.endLocation?.address?.trim();
   const date = draft ? draft.movingDate : move?.request?.movingDate ?? latest?.preferredMovingDate;
   const saved = submitted?.estimateId === latest?.estimateId && submitted?.movingDate === date ? submitted : null;
   const schedule = [dayText(date), timesText((draft ?? saved)?.movingTimes ?? [])].filter(Boolean).join(' · ');
@@ -68,15 +69,11 @@ function EstimateCard({move}: {move?: Move}) {
 
   return (
     <View style={styles.card}>
-      <HomePacking {...load} />
+      {origin && destination ? (
+        <HomeJourney origin={origin} destination={destination} load={load} />
+      ) : <HomePacking {...load} />}
       <View style={styles.action}>
-        {from && to ? (
-          <View style={styles.route}>
-            <Text numberOfLines={1} style={styles.title}>{from}</Text>
-            <Image source={require('../../../assets/figma/7db6c5c88ad305af.svg')} style={styles.icon} />
-            <Text numberOfLines={1} style={styles.title}>{to}</Text>
-          </View>
-        ) : (
+        {(!origin || !destination) && (
           <>
             <Text style={[styles.title, {marginBottom: 8}]}>이삿짐 분석이 완료됐어요</Text>
             {writable && <Text style={styles.summary}>주소를 입력하고 이사 견적을 받아 보세요</Text>}
@@ -168,7 +165,6 @@ const styles = StyleSheet.create({
   title: {fontFamily: 'Pretendard-SemiBold', fontSize: 24, lineHeight: 32, letterSpacing: -0.24, flexShrink: 1},
   body: {fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 22, letterSpacing: -0.15, color: '#666'},
   action: {padding: 16, gap: 8},
-  route: {flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8},
   summary: {fontFamily: 'Pretendard-Regular', fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: '#666'},
   center: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16},
   error: {fontFamily: 'Pretendard-SemiBold', fontSize: 20, lineHeight: 28, letterSpacing: -0.2},

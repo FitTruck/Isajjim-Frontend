@@ -33,6 +33,7 @@ jobs:
         run: pod install --project-directory=ios
       - name: Build iOS
         env:
+          EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY: ${{ secrets.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY }}
           MODE: ${{ inputs.mode }}
           MOBILE_BUILD_NUMBER: ${{ inputs.build_number }}
           IOS_P12_BASE64: ${{ inputs.mode == 'release' && secrets.IOS_P12_BASE64 || '' }}

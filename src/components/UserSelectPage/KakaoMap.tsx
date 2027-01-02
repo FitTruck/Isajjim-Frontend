@@ -5,8 +5,8 @@ import type { WebView as NativeWebView } from 'react-native-webview';
 const WebView: typeof NativeWebView = Platform.OS === 'web' ? null : require('react-native-webview').WebView;
 
 /** 웹에 공개되는 JavaScript 키. 카카오 개발자 콘솔에 등록한 도메인에서만 쓸 수 있다. */
-const JAVASCRIPT_KEY = '7c194fab16d59ffafcdb56c63f6b5fad';
-const scriptUrl = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${JAVASCRIPT_KEY}&libraries=services&autoload=false`;
+const JAVASCRIPT_KEY = process.env.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY?.trim() ?? '';
+const scriptUrl = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(JAVASCRIPT_KEY)}&libraries=services&autoload=false`;
 const ZOOM_LEVEL = 2;
 
 interface Props {
@@ -93,9 +93,14 @@ function WebMap({ latitude, longitude, ...handlers }: Props) {
 }
 
 export default function KakaoMap(props: Props) {
+  const { latitude, longitude, onMove, onAddress, onError } = props;
+  useEffect(() => {
+    if (!JAVASCRIPT_KEY) onError();
+  }, [onError]);
+
+  if (!JAVASCRIPT_KEY) return null;
   if (Platform.OS === 'web') return <WebMap {...props} />;
 
-  const { latitude, longitude, onMove, onAddress, onError } = props;
   const html = `<!DOCTYPE html>
     <html lang="ko"><head>
       <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
