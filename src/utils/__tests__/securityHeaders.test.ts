@@ -35,6 +35,10 @@ describe('웹 보안 헤더', () => {
     ]));
   });
 
+  it('경로 배경에 필요한 지도 타일을 허용한다', () => {
+    expect(policy().get('connect-src')).toContain('https://tiles.openfreemap.org');
+  });
+
   it('주소 검색 스크립트와 화면을 허용한다', () => {
     expect(policy().get('script-src')).toContain('https://t1.kakaocdn.net');
     expect(policy().get('frame-src')).toContain('https://postcode.map.kakao.com');

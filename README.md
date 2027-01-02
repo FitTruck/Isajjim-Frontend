@@ -18,6 +18,10 @@ Android와 iOS는 각각 GitHub Actions에서 수동으로 빌드합니다. 배�
 
 ## 환경 구성
 
+카카오맵을 사용하려면 프로젝트 루트의 `.env.local`에 `EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY=카카오_JavaScript_키`를 설정하세요.
+웹은 Vercel 환경 변수에, 모바일은 GitHub Actions 저장소 시크릿에 같은 이름으로 등록하세요.
+이 값은 앱에 포함되므로 카카오 디벨로퍼스에서 허용 도메인을 제한하고 REST API 키는 서버에서만 사용하세요.
+
 ### 필수 요구 사항
 
 - Node.js (LTS 버전 권장)

@@ -37,6 +37,7 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"'
       - name: Build Android
         env:
+          EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY: ${{ secrets.EXPO_PUBLIC_KAKAO_JAVASCRIPT_KEY }}
           MODE: ${{ inputs.mode }}
           MOBILE_BUILD_NUMBER: ${{ inputs.build_number }}
           ANDROID_KEYSTORE_BASE64: ${{ inputs.mode == 'release' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
