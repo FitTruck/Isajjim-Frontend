@@ -1,13 +1,13 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert';
-import { canLoadInOrder } from '../../src/binPacking/access';
-import { DEFAULT_TRUCK_COSTS, TRUCK_PRESETS } from '../../src/binPacking/constants';
-import { rotatedSize, UPRIGHT } from '../../src/binPacking/orientation';
-import { findSupports } from '../../src/binPacking/support';
-import type { PlacedBox } from '../../src/binPacking/types';
-import type { LoadPlan } from '../../src/components/ResultPage/inventory';
-import { BOX_SPECS } from '../../src/packing/boxSpecs';
-import { BOX_HANDLING, BOX_TARE_G, boxedItem, handlingFor } from '../../src/packing/handling';
-import { toTruckItems } from '../../src/packing/transport';
+import { canLoadInOrder } from '../../src/domain/bin-packing/access';
+import { DEFAULT_TRUCK_COSTS, TRUCK_PRESETS } from '../../src/domain/bin-packing/constants';
+import { rotatedSize, UPRIGHT } from '../../src/domain/bin-packing/orientation';
+import { findSupports } from '../../src/domain/bin-packing/support';
+import type { PlacedBox } from '../../src/domain/bin-packing/types';
+import type { LoadPlan } from '../../src/domain/inventory/inventory';
+import { BOX_SPECS } from '../../src/domain/packing/boxSpecs';
+import { BOX_HANDLING, BOX_TARE_G, boxedItem, handlingFor } from '../../src/domain/packing/handling';
+import { toTruckItems } from '../../src/domain/packing/transport';
 import type { Sample } from './samples';
 
 export function verify({ entries, optimum, boxType }: Sample, plan: LoadPlan) {

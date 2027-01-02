@@ -17,7 +17,7 @@ export type Navigation = ReturnType<typeof mockNavigation>;
 
 export function mockScreenEnvironment(navigation: Navigation = mockNavigation()) {
   (globalThis as { __DEV__?: boolean }).__DEV__ = false;
-  jest.doMock('../api/axiosInstance', () => ({
+  jest.doMock('../shared/api/axiosInstance', () => ({
     __esModule: true,
     default: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), delete: jest.fn() },
   }));
@@ -40,15 +40,15 @@ export function mockScreenEnvironment(navigation: Navigation = mockNavigation())
     useFocusEffect: (effect: () => void | (() => void)) => require('react').useEffect(effect, []),
     useRoute: () => ({ params: {} }),
   }));
-  jest.doMock('../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
-  jest.doMock('../context/EstimateContext', () => ({ useEstimate: () => ({ requestData: null, submitted: null, setRequestData: () => {} }) }));
-  jest.doMock('../components/MyChatPage/roomList', () => ({
+  jest.doMock('../shared/session/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+  jest.doMock('../features/estimate/model/EstimateContext', () => ({ useEstimate: () => ({ requestData: null, submitted: null, setRequestData: () => {} }) }));
+  jest.doMock('../features/chat/lib/roomList', () => ({
     readHiddenRooms: async () => ({}),
     filterRooms: <T,>(rooms: T[]) => rooms,
   }));
-  jest.doMock('../api/chatApi', () => ({ getRooms: async () => [] }));
+  jest.doMock('../features/chat/api/chatApi', () => ({ getRooms: async () => [] }));
   jest.doMock('expo-secure-store', () => ({ getItem: () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} }));
-  jest.doMock('../components/Space/Space3D', () => ({ __esModule: true, default: () => <div>3D</div> }));
+  jest.doMock('../widgets/truck-simulation/Space3D', () => ({ __esModule: true, default: () => <div>3D</div> }));
   jest.doMock('expo-linear-gradient', () => ({
     LinearGradient: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   }));

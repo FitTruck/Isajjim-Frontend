@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { truckEstimate } from '../../../src/components/ResultPage/inventory';
+import { truckEstimate } from '../../../src/domain/inventory/inventory';
 import { verify } from '../verify';
 
 describe('견적 검산', () => {

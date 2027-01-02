@@ -1,4 +1,4 @@
-import type { Entry } from '../../src/components/ResultPage/inventory';
+import type { Entry } from '../../src/domain/inventory/inventory';
 import { type Sample, wholeBed } from './samples';
 
 function furniture(label: string, width: number, depth: number, height: number) {
