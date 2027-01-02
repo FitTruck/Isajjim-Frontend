@@ -1,7 +1,7 @@
-import type { Entry } from '../../src/components/ResultPage/inventory';
-import type { BoxType } from '../../src/packing/boxSpecs';
-import { categorySize } from '../../src/packing/categorySizes';
-import { handlingFor } from '../../src/packing/handling';
+import type { Entry } from '../../src/domain/inventory/inventory';
+import type { BoxType } from '../../src/domain/packing/boxSpecs';
+import { categorySize } from '../../src/domain/packing/categorySizes';
+import { handlingFor } from '../../src/domain/packing/handling';
 import { exactCost, type Bin, type Parcel } from './exact';
 
 export interface Sample {

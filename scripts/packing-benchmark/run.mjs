@@ -1,6 +1,6 @@
 import { strictEqual } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,10 @@ const rounds = 7;
 
 function compile(root, name, ...files) {
   const output = join(temp, name);
+  const current = 'src/domain/inventory/inventory';
+  const entry = name === 'baseline' && !existsSync(join(root, current + '.ts'))
+    ? 'src/components/ResultPage/inventory'
+    : current;
   execFileSync(
     process.execPath,
     [
@@ -25,12 +29,12 @@ function compile(root, name, ...files) {
       '.',
       '--outDir',
       output,
-      'src/components/ResultPage/inventory.ts',
+      entry + '.ts',
       ...files,
     ],
     { cwd: root, stdio: 'inherit' },
   );
-  return require(join(output, 'src/components/ResultPage/inventory.js')).truckEstimate;
+  return require(join(output, entry + '.js')).truckEstimate;
 }
 
 function quantile(values, fraction) {

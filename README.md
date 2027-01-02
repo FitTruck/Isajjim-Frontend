@@ -53,94 +53,26 @@ npx expo run:android
 
 ### 환경 변수
 
+로컬 테스트 후 API 주소나 카카오 JavaScript 키를 변경했다면 `npm run build:web -- --clear`로 Metro 캐시를 비우고 다시 빌드하세요. 캐시된 번들에 이전 주소나 키가 남을 수 있습니다.
+
 | 항목 | 값 | 위치 |
 |------|-----|------|
-| Backend API | `https://isajjim-api.kro.kr` | `src/utils/Server.ts` |
+| 웹 API | `EXPO_PUBLIC_BACKEND_DOMAIN` (기본값 `http://localhost:8080`) | `src/shared/config/Server.ts` |
+| 네이티브 API | `https://isajjim-api.kro.kr` | `src/shared/config/Server.ts` |
 
 ---
 
 ## 시스템 아키텍처
 
-### 전체 흐름
+### 견적 화면과 데이터 흐름
 
-```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│    Main     │───▶│ UserSelect  │───▶│   Result    │───▶│ MyEstimate  │
-│  (이미지)    │    │  (정보입력)  │    │ (견적결과)   │    │  (견적목록)  │
-└─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-      │                  │                  │
-      ▼                  ▼                  ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                         Backend API                                  │
-│  POST /estimates → SSE 연결 → GET /estimates/{id}                   │
-└─────────────────────────────────────────────────────────────────────┘
-      │
-      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                      AI 서버 응답                                    │
-│  - 가구 인식 결과 (label, type, quantity)                            │
-│  - 가구 치수 (width, depth, height)                                  │
-└─────────────────────────────────────────────────────────────────────┘
-```
+1. 홈(`Main`)에서 사진 업로드(`Upload`)를 연다. [사진 처리 모듈](src/features/estimate/lib/estimatePhotos.ts)이 이미지 업로드 후 `POST /api/v1/estimates`로 견적을 요청하고 SSE로 분석 상태를 받는다.
+2. [결과 화면](src/features/estimate/screens/EstimateResultScreen.tsx)에서 짐을 확인하고 수정한다. 출발지·도착지와 날짜(`UserSelect`)는 분석 중에도 입력할 수 있다.
+3. [최종 견적](src/features/estimate/screens/FinalEstimateScreen.tsx)에서 입력 내용과 적재 결과를 확인한다.
 
-### 3D 적재 시뮬레이션 아키텍처
+### 적재 계산과 시각화
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         사용자 페이지                                 │
-├─────────────────────────────────────────────────────────────────────┤
-│            Result.tsx                                               │
-│                  │                                                  │
-│                  ▼                                                  │
-│           Space3D.tsx  ←── 3D 시뮬레이션 메인 컴포넌트                 │
-│                  │                                                  │
-│    ┌─────────────┼─────────────┐                                    │
-│    ▼             ▼             ▼                                    │
-│ TruckContainer  FurnitureModel   Controls                          │
-│ (트럭 적재함)    (가구 렌더링)     (카메라)                            │
-└─────────────────────────────────────────────────────────────────────┘
-                   │
-                   ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                      binPacking 모듈                                 │
-├─────────────────────────────────────────────────────────────────────┤
-│  packer.ts                                                          │
-│  ├── extremePointsPack()   ← Extreme Points 알고리즘                 │
-│  ├── optimizeOBB()         ← 단일 트럭 배치                          │
-│  └── packMultiTruck()      ← 멀티트럭 자동 최적화                      │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-### 데이터 흐름
-
-```
-Backend JSON Response
-         │
-         │  { furnitureList: [{ label, width, depth, height, ... }] }
-         ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  1. 가구 박스 생성 (Space3D.tsx)                                     │
-│     - 백엔드가 준 가구 치수(mm)로 박스 생성                            │
-└─────────────────────────────────────────────────────────────────────┘
-         │
-         │  LoadedFurniture { id, geometry, width, depth, height }
-         ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  2. Bin Packing (packer.ts)                                         │
-│     - packMultiTruck(): 최적 트럭 자동 선택 + 멀티트럭 지원            │
-│     - Extreme Points 알고리즘으로 3D 배치 계산                        │
-│     - 70% 지지 규칙 적용                                             │
-└─────────────────────────────────────────────────────────────────────┘
-         │
-         │  TruckPlacement[] { type, placements[], utilization }
-         ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  3. 3D 렌더링 (Space3D.tsx)                                         │
-│     - Three.js + @react-three/fiber                                 │
-│     - 트럭 컨테이너 + 가구 모델 렌더링                                │
-│     - 순차 애니메이션 (떨어지는 효과)                                  │
-└─────────────────────────────────────────────────────────────────────┘
-```
+[짐 목록 계산](src/domain/inventory/inventory.ts)에서 가구 치수와 수량을 바탕으로 포장 단위를 만들고 [차량 배치](src/domain/bin-packing/packer.ts)를 계산한다. [3D 화면](src/widgets/truck-simulation/Space3D.tsx)은 이 계획을 받아 차량과 가구를 그리고 후문에서 짐을 싣는 순서를 보여 준다.
 
 ---
 
@@ -204,57 +136,27 @@ Backend JSON Response
 
 ## 프로젝트 구조
 
+[진입점](index.js)에서 `App.tsx`를 통해 [앱 구성](src/app/App.tsx)을 불러온다. 작업별 시작 파일과 이동 시 점검할 경로는 [AGENTS.md](AGENTS.md)에 정리했다.
+
+```text
+src/
+├── app/        # 앱 초기화, 화면 등록, 딥 링크
+├── features/   # 기능별 화면, UI, 상태, API
+│   ├── home/ auth/ estimate/ inventory/ moving/ partner/
+│   └── chat/ payment/ notification/ settings/ legal/
+├── widgets/    # 여러 기능이 함께 쓰는 화면 구성 요소
+├── domain/     # 업무 타입과 순수 계산
+├── shared/     # 공통 UI, 설정, HTTP, 세션
+└── testing/    # 테스트에서만 사용하는 도구
 ```
-Isajjim-Frontend/
-├── App.tsx                          # 앱 진입점 및 라우터 설정
-│
-├── src/
-│   ├── Pages/                       # 화면 컴포넌트
-│   │   ├── MainScreen.tsx           # 이미지 업로드
-│   │   ├── UserSelect.tsx           # 사용자 정보 입력
-│   │   ├── Result.tsx               # 견적 결과 + 3D 시뮬레이션
-│   │   ├── MyEstimate.tsx           # 내 견적 목록
-│   │   └── MyChat.tsx               # 채팅
-│   │
-│   ├── components/
-│   │   ├── common/                  # 공통 컴포넌트
-│   │   │   └── MainTabBar.tsx       # 하단 메뉴바
-│   │   │
-│   │   ├── Home/                    # 홈 컴포넌트
-│   │   │   └── MobileHome.tsx       # 홈 화면
-│   │   │
-│   │   ├── MainPage/                # Main 페이지 컴포넌트
-│   │   │   └── estimatePhotos.ts    # 이미지 업로드 → 견적 요청 → SSE 수신
-│   │   │
-│   │   ├── UserSelectPage/          # UserSelect 페이지 컴포넌트
-│   │   │   └── LocationForm.tsx     # 출발지·도착지 입력
-│   │   │
-│   │   ├── ResultPage/              # Result 페이지 컴포넌트
-│   │   │   ├── InventoryList.tsx    # 짐 목록 확인·수정
-│   │   │   └── PackingPreview.tsx   # 예상 적재 모습
-│   │   │
-│   │   └── Space/                   # 3D 시뮬레이션 컴포넌트
-│   │       ├── Space3D.tsx          # 메인 3D 컴포넌트
-│   │       └── TruckContainer.tsx   # 트럭 적재함 렌더링
-│   │
-│   ├── binPacking/                  # 3D Bin Packing 알고리즘
-│   │   ├── packer.ts                # 핵심 배치 알고리즘
-│   │   │   ├── extremePointsPack()  # Extreme Points 알고리즘
-│   │   │   ├── optimizeOBB()        # 단일 트럭 배치
-│   │   │   └── packMultiTruck()     # 멀티트럭 자동 최적화
-│   │   ├── types.ts                 # 타입 정의
-│   │   ├── constants.ts             # 트럭 프리셋
-│   │   └── support.ts               # 지지/충돌 검사
-│   │
-│   ├── types/
-│   │   ├── navigation.ts            # 네비게이션 타입
-│   │   └── simulation.ts            # 시뮬레이션 타입
-│   │
-│   └── utils/
-│       ├── Server.ts                # 백엔드/Firebase 설정
-│       └── Translator.ts            # 번역 유틸리티
-│
-└── assets/                          # 정적 리소스 (이미지 등)
+
+### 변경 검증
+
+```bash
+npm run check:boundaries
+npm run typecheck
+npm test
+npm run build:web
 ```
 
 ---
@@ -292,9 +194,7 @@ Bin Packing 알고리즘 구현입니다.
 
 **알고리즘 특징:**
 - Extreme Points (EP) 기반 배치
-- 70% 지지 규칙 적용
-- 수평 회전만 허용 (LWH, WLH)
-- 부피 순 정렬 (큰 것 먼저)
+- 견적은 밑면의 90% 이상 지지 여부와 품목별 허용 자세를 확인한다. 자세한 기준은 [차량별 적재 규칙](src/domain/bin-packing/ALGORITHM.md)을 참고한다.
 
 ---
 

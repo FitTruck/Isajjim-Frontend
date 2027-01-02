@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-import { UPRIGHT } from '../../../src/binPacking/orientation';
-import { truckEstimate } from '../../../src/components/ResultPage/inventory';
+import { UPRIGHT } from '../../../src/domain/bin-packing/orientation';
+import { truckEstimate } from '../../../src/domain/inventory/inventory';
 import { exactCost, type Parcel } from '../exact';
 import { poseSamples } from '../poses';
 import { wholeBed } from '../samples';

@@ -1,4 +1,4 @@
-import type { BoxType } from '../../src/packing/boxSpecs';
+import type { BoxType } from '../../src/domain/packing/boxSpecs';
 
 export const CSV_HEADER = 'source,split,home_id,set_ids,view_id,category,box_type,actual_boxes,expected_boxes';
 export const categories = { clothes: '옷', books: '책', dishes: '식기', home: '집 전체' } as const;

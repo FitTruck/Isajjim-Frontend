@@ -30,8 +30,8 @@ const example = read('example.csv');
 parseStudy(example);
 const script = [
   compiled,
-  compile('../../src/packing/boxSpecs.ts'),
-  compile('../../src/packing/packSmallItems.ts'),
+  compile('../../src/domain/packing/boxSpecs.ts'),
+  compile('../../src/domain/packing/packSmallItems.ts'),
   'const experiments = ' + JSON.stringify(experiments).replaceAll('<', '\\u003c') + ';',
   'const exampleData = ' + JSON.stringify(example).replaceAll('<', '\\u003c') + ';',
   read('viewer.js'),
